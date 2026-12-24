@@ -21,57 +21,73 @@ export interface JobEnvelope {
   readonly retry: JobRetryPolicy;
 }
 
-function record(value: unknown, field: string): Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value) ||
-      Object.getPrototypeOf(value) !== Object.prototype) {
-    throw new BadRequestException(`${field} must be a plain object.`);
-  }
-  return value as Record<string, unknown>;
-}
-
-function validateJsonValue(value: unknown, depth: number): void {
-  if (depth > MAX_DEPTH) throw new BadRequestException("Job payload exceeds the maximum nesting depth.");
-  if (value === null || typeof value === "string" || typeof value === "boolean") return;
-  if (typeof value === "number") {
-    if (!Number.isFinite(value)) throw new BadRequestException("Job payload contains a non-finite number.");
-    return;
-  }
-  if (Array.isArray(value)) {
-    if (Object.getPrototypeOf(value) !== Array.prototype) {
-      throw new BadRequestException("Job payload arrays must use the standard array prototype.");
+function snapshotRecord(value: unknown, field: string, allowedKeys?: readonly string[]): Record<string, unknown> {
+  try {
+    if (!value || typeof value !== "object" || Array.isArray(value) ||
+        Object.getPrototypeOf(value) !== Object.prototype) {
+      throw new BadRequestException(`${field} must be a plain object.`);
     }
-    const keys = Reflect.ownKeys(value);
-    if (keys.length !== value.length + 1 ||
-        keys.some((key) => key !== "length" &&
-          (typeof key !== "string" || !/^(0|[1-9][0-9]*)$/.test(key) ||
-            Number(key) >= value.length))) {
-      throw new BadRequestException("Job payload arrays contain unsupported properties.");
-    }
-    for (let index = 0; index < value.length; index += 1) {
-      const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+    const snapshot: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+    for (const key of Reflect.ownKeys(value)) {
+      if (typeof key !== "string" || (allowedKeys && !allowedKeys.includes(key))) {
+        throw new BadRequestException(`${field} contains unsupported properties.`);
+      }
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
       if (!descriptor || descriptor.enumerable !== true ||
           !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
-        throw new BadRequestException("Job payload arrays must be dense data arrays.");
+        throw new BadRequestException(`${field} properties must be enumerable data properties.`);
       }
-      validateJsonValue(descriptor.value, depth + 1);
+      snapshot[key] = descriptor.value;
     }
-    return;
+    return snapshot;
+  } catch (error) {
+    if (error instanceof BadRequestException) throw error;
+    throw new BadRequestException(`${field} cannot be safely inspected.`);
   }
-  const object = record(value, "Job payload value");
-  const keys = Reflect.ownKeys(object);
-  for (const key of keys) {
-    if (typeof key !== "string") {
-      throw new BadRequestException("Job payload contains unsupported symbol properties.");
+}
+
+function snapshotJsonValue(value: unknown, depth: number): unknown {
+  if (depth > MAX_DEPTH) throw new BadRequestException("Job payload exceeds the maximum nesting depth.");
+  if (value === null || typeof value === "string" || typeof value === "boolean") return value;
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) throw new BadRequestException("Job payload contains a non-finite number.");
+    return value;
+  }
+  try {
+    if (Array.isArray(value)) {
+      if (Object.getPrototypeOf(value) !== Array.prototype) {
+        throw new BadRequestException("Job payload arrays must use the standard array prototype.");
+      }
+      const keys = Reflect.ownKeys(value);
+      if (keys.length !== value.length + 1 ||
+          keys.some((key) => key !== "length" &&
+            (typeof key !== "string" || !/^(0|[1-9][0-9]*)$/.test(key) ||
+              Number(key) >= value.length))) {
+        throw new BadRequestException("Job payload arrays contain unsupported properties.");
+      }
+      const result: unknown[] = [];
+      for (let index = 0; index < value.length; index += 1) {
+        const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+        if (!descriptor || descriptor.enumerable !== true ||
+            !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+          throw new BadRequestException("Job payload arrays must be dense data arrays.");
+        }
+        result.push(snapshotJsonValue(descriptor.value, depth + 1));
+      }
+      return result;
     }
-    if (key === "__proto__" || key === "prototype" || key === "constructor") {
-      throw new BadRequestException("Job payload contains a prohibited property.");
+    const object = snapshotRecord(value, "Job payload value");
+    const result: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+    for (const [key, nested] of Object.entries(object)) {
+      if (key === "__proto__" || key === "prototype" || key === "constructor") {
+        throw new BadRequestException("Job payload contains a prohibited property.");
+      }
+      result[key] = snapshotJsonValue(nested, depth + 1);
     }
-    const descriptor = Object.getOwnPropertyDescriptor(object, key);
-    if (!descriptor || descriptor.enumerable !== true ||
-        !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
-      throw new BadRequestException("Job payload properties must be enumerable data properties.");
-    }
-    validateJsonValue(descriptor.value, depth + 1);
+    return result;
+  } catch (error) {
+    if (error instanceof BadRequestException) throw error;
+    throw new BadRequestException("Job payload cannot be safely inspected.");
   }
 }
 
@@ -84,7 +100,7 @@ function deepFreezeJson<T>(value: T): T {
 }
 
 function normalizeRetryPolicy(value: unknown): JobRetryPolicy {
-  const input = record(value, "Retry policy");
+  const input = snapshotRecord(value, "Retry policy", ["maxAttempts", "baseDelayMs", "maxDelayMs", "multiplier"]);
   const keys = Object.keys(input).sort();
   if (keys.join(",") !== "baseDelayMs,maxAttempts,maxDelayMs,multiplier") {
     throw new BadRequestException("Retry policy fields are invalid.");
@@ -101,10 +117,9 @@ function normalizeRetryPolicy(value: unknown): JobRetryPolicy {
 
 /** Builds a job envelope using tenant identity supplied by trusted server context. */
 export function normalizeJobEnvelope(input: unknown, trustedTenantId: unknown): JobEnvelope {
-  const value = record(input, "Job envelope");
-  const allowed = new Set(["jobId", "jobType", "idempotencyKey", "payload", "retry"]);
-  if (Object.keys(value).some(key => !allowed.has(key))) {
-    throw new BadRequestException("Job envelope contains unsupported fields.");
+  const value = snapshotRecord(input, "Job envelope", ["jobId", "jobType", "idempotencyKey", "payload", "retry"]);
+  if (Object.keys(value).length !== 5) {
+    throw new BadRequestException("Job envelope is missing required fields.");
   }
   if (typeof trustedTenantId !== "string" || !IDENTIFIER.test(trustedTenantId)) {
     throw new BadRequestException("Trusted tenant context is required.");
@@ -116,8 +131,10 @@ export function normalizeJobEnvelope(input: unknown, trustedTenantId: unknown): 
   if (typeof value.jobType !== "string" || !JOB_TYPE.test(value.jobType)) {
     throw new BadRequestException("Job type is invalid.");
   }
-  const payload = record(value.payload, "Job payload");
-  validateJsonValue(payload, 0);
+  const payload = snapshotJsonValue(value.payload, 0);
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    throw new BadRequestException("Job payload must be a plain object.");
+  }
   const serialized = JSON.stringify(payload);
   if (Buffer.byteLength(serialized, "utf8") > MAX_PAYLOAD_BYTES) {
     throw new BadRequestException("Job payload exceeds the maximum serialized size.");
@@ -129,7 +146,7 @@ export function normalizeJobEnvelope(input: unknown, trustedTenantId: unknown): 
     jobType: value.jobType,
     idempotencyKey: value.idempotencyKey,
     payload: normalizedPayload,
-    retry: normalizeRetryPolicy(value.retry)
+    retry: normalizeRetryPolicy(snapshotRecord(value, "Job envelope").retry)
   });
 }
 
