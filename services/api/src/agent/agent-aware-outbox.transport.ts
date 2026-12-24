@@ -16,9 +16,9 @@ export class AgentAwareOutboxTransport implements OutboxTransport {
     this.workerContext.require();
     this.workerContext.assertPermission("outbox.dispatch");
     this.workerContext.assertPermission("audit.write");
-    this.workerContext.assertPermission("agent.execute");
     if (event.eventType === "agent.conversation.created") return;
     if (event.eventType === "agent.message.received") {
+      this.workerContext.assertPermission("agent.execute");
       await this.agent.process(event);
       return;
     }
