@@ -1,3 +1,5 @@
+- [Autonomous technology ownership and AIMS/ACMIS lessons — 2026-12-24](research/ULMS-autonomous-technology-and-AIMS-ACMIS-lessons-2026-12-24.md) — binding independent-native-technology direction, global capability research, institutional sovereignty lessons, 16 workstreams and acceptance tests.
+
 # ULMS documentation index
 
 - [Global ecosystem research and dual-repository execution audit — 2026-12-24](research/ULMS-global-ecosystem-research-and-implementation-audit-2026-12-24.md) — current native-technology ownership, global research, implementation evidence, 16-workstream priorities and repository reconciliation.
