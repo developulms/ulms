@@ -97,7 +97,7 @@ function normalizeStudentProfileCommand(input: unknown, trustedStudentId?: strin
   const emailValue = optionalText(source.email, "email", 254);
   if (emailValue && !isValidEmail(emailValue)) throw new BadRequestException("email must be a valid email address.");
   const phone = optionalText(source.phone, "phone", 40);
-  if (phone && !/^[+0-9().\\s-]{6,40}$/.test(phone)) throw new BadRequestException("phone contains unsupported characters or length.");
+  if (phone && !/^[+0-9().\s-]{6,40}$/.test(phone)) throw new BadRequestException("phone contains unsupported characters or length.");
   const dateOfBirth = dateOnly(source.dateOfBirth);
   const requestId = requiredText(source.requestId, "requestId", 128);
   if (!IDENTIFIER.test(requestId)) throw new BadRequestException("requestId contains unsupported characters.");
