@@ -10,3 +10,4 @@ export function normalizeOfflineTtl(ttlMs?: number): number;
 export function serializeOfflineValue(value: unknown): string;
 export function offlineRecordKey(scope: OfflineScope, storeName: OfflineStoreName, recordId: string): string;
 export function snapshotOfflineScope(scope: unknown): OfflineScope;
+export function isOfflineRecordExpired(expiresAt: number, now: number): boolean;
