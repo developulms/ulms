@@ -287,3 +287,58 @@ No production deployment, external standards certification, legal compliance or 
 - **CI workflow correction:** the MAC dependency chain now carries pull-request workflow triggers without a main-only target filter. This enables stacked PRs to receive checks when their base branch contains the updated workflows. Exact-head status still must be checked per PR; the change does not retroactively guarantee checks on every historical stack.
 
 All listed PRs remain draft. Passing CI does not authorize merging a draft, replace human review, complete a module, or establish production acceptance.
+
+
+## 13. Live repository and global research refresh — 24 December 2026, 12:15 UTC
+
+This section supersedes earlier live-count and access statements in the historical checkpoints above. Earlier snapshots are retained as history; do not treat them as current.
+
+### Current GitHub evidence
+
+- Primary development repository: `developulms/ulms`, default branch `main`, observed main head `09c31f9d3a6755cded4e1fbaa851bba5c4a68961`.
+- Companion repository: `helloinnovators4/ulms`, default branch `main`, observed main head `83ba8105e47dbb3cdaf849050ee9655e6e1f9048`.
+- Connected GitHub metadata currently reports admin, maintain and push permissions for both repository connections.
+- Open pull requests returned by the GitHub search API: 71 in the primary repository and 9 in the companion repository. The returned primary and companion PRs are drafts; draft status is not a completion or merge approval.
+- The canonical primary catalogue on main records 91 unique modules, 91 In progress, 0 Planned, 0 fully implemented/verified and 0 production-accepted. This is a delivery-tracking classification, not a claim that all modules are implemented.
+- Catalogue parity is not source-tree parity. Preserve each repository's distinct backend architecture and require module-level semantic comparison before porting code.
+
+### New mainline implementation evidence
+
+The current primary catalogue records the following merged partial increments:
+- PR #1085 — PLT-001 tenant-membership claim hardening; merged at `aabf1aae2b999483930ac8c66e2696a65b65a719`.
+- PR #1088 — COM-005 recipient in-app preference enforcement; merged at `93ffe39f19ace03fb1ed9950222e28122d544a5a`.
+- PR #1090 — ANA-002 metric input and sensitive-field hardening; merged at `45913fa5b4bcaa2fec864e68610b744702d2fbc0`.
+These are partial security increments, not completed modules or production acceptance.
+
+Additional primary draft increments include #1091 FIN-006, #1092/#1097 LIB-003, #1093 COM-001, #1094 PPL-002, #1095 PPL-001 and #1096 FIN-002. PR #1084 advances MAC worker recovery/heartbeat policy. They remain drafts; do not infer module completion from passing focused tests or workflow checks.
+
+The companion repository has current draft increments #363 (COM-003 notification input hardening) and #364 (COM-005 communication preference input hardening), alongside older parity and regional-settings work. The companion's `apps/api/src` layout is not interchangeable with the primary repository's `services/api/src` layout. Port only after a domain and contract mapping.
+
+### Current exact-head research-document verification
+
+- Research audit PR #1073 is open and draft on branch `docs/ulms-live-audit-2026-12-24`, head `24b5ea87cfe641b795604913a097f373d1c7748e`.
+- Its exact-head GitHub Actions snapshot reports ULMS continuous integration, CodeQL, Dependency Review and Repository Governance completed successfully.
+- It remains draft and unmerged. Passing these checks does not substitute for review or authorize promotion of a draft.
+
+### Expanded global research implications
+
+Research comparisons cover Moodle's modular core/plugin governance; Open edX's LMS/course-authoring separation, independently deployed services, micro-frontends and background processing; Sakai's university-oriented teaching and feedback; and Frappe Education/ERPNext's joined academic-administration and accounting workflows. These are design references only. ULMS must implement original native services and retain independent operation.
+
+Additional primary sources:
+- Moodle architecture: https://docs.moodle.org/dev/Moodle_architecture
+- Open edX architecture: https://docs.openedx.org/en/latest/developers/references/developer_guide/architecture.html
+- Sakai: https://www.sakailms.org/
+- Frappe Education: https://docs.frappe.io/education/introduction
+- MongoDB multi-tenant architecture: https://www.mongodb.com/docs/atlas/build-multi-tenant-arch/
+- OWASP Multi-Tenant Security Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html
+- NIST Zero Trust implementation guide: https://pages.nist.gov/zero-trust-architecture/
+- OpenTelemetry: https://opentelemetry.io/docs/what-is-opentelemetry/
+- WCAG 2.2: https://www.w3.org/TR/WCAG22/
+
+### Execution controls and remaining acceptance
+
+Continue all 16 workstreams in parallel, but integrate shared tenant context, identity, authorization, migration/index policy, transactional outbox and audit through a controlled shared-foundation lane. Domain lanes must not invent competing identity, tenant or event contracts.
+
+Every module remains incomplete until its own acceptance register records: implementation commit; focused unit/service tests; authenticated HTTP behavior; role and cross-tenant negative tests; replica-set transaction, concurrency and rollback tests where applicable; audit/outbox evidence; browser/PWA and accessibility tests; operational recovery evidence; and synchronized documentation/catalogue state.
+
+No production deployment, external standards certification, legal compliance, complete-module acceptance or autonomous background execution is implied by this audit. Tool-enabled work occurs during active execution sessions only.
