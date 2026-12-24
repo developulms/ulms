@@ -154,3 +154,30 @@ test("does not discover queue items when worker claim permission is missing", as
   assert.equal(calls.updates.length, 0);
   assert.equal(calls.audits.length, 0);
 });
+
+test("does not steal a lease that is still active", async () => {
+  const activeLease = {
+    workerId: "other-worker",
+    fencingToken: 1,
+    expiresAt: new Date(Date.now() + 60_000).toISOString()
+  };
+  const { repository, calls } = harness({
+    candidates: [candidate()],
+    current: operation({ lease: activeLease })
+  });
+
+  const claims = await repository.claimQueuedBatch();
+
+  assert.deepEqual(claims, []);
+  assert.equal(calls.updates.length, 0);
+});
+
+test("rejects unbounded batch and lease durations before queue discovery", async () => {
+  const { repository, calls } = harness({ candidates: [], current: null });
+
+  await assert.rejects(repository.claimQueuedBatch(101), /between 1 and 100/);
+  await assert.rejects(repository.claimQueuedBatch(1, 300_001), /between 10 seconds and 5 minutes/);
+
+  assert.equal(calls.discovery.length, 0);
+  assert.equal(calls.audits.length, 0);
+});
