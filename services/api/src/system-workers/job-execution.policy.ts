@@ -129,6 +129,7 @@ function normalizeJsonObject(value: unknown, field: string, budget: PayloadBudge
   const input = record(value, field);
   const output: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
   for (const [key, item] of Object.entries(input)) {
+    consumeText(key, budget);
     if (key === "__proto__" || key === "prototype" || key === "constructor") {
       throw new BadRequestException("Job payload contains a prohibited property.");
     }
