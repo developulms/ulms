@@ -27,11 +27,35 @@ export type LearningActivityCompletionDecision =
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/;
 const COMPLETION_STATES = new Set<LearningActivityCompletionState>(["not_started", "in_progress", "completed"]);
-function plain(value: unknown): value is Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const prototype = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
+
+/**
+ * Snapshot an untrusted command using own enumerable data descriptors only.
+ * Reflection failures, accessors, inherited/symbol/hidden properties and unknown
+ * fields are rejected. Callers must still validate every copied value.
+ */
+function snapshotRecord(value: unknown, allowedFields: readonly string[]): Record<string, unknown> | undefined {
+  try {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) return undefined;
+    const keys = Reflect.ownKeys(value);
+    if (keys.length > allowedFields.length) return undefined;
+    const allowed = new Set(allowedFields);
+    const snapshot = Object.create(null) as Record<string, unknown>;
+    for (const key of keys) {
+      if (typeof key !== "string" || !allowed.has(key)) return undefined;
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || !descriptor.enumerable || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+        return undefined;
+      }
+      snapshot[key] = descriptor.value;
+    }
+    return snapshot;
+  } catch {
+    return undefined;
+  }
 }
+
 function validInstant(value: unknown): value is string {
   if (typeof value !== "string" || !INSTANT.test(value)) return false;
   const time = Date.parse(value);
@@ -48,26 +72,26 @@ function boundedText(value: unknown, maximum: number): value is string {
 
 /** Create a validated immutable draft. Persistence and tenant/permission checks remain server responsibilities. */
 export function createLearningActivityDraft(input: CreateLearningActivityInput): LearningActivityDraft {
-  if (!plain(input)) throw new TypeError("Learning activity must be a plain object.");
-  const allowed = new Set(["activityId", "courseOfferingId", "authorSubjectId", "activityType", "title",
-    "instructions", "completionMode", "availableFrom", "availableUntil", "createdAt"]);
-  if (Object.keys(input).some(key => !allowed.has(key))) throw new TypeError("Learning activity contains unsupported fields.");
+  const record = snapshotRecord(input, ["activityId", "courseOfferingId", "authorSubjectId", "activityType",
+    "title", "instructions", "completionMode", "availableFrom", "availableUntil", "createdAt"]);
+  if (!record) throw new TypeError("Learning activity must be a plain data record.");
+  const value = record as unknown as CreateLearningActivityInput;
   for (const field of ["activityId", "courseOfferingId", "authorSubjectId"] as const) {
-    if (!validId(input[field])) throw new TypeError(field + " must be a valid identifier.");
+    if (!validId(value[field])) throw new TypeError(field + " must be a valid identifier.");
   }
-  if (!(LEARNING_ACTIVITY_TYPES as readonly unknown[]).includes(input.activityType)) throw new TypeError("Learning activity type is invalid.");
-  if (!(LEARNING_ACTIVITY_COMPLETION_MODES as readonly unknown[]).includes(input.completionMode)) throw new TypeError("Completion mode is invalid.");
-  if (!boundedText(input.title, 180) || /[<>]/.test(input.title)) throw new TypeError("Activity title must be plain text up to 180 characters.");
-  if (!boundedText(input.instructions, 12000) || /<\s*\/?\s*(script|iframe|object|embed)\b/i.test(input.instructions)) {
+  if (!(LEARNING_ACTIVITY_TYPES as readonly unknown[]).includes(value.activityType)) throw new TypeError("Learning activity type is invalid.");
+  if (!(LEARNING_ACTIVITY_COMPLETION_MODES as readonly unknown[]).includes(value.completionMode)) throw new TypeError("Completion mode is invalid.");
+  if (!boundedText(value.title, 180) || /[<>]/.test(value.title)) throw new TypeError("Activity title must be plain text up to 180 characters.");
+  if (!boundedText(value.instructions, 12000) || /<\s*\/?\s*(script|iframe|object|embed)\b/i.test(value.instructions)) {
     throw new TypeError("Activity instructions must be bounded plain text.");
   }
-  if (!validInstant(input.createdAt)) throw new TypeError("Activity creation time must be a canonical UTC instant.");
-  if (input.availableFrom !== undefined && !validInstant(input.availableFrom)) throw new TypeError("Availability start must be a canonical UTC instant.");
-  if (input.availableUntil !== undefined && !validInstant(input.availableUntil)) throw new TypeError("Availability end must be a canonical UTC instant.");
-  if (input.availableFrom && input.availableUntil && Date.parse(input.availableUntil) <= Date.parse(input.availableFrom)) {
+  if (!validInstant(value.createdAt)) throw new TypeError("Activity creation time must be a canonical UTC instant.");
+  if (value.availableFrom !== undefined && !validInstant(value.availableFrom)) throw new TypeError("Availability start must be a canonical UTC instant.");
+  if (value.availableUntil !== undefined && !validInstant(value.availableUntil)) throw new TypeError("Availability end must be a canonical UTC instant.");
+  if (value.availableFrom && value.availableUntil && Date.parse(value.availableUntil) <= Date.parse(value.availableFrom)) {
     throw new TypeError("Availability end must be later than availability start.");
   }
-  return Object.freeze({ schemaVersion: 1, ...input, title: input.title.trim(), instructions: input.instructions.trim(), status: "draft" });
+  return Object.freeze({ schemaVersion: 1, ...record, title: value.title.trim(), instructions: value.instructions.trim(), status: "draft" }) as LearningActivityDraft;
 }
 
 export interface CompleteLearningActivityInput {
@@ -83,44 +107,64 @@ export interface CompleteLearningActivityInput {
   readonly availableFrom?: Date;
   readonly availableUntil?: Date;
 }
+function cloneDate(value: unknown): Date | undefined {
+  if (value === undefined) return undefined;
+  try {
+    const time = Date.prototype.getTime.call(value);
+    return Number.isFinite(time) ? new Date(time) : undefined;
+  } catch {
+    return undefined;
+  }
+}
 /**
  * Pure completion policy. Callers must derive role, enrolment, assignment and permissions
  * from trusted tenant-scoped records and persist allowed transitions transactionally.
  */
 export function evaluateLearningActivityCompletion(input: CompleteLearningActivityInput): LearningActivityCompletionDecision {
-  if (!plain(input) || !["draft", "published", "archived"].includes(input.activityStatus) ||
-      !(LEARNING_ACTIVITY_COMPLETION_MODES as readonly unknown[]).includes(input.completionMode) ||
-      !COMPLETION_STATES.has(input.currentState) || !["in_progress", "completed"].includes(input.requestedState) ||
-      !["student", "instructor", "course_admin"].includes(input.actorRole) ||
-      typeof input.activeEnrollment !== "boolean" || typeof input.instructorAssigned !== "boolean" ||
-      typeof input.hasManagePermission !== "boolean" || !(input.now instanceof Date) || !Number.isFinite(input.now.getTime()) ||
-      (input.availableFrom !== undefined && (!(input.availableFrom instanceof Date) || !Number.isFinite(input.availableFrom.getTime()))) ||
-      (input.availableUntil !== undefined && (!(input.availableUntil instanceof Date) || !Number.isFinite(input.availableUntil.getTime()))) ||
-      (input.availableFrom && input.availableUntil && input.availableUntil.getTime() <= input.availableFrom.getTime())) {
+  const record = snapshotRecord(input, ["activityStatus", "completionMode", "currentState", "requestedState",
+    "actorRole", "activeEnrollment", "instructorAssigned", "hasManagePermission", "now", "availableFrom", "availableUntil"]);
+  if (!record) return { allowed: false, code: "INVALID_INPUT" };
+  const now = cloneDate(record.now);
+  const availableFrom = cloneDate(record.availableFrom);
+  const availableUntil = cloneDate(record.availableUntil);
+  if (!now || (record.availableFrom !== undefined && !availableFrom) ||
+      (record.availableUntil !== undefined && !availableUntil)) {
     return { allowed: false, code: "INVALID_INPUT" };
   }
-  if (input.activityStatus !== "published") return { allowed: false, code: "ACTIVITY_NOT_PUBLISHED" };
-  if (input.availableFrom && input.now.getTime() < input.availableFrom.getTime()) return { allowed: false, code: "ACTIVITY_NOT_YET_AVAILABLE" };
-  if (input.availableUntil && input.now.getTime() > input.availableUntil.getTime()) return { allowed: false, code: "ACTIVITY_CLOSED" };
-  if (input.currentState === "completed") {
-    return input.requestedState === "completed"
+  const value = { ...record, now, availableFrom, availableUntil } as unknown as CompleteLearningActivityInput;
+  if (!["draft", "published", "archived"].includes(value.activityStatus) ||
+      !(LEARNING_ACTIVITY_COMPLETION_MODES as readonly unknown[]).includes(value.completionMode) ||
+      !COMPLETION_STATES.has(value.currentState) || !["in_progress", "completed"].includes(value.requestedState) ||
+      !["student", "instructor", "course_admin"].includes(value.actorRole) ||
+      typeof value.activeEnrollment !== "boolean" || typeof value.instructorAssigned !== "boolean" ||
+      typeof value.hasManagePermission !== "boolean" || !(value.now instanceof Date) || !Number.isFinite(value.now.getTime()) ||
+      (value.availableFrom !== undefined && (!(value.availableFrom instanceof Date) || !Number.isFinite(value.availableFrom.getTime()))) ||
+      (value.availableUntil !== undefined && (!(value.availableUntil instanceof Date) || !Number.isFinite(value.availableUntil.getTime()))) ||
+      (value.availableFrom && value.availableUntil && value.availableUntil.getTime() <= value.availableFrom.getTime())) {
+    return { allowed: false, code: "INVALID_INPUT" };
+  }
+  if (value.activityStatus !== "published") return { allowed: false, code: "ACTIVITY_NOT_PUBLISHED" };
+  if (value.availableFrom && value.now.getTime() < value.availableFrom.getTime()) return { allowed: false, code: "ACTIVITY_NOT_YET_AVAILABLE" };
+  if (value.availableUntil && value.now.getTime() > value.availableUntil.getTime()) return { allowed: false, code: "ACTIVITY_CLOSED" };
+  if (value.currentState === "completed") {
+    return value.requestedState === "completed"
       ? { allowed: true, action: "unchanged", state: "completed" }
       : { allowed: false, code: "COMPLETION_IS_TERMINAL" };
   }
-  if (input.actorRole === "student") {
-    if (!input.activeEnrollment) return { allowed: false, code: "ACTIVE_ENROLLMENT_REQUIRED" };
-    if (input.completionMode !== "self_attested") return { allowed: false, code: "INSTRUCTOR_COMPLETION_REQUIRED" };
-  } else if (!input.instructorAssigned && !(input.actorRole === "course_admin" && input.hasManagePermission)) {
+  if (value.actorRole === "student") {
+    if (!value.activeEnrollment) return { allowed: false, code: "ACTIVE_ENROLLMENT_REQUIRED" };
+    if (value.completionMode !== "self_attested") return { allowed: false, code: "INSTRUCTOR_COMPLETION_REQUIRED" };
+  } else if (!value.instructorAssigned && !(value.actorRole === "course_admin" && value.hasManagePermission)) {
     return { allowed: false, code: "COURSE_STAFF_SCOPE_REQUIRED" };
   }
-  if (input.actorRole !== "student" && !input.hasManagePermission) {
+  if (value.actorRole !== "student" && !value.hasManagePermission) {
     return { allowed: false, code: "ACTIVITY_MANAGE_PERMISSION_REQUIRED" };
   }
-  if (input.requestedState === "in_progress") {
-    if (input.currentState !== "not_started") return { allowed: false, code: "INVALID_COMPLETION_TRANSITION" };
+  if (value.requestedState === "in_progress") {
+    if (value.currentState !== "not_started") return { allowed: false, code: "INVALID_COMPLETION_TRANSITION" };
     return { allowed: true, action: "start", state: "in_progress" };
   }
-  if (input.currentState !== "not_started" && input.currentState !== "in_progress") {
+  if (value.currentState !== "not_started" && value.currentState !== "in_progress") {
     return { allowed: false, code: "INVALID_COMPLETION_TRANSITION" };
   }
   return { allowed: true, action: "complete", state: "completed" };
