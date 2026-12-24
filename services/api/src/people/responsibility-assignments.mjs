@@ -1,10 +1,13 @@
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const RESPONSIBILITY_KEY = /^[a-z][a-z0-9._-]{1,79}$/;
 function strictRecord(value, allowed, field) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError(field + " must be a plain object");
-  let prototype;
-  try { prototype = Object.getPrototypeOf(value); }
-  catch { throw new TypeError(field + " could not be safely inspected"); }
+  if (!value || typeof value !== "object") throw new TypeError(field + " must be a plain object");
+  let prototype, isArray;
+  try {
+    isArray = Array.isArray(value);
+    prototype = Object.getPrototypeOf(value);
+  } catch { throw new TypeError(field + " could not be safely inspected"); }
+  if (isArray) throw new TypeError(field + " must be a plain object");
   if (prototype !== Object.prototype && prototype !== null) throw new TypeError(field + " must be a plain object");
 
   let keys;
@@ -24,15 +27,16 @@ function strictRecord(value, allowed, field) {
   return snapshot;
 }
 function strictArray(value, field, maximum) {
-  if (!Array.isArray(value)) throw new TypeError(field + " must be a bounded plain array");
-  let prototype, keys, lengthDescriptor;
+  let isArray, prototype, keys, lengthDescriptor;
   try {
+    isArray = Array.isArray(value);
     prototype = Object.getPrototypeOf(value);
     keys = Reflect.ownKeys(value);
     lengthDescriptor = Object.getOwnPropertyDescriptor(value, "length");
   } catch {
     throw new TypeError(field + " could not be safely inspected");
   }
+  if (!isArray) throw new TypeError(field + " must be a bounded plain array");
   if (prototype !== Array.prototype || !lengthDescriptor || !("value" in lengthDescriptor) ||
       !Number.isSafeInteger(lengthDescriptor.value) || lengthDescriptor.value < 0 ||
       lengthDescriptor.value > maximum) {
