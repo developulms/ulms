@@ -355,3 +355,9 @@ These are research inputs and design constraints, not evidence that passkeys, a 
 ## 13. Current cross-repository COM-005 port
 
 The companion repository's COM-005 feature is being re-applied on a fresh current-main branch as PR #362 after its first CI run exposed two test-assumption issues caused by the new preference panel's independent alert and the inbox section's missing named landmark. The branch now adds an accessible named inbox region and scopes existing tests to that region. Its fresh exact-head CI/CodeQL/dependency/governance workflows are still running; no companion merge or acceptance is claimed yet. Companion code remains independently implemented in its NestJS `apps/api` architecture.
+
+## 14. Companion repository COM-005 parity update — 24 December 2026
+
+Companion PR #362 has now merged as `a0675e80893942a0b86c1666d8afad03b0b8c5e1`. Its exact-head ULMS CI (including unit/browser tests and a three-member MongoDB replica-set transactional rollback job), CodeQL, dependency audit and repository governance all passed. It adds authenticated tenant-context-bound preference GET/PUT APIs, strict tenant-scoped MongoDB persistence/migration, mandatory system notices, optimistic concurrency, audit/outbox, recipient-aware optional in-app suppression and an authenticated preference workspace. This is a partial COM-005 implementation; consent/version history, provider-neutral email/push/SMS delivery, receipts/retries/dead-letter, provider privacy controls and production acceptance remain outstanding.
+
+The companion's earlier PR #360 is closed as superseded. Both repositories now contain an independently implemented COM-005 preference capability in their respective NestJS API architectures. This is functional parity for the current slice, not identical source code or full module parity. Both catalogue mirrors and frontend module-catalogue data show 91 In progress / 0 Planned; the companion acceptance register shows 0 verified.
