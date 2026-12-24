@@ -1,14 +1,29 @@
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
-function record(value: unknown, allowed: string[]): Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError("Staff profile command must be a plain object");
-  const prototype = Object.getPrototypeOf(value);
-  if (prototype !== Object.prototype && prototype !== null) throw new TypeError("Staff profile command must be a plain object");
-  for (const key of Reflect.ownKeys(value)) {
-    if (typeof key !== "string" || !allowed.includes(key)) throw new TypeError("Staff profile command contains unsupported fields");
-    const descriptor = Object.getOwnPropertyDescriptor(value, key);
-    if (!descriptor || !("value" in descriptor) || descriptor.enumerable !== true) throw new TypeError("Staff profile command cannot contain accessor or non-enumerable properties");
+function record(value: unknown, allowed: readonly string[]): Record<string, unknown> {
+  if (!value || typeof value !== "object") throw new TypeError("Staff profile command must be a plain object");
+  try {
+    if (Array.isArray(value)) throw new TypeError("Staff profile command must be a plain object");
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) throw new TypeError("Staff profile command must be a plain object");
+    const keys = Reflect.ownKeys(value);
+    const snapshot: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+    for (const key of keys) {
+      if (typeof key !== "string" || !allowed.includes(key)) throw new TypeError("Staff profile command contains unsupported fields");
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || !("value" in descriptor) || descriptor.enumerable !== true) {
+        throw new TypeError("Staff profile command cannot contain accessor or non-enumerable properties");
+      }
+      snapshot[key] = descriptor.value;
+    }
+    return snapshot;
+  } catch (error) {
+    if (error instanceof TypeError && (
+      error.message === "Staff profile command must be a plain object" ||
+      error.message === "Staff profile command contains unsupported fields" ||
+      error.message === "Staff profile command cannot contain accessor or non-enumerable properties"
+    )) throw error;
+    throw new TypeError("Staff profile command must be a safely readable plain object");
   }
-  return value as Record<string, unknown>;
 }
 function text(value: unknown, field: string, max: number): string;
 function text(value: unknown, field: string, max: number, optional: true): string | null;
