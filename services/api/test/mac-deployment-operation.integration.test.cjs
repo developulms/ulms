@@ -1,0 +1,124 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { MongoClient } = require("mongodb");
+const { MongoService } = require("../dist/database/mongo.service");
+const { TenantContextService } = require("../dist/tenancy/tenant-context.service");
+const { TenantMongoCollectionFactory } = require("../dist/tenancy/tenant-mongo-collection.factory");
+const { MacDeploymentOperationService } = require("../dist/mac/mac-deployment-operation.service");
+
+const uri = process.env.MONGODB_REPLICA_SET_TEST_URI;
+const databaseName = process.env.MONGODB_REPLICA_SET_TEST_DATABASE || "ulms_mac_deployment_integration_test";
+
+test("MAC deployment operation persistence enforces tenant isolation, CAS, idempotency and lease fencing",
+  { skip: !uri ? "MONGODB_REPLICA_SET_TEST_URI is not configured" : false },
+  async () => {
+    const client = new MongoClient(uri, { appName: "ulms-mac-integration-test" });
+    await client.connect();
+    const database = client.db(databaseName);
+    const collectionName = "mac_deployment_operations";
+    const raw = database.collection(collectionName);
+    const tenantContext = new TenantContextService();
+    const mongo = new MongoService();
+    // Supply the connected test database to the same production repository factory.
+    mongo.database = database;
+    const factory = new TenantMongoCollectionFactory(mongo, tenantContext);
+    const service = new MacDeploymentOperationService(mongo, factory);
+    const tenantId = "tenant-mac-integration-01";
+    const subjectId = "test-operator-01";
+    const operationId = "operation-mac-integration-0001";
+    const idempotencyKey = "idem-mac-integration-0001";
+    const t0 = "2026-12-23T10:00:00Z";
+
+    const asTenant = (id, callback) => tenantContext.run({ tenantId: id, subjectId }, callback);
+    const transition = (state, version, occurredAt) => asTenant(tenantId, () =>
+      service.transition(tenantId, operationId, {
+        targetState: state,
+        expectedVersion: version,
+        idempotencyKey,
+        actorId: subjectId,
+        occurredAt,
+        reason: "Integration test verifies the operation lifecycle."
+      }, { tenantId, asOf: occurredAt })
+    );
+
+    try {
+      await raw.deleteMany({});
+      await raw.createIndex({ operationId: 1 }, { name: "uq_mac_deployment_operation_id", unique: true });
+      await raw.createIndex({ tenantId: 1, idempotencyKey: 1 }, { name: "uq_mac_deployment_tenant_idempotency", unique: true });
+      await service.onModuleInit();
+
+      const created = await asTenant(tenantId, () => service.create({
+        operationId,
+        tenantId,
+        idempotencyKey,
+        actorId: subjectId,
+        occurredAt: t0,
+        reason: "Create integration test operation.",
+        payload: { environment: "test", provider: "fixture" }
+      }));
+      assert.equal(created.state, "requested");
+      assert.equal(created.version, 0);
+
+      await assert.rejects(
+        asTenant(tenantId, () => service.create({
+          operationId: "operation-mac-integration-0002",
+          tenantId,
+          idempotencyKey,
+          actorId: subjectId,
+          occurredAt: t0,
+          reason: "Reuse tenant idempotency key.",
+          payload: { environment: "test", provider: "different-fixture" }
+        })),
+        error => error && error.getStatus && error.getStatus() === 409
+      );
+
+      await assert.rejects(
+        asTenant("tenant-mac-integration-02", () => service.get("tenant-mac-integration-02", operationId)),
+        error => error && error.getStatus && error.getStatus() === 404
+      );
+
+      await transition("validated", 0, "2026-12-23T10:00:01Z");
+      const concurrent = await Promise.allSettled([
+        transition("awaiting-approval", 1, "2026-12-23T10:00:02Z"),
+        transition("approved", 1, "2026-12-23T10:00:02Z")
+      ]);
+      assert.equal(concurrent.filter(result => result.status === "fulfilled").length, 1);
+      assert.equal(concurrent.filter(result => result.status === "rejected").length, 1);
+
+      let current = await asTenant(tenantId, () => service.get(tenantId, operationId));
+      if (current.state === "awaiting-approval") {
+        current = await transition("approved", current.version, "2026-12-23T10:00:03Z");
+      }
+      current = await transition("queued", current.version, "2026-12-23T10:00:04Z");
+      assert.equal(current.state, "queued");
+
+      const firstLease = {
+        workerId: "worker-mac-integration-01",
+        fencingToken: 1,
+        expiresAt: "2026-12-23T10:04:00Z"
+      };
+      await asTenant(tenantId, () => service.claimLease(tenantId, operationId, firstLease,
+        "2026-12-23T10:00:05Z", 0));
+
+      await assert.rejects(
+        asTenant(tenantId, () => service.claimLease(tenantId, operationId, {
+          workerId: "worker-mac-integration-02",
+          fencingToken: 2,
+          expiresAt: "2026-12-23T10:05:00Z"
+        }, "2026-12-23T10:00:06Z", 1)),
+        error => error && error.getStatus && error.getStatus() === 409
+      );
+
+      const reclaimed = await asTenant(tenantId, () => service.claimLease(tenantId, operationId, {
+        workerId: "worker-mac-integration-02",
+        fencingToken: 2,
+        expiresAt: "2026-12-23T10:08:00Z"
+      }, "2026-12-23T10:04:01Z", 1));
+      assert.equal(reclaimed.lease.workerId, "worker-mac-integration-02");
+      assert.equal(reclaimed.lease.fencingToken, 2);
+    } finally {
+      await raw.deleteMany({ operationId });
+      await client.close();
+    }
+  }
+);
