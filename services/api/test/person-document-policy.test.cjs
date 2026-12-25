@@ -141,40 +141,42 @@ test("rejects accessor-backed and symbol-keyed persisted metadata without invoki
   assert.throws(() => releasePersonDocument({ ...document, [Symbol("hidden")]: true }, tenant, cleanRelease()), BadRequestException);
 });
 
-test("snapshots proxy-backed document, release and persisted records before later reads", () => {
+test("rejects proxy-backed inputs before descriptor traps can spoof metadata", () => {
   const proxiedInput = new Proxy(input(), {
     get(target, key, receiver) {
       if (key === "documentId") return "attacker-document";
-      if (key === "subjectId") return "attacker-subject";
       return Reflect.get(target, key, receiver);
     }
   });
-  const document = createPersonDocumentMetadata(proxiedInput, tenant);
-  assert.equal(document.documentId, "document-001");
-  assert.equal(document.subjectId, "person-001");
+  assert.throws(() => createPersonDocumentMetadata(proxiedInput, tenant), BadRequestException);
 
-  const proxiedRelease = new Proxy(cleanRelease(), {
-    get(target, key, receiver) {
-      if (key === "approvedBy") return "staff-uploader";
-      if (key === "reason") return "attacker reason";
-      return Reflect.get(target, key, receiver);
+  const descriptorSpoof = new Proxy(input(), {
+    getOwnPropertyDescriptor(target, key) {
+      const descriptor = Reflect.getOwnPropertyDescriptor(target, key);
+      if (key === "documentId" && descriptor) return { ...descriptor, value: "attacker-document" };
+      return descriptor;
     }
   });
-  const released = releasePersonDocument(document, tenant, proxiedRelease);
-  assert.equal(released.releasedBy, "registrar-reviewer");
-  assert.equal(released.releaseReason, cleanRelease().reason);
+  assert.throws(() => createPersonDocumentMetadata(descriptorSpoof, tenant), BadRequestException);
+
+  const document = createPersonDocumentMetadata(input(), tenant);
+  const proxiedRelease = new Proxy(cleanRelease(), {
+    getOwnPropertyDescriptor(target, key) {
+      const descriptor = Reflect.getOwnPropertyDescriptor(target, key);
+      if (key === "approvedBy" && descriptor) return { ...descriptor, value: "staff-uploader" };
+      return descriptor;
+    }
+  });
+  assert.throws(() => releasePersonDocument(document, tenant, proxiedRelease), BadRequestException);
 
   const proxiedStored = new Proxy(document, {
-    get(target, key, receiver) {
-      if (key === "tenantId") return "tenant-attacker";
-      if (key === "state") return "available";
-      return Reflect.get(target, key, receiver);
+    getOwnPropertyDescriptor(target, key) {
+      const descriptor = Reflect.getOwnPropertyDescriptor(target, key);
+      if (key === "tenantId" && descriptor) return { ...descriptor, value: "tenant-attacker" };
+      return descriptor;
     }
   });
-  const releasedFromStoredSnapshot = releasePersonDocument(proxiedStored, tenant, cleanRelease());
-  assert.equal(releasedFromStoredSnapshot.tenantId, tenant);
-  assert.equal(releasedFromStoredSnapshot.state, "available");
-  assert.equal(releasedFromStoredSnapshot.releasedBy, "registrar-reviewer");
+  assert.throws(() => releasePersonDocument(proxiedStored, tenant, cleanRelease()), BadRequestException);
 
   const reflectionFailure = new Proxy(input(), {
     ownKeys() { throw new Error("reflection trap"); }
