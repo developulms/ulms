@@ -253,3 +253,11 @@ Primary PR [#1144](https://github.com/developulms/ulms/pull/1144) adds defensive
 - LIB-004 PR [#1144](https://github.com/developulms/ulms/pull/1144): latest head `7499bf1824be8bd6a1e3e8021a3891fbae4f44a3`; checks queued/pending at this observation.
 
 No module has been marked complete by these increments.
+
+## EU regulatory and credential ecosystem refresh — 2026-12-25
+
+- **GDPR privacy by design/default:** incorporate purpose limitation, data minimisation, retention limitation, least-privilege access, pseudonymisation/encryption and demonstrable organisational measures throughout the platform lifecycle. This is a design baseline, not a legal compliance certification: https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/principles-gdpr_en
+- **EU AI Act:** as of this research date, the European Commission states the Act became applicable on 2 August 2026 with phased exceptions; AI literacy/prohibitions applied from 2 February 2025, GPAI governance from 2 August 2025, and high-risk education-use rules are scheduled from 2 December 2027 following the Omnibus timeline update. ULMS AI features therefore need a use-case inventory, risk classification, transparency, human oversight, traceability and institution-controlled enablement. Applicability must be assessed per intended use and role; this is not a legal opinion: https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai and https://ai-act-service-desk.ec.europa.eu/en/ai-act/timeline/timeline-implementation-eu-ai-act
+- **European Digital Credentials for Learning (EDC):** Europass provides an infrastructure to issue, view, store, share and verify electronically sealed learning credentials, including diplomas, micro-credentials and transcripts. ULMS should investigate an adapter/issuer pathway, not hardwire a single wallet or credential vendor: https://europass.europa.eu/en/european-digital-credentials and https://europass.europa.eu/en/european-digital-credentials-learning
+
+These requirements should become traceable controls and acceptance tests in IAM, REC, ANA, MAC, AI and credential modules. External standards references are research inputs, not evidence of ULMS compliance.
