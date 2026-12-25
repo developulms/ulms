@@ -1,6 +1,6 @@
 # LRN-007 — Class attendance management
 
-**Status:** In progress — policy foundation only.  
+**Status:** In progress — policy foundation plus an initial tenant-scoped API increment (PR in review; not yet merged or accepted).  
 **Workstream:** Learning operations.  
 **Dependencies:** ACA-005 (active course offerings and sessions), PPL-004 (staff assignment and availability), IAM-003/IAM-004 (trusted authorization).
 
@@ -21,18 +21,18 @@ The pure evaluateAttendanceRecording policy establishes a deterministic decision
 
 The evaluator is not an authentication, tenant-isolation or persistence boundary. Callers must obtain permissions from the trusted authorization layer and must persist accepted changes through tenant-scoped repositories with transactional audit/outbox evidence.
 
-## Remaining implementation
+## API foundation prepared in the current implementation increment\n\n- Added authenticated tenant-guarded endpoints to create/list attendance sessions, open/close/cancel scheduled sessions, record/correct attendance, and list session records.\n- Added strict MongoDB migration `0059` for tenant-owned session and attendance-record collections, with bounded query indexes and a unique session/enrollment record key.\n- Session creation validates an active course offering and its canonical `calendarId:termCode` reference, then registers an `attendance` term dependency in the same transaction as the session and outbox event.\n- Attendance capture resolves an active enrollment from the tenant resource registry rather than trusting a caller-supplied student ID. It applies the existing mark/correction/absence policy and optimistic record revisions.\n- Session and record mutations use tenant-scoped collections and transaction-bound outbox/activity events. This increment does not yet provide a separate immutable before/after correction ledger or full security-audit evidence.\n- Focused migration and service tests have been added alongside the existing attendance policy tests. CI has not yet run on this branch.\n\n## Remaining implementation
 
-1. Session and meeting occurrence lifecycle, timezone-safe recurrence and cancellation.
+1. Timezone-safe recurrence, calendar/DST exception handling, attendance sessions for every occurrence and bulk scheduling.
 2. Roster derivation from active course offering enrolments; never accept arbitrary student IDs as proof of roster membership.
-3. Attendance capture API with trusted actor/tenant context, idempotency key and optimistic concurrency.
-4. Correction workflow with reason, actor attribution, immutable before/after history and authorized review.
+3. Idempotency keys and durable command replay protection for attendance capture; bulk record APIs and per-item atomicity semantics.
+4. Immutable before/after correction history, independent review/approval and reasoned actor attribution.
 5. Excuse/absence evidence and accommodation/privacy controls with configurable retention.
 6. Aggregate attendance views, threshold rules, student self-service visibility and institutional reporting.
 7. Offline capture with tenant-partitioned queue, signed actor context, duplicate suppression and conflict review; stale authorization must be revalidated on sync.
 8. The shared Timetabling & attendance workspace specifies instructor/attendance-officer roster review, status capture, reasoned corrections, history and offline synchronization safeguards; API-backed roster, bulk actions, accessible interactive controls and live sync state remain outstanding.
-9. Replica-set HTTP integration tests for tenant isolation, transaction rollback, audit/outbox, concurrent correction, duplicate delivery and permission denial.
-10. WCAG 2.2 keyboard, focus, contrast and screen-reader acceptance.
+9. Replica-set HTTP integration tests for tenant isolation, transaction rollback, outbox atomicity, concurrent correction, duplicate delivery and permission denial; seed and verify the new attendance permission catalogue entries.
+10. Complete instructor/student workspaces, accessible keyboard and screen-reader flows, plus WCAG 2.2 acceptance.
 
 ## Acceptance gates
 
