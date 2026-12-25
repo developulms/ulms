@@ -8,8 +8,9 @@ import { TenantMongoCollection, TenantOwnedDocument } from "../tenancy/tenant-mo
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { AcademicCourseOfferingDocument } from "../academic/course-offering.types";
 import { AcademicTermDependencyService } from "../academic/academic-term-dependency.service";
-import { evaluateAttendanceRecording, AttendanceStatus } from "./attendance-policy";
-import { AttendanceRecordDocument, AttendanceSessionDocument, CancelAttendanceSessionInput, CreateAttendanceSessionInput, RecordAttendanceInput } from "./attendance.types";
+import { evaluateAttendanceRecording } from "./attendance-policy";
+import type { AttendanceStatus } from "./attendance-policy";
+import { AttendanceRecordDocument, AttendanceSessionDocument, CreateAttendanceSessionInput } from "./attendance.types";
 
 interface InstitutionalResource extends TenantOwnedDocument {
   _id: string; resourceType: string; resourceId: string; status: string;
