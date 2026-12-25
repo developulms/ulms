@@ -1,3 +1,4 @@
+import { types as utilTypes } from "node:util";
 const FORMATS = new Set(["csv", "xlsx", "pdf"]);
 const FREQUENCIES = new Set(["daily", "weekly", "monthly"]);
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
@@ -10,7 +11,7 @@ const CONTROL = /[\u0000-\u001f\u007f]/;
 function fail(message: string): never { throw new TypeError(message); }
 
 function strictRecord(value: unknown, allowed: readonly string[], required: readonly string[], field: string): Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) fail(field + " must be a plain object.");
+  if (!value || typeof value !== "object" || Array.isArray(value) || utilTypes.isProxy(value)) fail(field + " must be a plain object.");
   try {
     const prototype = Object.getPrototypeOf(value);
     if (prototype !== Object.prototype && prototype !== null) fail(field + " must be a plain object.");
@@ -46,7 +47,7 @@ function positiveInteger(value: unknown, field: string, min: number, max: number
 }
 
 function strictStringArray(value: unknown, field: string, min: number, max: number, pattern: RegExp): string[] {
-  if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype || value.length < min || value.length > max) fail(field + " must be a bounded ordinary array.");
+  if (!Array.isArray(value) || utilTypes.isProxy(value) || Object.getPrototypeOf(value) !== Array.prototype || value.length < min || value.length > max) fail(field + " must be a bounded ordinary array.");
   const keys = Reflect.ownKeys(value);
   if (keys.length !== value.length + 1 || !keys.includes("length")) fail(field + " must be dense and contain no extra properties.");
   const result: string[] = [];
