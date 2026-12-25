@@ -8,10 +8,12 @@ import { NoticesController } from "./notices.controller";
 import { NoticesService } from "./notices.service";
 import { NoticeAudiencesController } from "./audiences.controller";
 import { NoticeAudiencesService } from "./audiences.service";
+import { CommunicationTemplatesController } from "./templates.controller";
+import { CommunicationTemplatesService } from "./templates.service";
 
 @Module({
   imports: [MongoModule, TenantContextModule, OutboxModule],
-  controllers: [NotificationsController, NoticesController, NoticeAudiencesController],
-  providers: [NotificationsService, NoticesService, NoticeAudiencesService]
+  controllers: [NotificationsController, NoticesController, NoticeAudiencesController, CommunicationTemplatesController],
+  providers: [NotificationsService, NoticesService, NoticeAudiencesService, CommunicationTemplatesService]
 })
 export class NotificationsModule {}

@@ -36,6 +36,7 @@ import StudentPortalNavigation from "./StudentPortalNavigation";
 import AuthenticatedActivityWorkspace from "./AuthenticatedActivityWorkspace";
 import AuthenticatedNotificationsWorkspace from "./AuthenticatedNotificationsWorkspace";
 import CommunicationsNoticeWorkspace from "./CommunicationsNoticeWorkspace";
+import CommunicationsTemplateWorkspace from "./CommunicationsTemplateWorkspace";
 import LibraryCatalogWorkspace from "./LibraryCatalogWorkspace";
 import ChatAgentWorkspace from "./ChatAgentWorkspace";
 import { classifyAuthFailure } from "./auth-http-response.mjs";
@@ -43,7 +44,7 @@ import { announceSessionInvalidation, subscribeToSessionInvalidation } from "./s
 import { WorkspaceTabs } from "./WorkspaceTabs";
 import { addWorkspaceTab, closeWorkspaceTab } from "./workspace-tabs.mjs";
 
-type View = "overview"|"catalog"|"calendar"|"calendarPolicies"|"organizations"|"institutionalResources"|"gradebook"|"courses"|"enrolment"|"learning"|"assessment"|"students"|"staff"|"records"|"finance"|"library"|"communications"|"tenant"|"integrations"|"developer"|"devices"|"settings"|"policies"|"audit"|"identityAccess"|"tenantLifecycle"|"admissions"|"academicStructure"|"learningContent"|"timetableAttendance"|"notifications"|"research"|"quality"|"facilities"|"reporting"|"search"|"recordsManagement"|"hosting"|"aiGateway"|"agents"|"marketplace"|"partners"|"billing"|"studentServices"|"mac"|"macEnvironment"|"macConfig"|"grantInventory"|"mad"|"tenantFixtures"|"mywork"|"studentPortal"|"facultyPortal"|"academicAdmin"|"universityManagement"|"platformOperations";
+type View = "overview"|"catalog"|"calendar"|"calendarPolicies"|"organizations"|"institutionalResources"|"gradebook"|"courses"|"enrolment"|"learning"|"assessment"|"students"|"staff"|"records"|"finance"|"library"|"communications"|"communicationTemplates"|"tenant"|"integrations"|"developer"|"devices"|"settings"|"policies"|"audit"|"identityAccess"|"tenantLifecycle"|"admissions"|"academicStructure"|"learningContent"|"timetableAttendance"|"notifications"|"research"|"quality"|"facilities"|"reporting"|"search"|"recordsManagement"|"hosting"|"aiGateway"|"agents"|"marketplace"|"partners"|"billing"|"studentServices"|"mac"|"macEnvironment"|"macConfig"|"grantInventory"|"mad"|"tenantFixtures"|"mywork"|"studentPortal"|"facultyPortal"|"academicAdmin"|"universityManagement"|"platformOperations";
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }> };
 type ApiState = "idle"|"loading"|"ready"|"unauthorized"|"unavailable";
 type Calendar = { _id:string; academicYearCode:string; name:string; timezone:string; startDate:string; endDate:string; status:string; updatedAt:string; policyRef?:{policyId:string;policyCode:string;version:number}; terms?:{code:string;name:string;startDate:string;endDate:string;status:string;registrationStartDate?:string;registrationEndDate?:string;examinationStartDate?:string;examinationEndDate?:string}[] };
@@ -57,7 +58,7 @@ const groups:{title:string;items:{id:View;label:string;icon:string;api?:boolean}
 {title:"ACADEMIC",items:[{id:"calendar",label:"Academic calendars",icon:"▦",api:true},{id:"calendarPolicies",label:"Academic calendar policies",icon:"⚖",api:true},{id:"organizations",label:"Organizations",icon:"⌘",api:true},{id:"institutionalResources",label:"Institutional resources",icon:"▦",api:true},{id:"courses",label:"Courses & offerings",icon:"▧",api:true},{id:"enrolment",label:"Enrolment",icon:"⇄",api:true}]},
 {title:"TEACHING & LEARNING",items:[{id:"learning",label:"Learning spaces",icon:"◫"},{id:"assessment",label:"Assessment",icon:"✓",api:true},{id:"gradebook",label:"Gradebook",icon:"▤",api:true}]},
 {title:"PEOPLE & RECORDS",items:[{id:"students",label:"Students",icon:"♙"},{id:"staff",label:"Staff & faculty",icon:"♧"},{id:"records",label:"Grades & transcripts",icon:"▤"}]},
-{title:"UNIVERSITY SERVICES",items:[{id:"finance",label:"Finance",icon:"¤"},{id:"library",label:"Library",icon:"▥"},{id:"communications",label:"Communications",icon:"✉"}]},
+{title:"UNIVERSITY SERVICES",items:[{id:"finance",label:"Finance",icon:"¤"},{id:"library",label:"Library",icon:"▥"},{id:"communications",label:"Communications",icon:"✉"},{id:"communicationTemplates",label:"Communication templates",icon:"▧"}]},
 {title:"PLATFORM",items:[{id:"tenant",label:"Institution settings",icon:"⚙"},{id:"tenantFixtures",label:"Tenant test fixtures",icon:"◇"},{id:"integrations",label:"Integrations",icon:"⤳"},{id:"developer",label:"Developer portal",icon:"</>"},{id:"devices",label:"Devices & offline",icon:"▣"},{id:"settings",label:"Preferences",icon:"☷"}]},
 {title:"ADMISSIONS & ACADEMIC STRUCTURE",items:[{id:"admissions",label:"Admissions & applicants",icon:"⇥",api:true},{id:"academicStructure",label:"Academic structure & curriculum",icon:"▧",api:true},{id:"timetableAttendance",label:"Timetabling & attendance",icon:"▦"}]},
 {title:"LEARNING & STUDENT SERVICES",items:[{id:"learningContent",label:"Learning content & resources",icon:"▤"},{id:"studentServices",label:"Student services & support",icon:"♡"},{id:"notifications",label:"Notifications & messaging",icon:"✉"}]},
@@ -88,6 +89,7 @@ records:{title:"Grades & transcripts",group:"PEOPLE & RECORDS",description:"Resu
 finance:{title:"Finance",group:"UNIVERSITY SERVICES",description:"Student accounts, fees, invoices, scholarships and payments."},
 library:{title:"Library",group:"UNIVERSITY SERVICES",description:"Library catalogue, circulation, digital resources and access services."},
 communications:{title:"Communications",group:"UNIVERSITY SERVICES",description:"Announcements, notifications, messaging and institution communications."},
+communicationTemplates:{title:"Communication templates",group:"UNIVERSITY SERVICES",description:"Localized reusable message templates, declared variables and version governance."},
 tenant:{title:"Institution settings",group:"PLATFORM",description:"Tenant profile, academic configuration, membership and institutional policy."},
 integrations:{title:"Integrations",group:"PLATFORM",description:"Provider connections, webhooks, event delivery and integration health."},
 developer:{title:"Developer portal",group:"PLATFORM",description:"API documentation, application credentials, webhooks and SDK resources."},
@@ -688,6 +690,7 @@ export default function App(){
  <section id="ulms-app-panel-activity" role="tabpanel" aria-labelledby="ulms-app-tab-activity" tabIndex={0} hidden={tab!=="activity"}>{tab==="activity"&&<><Heading view="mywork"/><AuthenticatedActivityWorkspace key={activeTenant||"no-active-tenant"} request={request}/></>}</section>
  <section id="ulms-app-panel-workspace" role="tabpanel" aria-labelledby="ulms-app-tab-workspace" tabIndex={0} hidden={tab!=="workspace"}>{tab==="workspace"&&<>{view==="overview"?<Overview go={go} authenticated={authenticated} activeTenant={activeTenant} oidcConfigured={Boolean((import.meta.env.VITE_OIDC_ISSUER as string|undefined)?.trim()&&(import.meta.env.VITE_OIDC_CLIENT_ID as string|undefined)?.trim())}/>:view==="catalog"?<ModuleCatalog onNavigate={next=>go(next as View)}/>:
  view==="communications"?<><Heading view={view}/><CommunicationsNoticeWorkspace key={activeTenant||"no-active-tenant"} request={request}/></>:
+ view==="communicationTemplates"?<><Heading view={view}/><CommunicationsTemplateWorkspace key={activeTenant||"no-active-tenant"} request={request}/></>:
  view==="library"?<><Heading view={view}/><LibraryCatalogWorkspace key={activeTenant||"no-active-tenant"} request={request}/></>:
  view==="notifications"?<><Heading view={view}/><AuthenticatedNotificationsWorkspace key={activeTenant||"no-active-tenant"} request={request}/></>:
  view==="agents"?<><Heading view={view}/><ChatAgentWorkspace key={activeTenant||"no-active-tenant"} request={request} stream={streamAgentEvents}/></>:

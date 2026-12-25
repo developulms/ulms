@@ -2,7 +2,7 @@
 
 **Programme scope:** 91 atomic modules across 16 workstreams.
 **Original kickoff baseline:** 12 In progress / 79 Planned.
-**Current delivery-branch snapshot:** 28 In progress / 63 Planned / 0 fully implemented and verified.
+**Current delivery-branch snapshot:** 29 In progress / 62 Planned / 0 fully implemented and verified.
 **Source of truth:** `docs/ULMS-91-Module-Catalog.md`; this register is a scheduling view only.
 
 ## Parallel execution rules
@@ -40,6 +40,7 @@
 | COM-001 | Communication and notices | Notice and announcement publishing | In progress |
 | COM-002 | Communication and notices | Audience targeting and segmentation | In progress |
 | COM-003 | Communication and notices | Notification delivery orchestration | In progress |
+| COM-004 | Communication and notices | Communication templates | In progress |
 | COM-005 | Communication and notices | User communication preferences | In progress |
 | INT-003 | Integration and orchestration | Durable event and transactional outbox | In progress |
 | IAM-007 | Identity and access management | Security and administrative audit trail | In progress |
@@ -74,6 +75,16 @@
 - Added focused validation and service tests for explicit targeting, broad-target rejection, duplicate/malformed/oversized selectors, concurrency, lifecycle and authorization. The existing communications notice workspace now exposes a permissioned audience editor with role, cohort and individual-user selectors, any/all match mode, saved-policy loading, optimistic replacement and explicit messaging that delivery enforcement is not yet active.
 - Remaining: resolve current memberships, role assignments and cohort enrollments into actual recipients; enforce audience policy during delivery; add recipient preview; live replica-set, cross-tenant delivery and browser acceptance. COM-002 is In Progress, not complete.
 
+## COM-004 — Communication templates (active increment)
+
+- Branch: `feature/com-004-template-versioning`, extending the parallel communications and frontend branches.
+- Added tenant-scoped template identity and immutable version records with locale, code, name, subject, body, declared variables, draft/published state and current published-version pointer.
+- Added strict MongoDB Native validators, tenant/code/locale uniqueness, tenant/template/version uniqueness and history indexes in migration 0058.
+- Protected APIs create templates with draft version 1, list templates and version history, append new drafts using optimistic concurrency, and publish a draft version with a transactional outbox event. Published versions are not edited in place.
+- Validation rejects malformed locales/codes, undeclared or malformed placeholders, duplicate variables, unsupported fields and stale version writes.
+- Added a dedicated responsive frontend workspace with template creation, version history and publication controls, mounted in University Services navigation.
+- Added service, validation and API/migration/frontend wiring tests. Remaining: integrate published templates into notice composition and dispatch, safe variable rendering/escaping policy, broader localization and live replica-set/browser acceptance. COM-004 is In Progress, not complete.
+
 ## Planned module dependency waves
 
 Dependencies are copied from the canonical module catalogue. Modules within each wave can proceed in parallel subject to shared-service contracts and code ownership.
@@ -94,7 +105,7 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 | ANA-001 | Reporting, search and data insights | Institutional reporting framework | PLT-001, IAM-004 | Reports enforce tenant and role scope and expose documented definitions. |
 | ANA-004 | Reporting, search and data insights | Cross-domain search and discovery | IAM-004, PLT-001 | Search results respect tenant boundaries and record-level permissions. |
 
-### Wave 2 — 10 modules
+### Wave 2 — 9 modules
 
 | Module ID | Workstream | Planned module | Prerequisites | Acceptance gate |
 |---|---|---|---|---|
@@ -107,7 +118,6 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 | REC-001 | Grades and academic records | Grade entry | LRN-006, IAM-003 | Authorized staff enter grades with validation, attribution and change history. |
 | FIN-001 | Finance and payments | Fee structure and pricing rules | ACA-003, PLT-006 | Fee schedules are versioned by program, cohort, term and applicable conditions. |
 | LIB-002 | Library services | Digital library resources | LIB-001, IAM-003 | Licensed digital content is discoverable and access-controlled. |
-| COM-004 | Communication and notices | Communication templates | COM-001 | Approved templates support localization, variables and version history. |
 | ANA-003 | Reporting, search and data insights | Secure export and scheduled report delivery | ANA-001, COM-003 | Exports are authorized, logged, scoped and securely delivered. |
 
 ### Wave 3 — 7 modules
