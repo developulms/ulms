@@ -1,3 +1,4 @@
+import { types as utilTypes } from "node:util";
 const FORMATS = new Set(["csv", "xlsx", "pdf"]);
 const FREQUENCIES = new Set(["daily", "weekly", "monthly"]);
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
@@ -10,19 +11,25 @@ const CONTROL = /[\u0000-\u001f\u007f]/;
 function fail(message: string): never { throw new TypeError(message); }
 
 function strictRecord(value: unknown, allowed: readonly string[], required: readonly string[], field: string): Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) fail(field + " must be a plain object.");
-  const prototype = Object.getPrototypeOf(value);
-  if (prototype !== Object.prototype && prototype !== null) fail(field + " must be a plain object.");
-  const keys = Reflect.ownKeys(value);
-  if (keys.some(key => typeof key !== "string" || !allowed.includes(key))) fail(field + " contains unsupported properties.");
-  for (const key of keys as string[]) {
-    const descriptor = Object.getOwnPropertyDescriptor(value, key);
-    if (!descriptor || descriptor.enumerable !== true || !("value" in descriptor)) fail(field + " must contain only enumerable data properties.");
+  if (!value || typeof value !== "object" || Array.isArray(value) || utilTypes.isProxy(value)) fail(field + " must be a plain object.");
+  try {
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) fail(field + " must be a plain object.");
+    const snapshot: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+    const keys = Reflect.ownKeys(value);
+    if (keys.some(key => typeof key !== "string" || !allowed.includes(key))) fail(field + " contains unsupported properties.");
+    for (const key of keys as string[]) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || descriptor.enumerable !== true || !("value" in descriptor)) fail(field + " must contain only enumerable data properties.");
+      snapshot[key] = descriptor.value;
+    }
+    for (const key of required) if (!Object.prototype.hasOwnProperty.call(snapshot, key)) fail(field + " is missing " + key + ".");
+    return snapshot;
+  } catch (error) {
+    if (error instanceof TypeError) throw error;
+    fail(field + " could not be safely inspected.");
   }
-  for (const key of required) if (!Object.prototype.hasOwnProperty.call(value, key)) fail(field + " is missing " + key + ".");
-  return value as Record<string, unknown>;
 }
-
 function boundedString(value: unknown, field: string, min: number, max: number): string {
   if (typeof value !== "string" || value.trim().length < min || value.trim().length > max || CONTROL.test(value)) fail(field + " must be bounded plain text.");
   return value.trim();
@@ -40,7 +47,7 @@ function positiveInteger(value: unknown, field: string, min: number, max: number
 }
 
 function strictStringArray(value: unknown, field: string, min: number, max: number, pattern: RegExp): string[] {
-  if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype || value.length < min || value.length > max) fail(field + " must be a bounded ordinary array.");
+  if (!Array.isArray(value) || utilTypes.isProxy(value) || Object.getPrototypeOf(value) !== Array.prototype || value.length < min || value.length > max) fail(field + " must be a bounded ordinary array.");
   const keys = Reflect.ownKeys(value);
   if (keys.length !== value.length + 1 || !keys.includes("length")) fail(field + " must be dense and contain no extra properties.");
   const result: string[] = [];
@@ -102,7 +109,7 @@ function reportSnapshot(value: unknown) {
   if (!SEMVER.test(version)) fail("Report version must use semantic versioning.");
   if (source.lifecycle !== "active") fail("Only an active report definition can be exported.");
   if (source.visibility !== "tenant_private" && source.visibility !== "platform_aggregate_only") fail("Report visibility is invalid.");
-  if (!Array.isArray(source.columns) || Object.getPrototypeOf(source.columns) !== Array.prototype || source.columns.length < 1 || source.columns.length > 40) fail("Report columns are invalid.");
+  if (!Array.isArray(source.columns) || utilTypes.isProxy(source.columns) || Object.getPrototypeOf(source.columns) !== Array.prototype || source.columns.length < 1 || source.columns.length > 40) fail("Report columns are invalid.");
   const columnKeys = Reflect.ownKeys(source.columns);
   if (columnKeys.length !== source.columns.length + 1 || !columnKeys.includes("length")) fail("Report columns must be dense and contain no extra properties.");
   const classifications: string[] = [];

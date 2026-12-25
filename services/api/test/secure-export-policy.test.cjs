@@ -170,3 +170,57 @@ test("rejects unknown plan fields and invalid persisted recipient metadata", () 
   assert.throws(() => evaluateSecureExportExecution({ ...plan, secret: "not allowed" }, executionContext(), now));
   assert.throws(() => evaluateSecureExportExecution({ ...plan, recipientReferences: ["person@example.invalid"] }, executionContext(), now));
 });
+
+test("rejects proxy-backed request and trusted records before reading proxy getters", () => {
+  const proxiedRequest = new Proxy(request(), {
+    get(target, key, receiver) {
+      if (key === "format") return "html";
+      if (key === "purpose") return "attacker-controlled";
+      return Reflect.get(target, key, receiver);
+    }
+  });
+  assert.throws(() => createSecureExportRequestPlan(proxiedRequest, baseContext(), report(), now));
+
+  const proxiedContext = new Proxy(baseContext(), {
+    get(target, key, receiver) {
+      if (key === "tenantId") return "tenant-attacker";
+      return Reflect.get(target, key, receiver);
+    }
+  });
+  assert.throws(() => createSecureExportRequestPlan(request(), proxiedContext, report(), now));
+
+  const reflectionFailure = new Proxy(request(), {
+    ownKeys() { throw new Error("reflection trap"); }
+  });
+  assert.throws(() => createSecureExportRequestPlan(reflectionFailure, baseContext(), report(), now));
+});
+
+
+test("rejects proxy descriptor spoofing across trusted records and arrays", () => {
+  const descriptorSpoof = new Proxy(baseContext(), {
+    getOwnPropertyDescriptor(target, key) {
+      const descriptor = Reflect.getOwnPropertyDescriptor(target, key);
+      if (key === "tenantId" && descriptor) return { ...descriptor, value: "tenant-attacker" };
+      return descriptor;
+    }
+  });
+  assert.throws(() => createSecureExportRequestPlan(request(), descriptorSpoof, report(), now));
+
+  const proxiedReport = new Proxy(report(), {
+    getOwnPropertyDescriptor(target, key) {
+      const descriptor = Reflect.getOwnPropertyDescriptor(target, key);
+      if (key === "visibility" && descriptor) return { ...descriptor, value: "public" };
+      return descriptor;
+    }
+  });
+  assert.throws(() => createSecureExportRequestPlan(request(), baseContext(), proxiedReport, now));
+
+  const proxiedColumns = new Proxy([{ classification: "internal" }], {
+    getOwnPropertyDescriptor(target, key) {
+      const descriptor = Reflect.getOwnPropertyDescriptor(target, key);
+      if (key === "0" && descriptor) return { ...descriptor, value: { classification: "public" } };
+      return descriptor;
+    }
+  });
+  assert.throws(() => createSecureExportRequestPlan(request(), baseContext(), report({ columns: proxiedColumns }), now));
+});
