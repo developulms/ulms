@@ -1,4 +1,5 @@
 import { BadRequestException } from "@nestjs/common";
+import { types as utilTypes } from "node:util";
 
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$/;
 const SHA256 = /^[a-f0-9]{64}$/;
@@ -41,7 +42,7 @@ export interface PersonDocumentMetadata {
 
 function fail(message: string): never { throw new BadRequestException(message); }
 function strictRecord(value: unknown, allowed: readonly string[], required: readonly string[], field: string): Record<string, unknown> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) fail(field + " must be a plain object.");
+  if (typeof value !== "object" || value === null || Array.isArray(value) || utilTypes.isProxy(value)) fail(field + " must be a plain object.");
   try {
     const prototype = Object.getPrototypeOf(value);
     if (prototype !== Object.prototype && prototype !== null) fail(field + " must be a plain object.");
