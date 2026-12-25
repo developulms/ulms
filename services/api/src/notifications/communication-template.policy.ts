@@ -1,4 +1,5 @@
 import { BadRequestException } from "@nestjs/common";
+import { types as utilTypes } from "node:util";
 
 const VARIABLE_NAME = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
 const TEMPLATE_ID = /^[a-z][a-z0-9-]{2,79}$/;
@@ -107,26 +108,44 @@ export function renderCommunicationTemplate(
   template: NormalizedCommunicationTemplate,
   values: Record<string, string | number>
 ): { subject: string; body: string } {
-  if (!values || typeof values !== "object" || Array.isArray(values)) {
-    throw new BadRequestException("Template values must be an object.");
+  let snapshot: Record<string, unknown>;
+  try {
+    if (!values || typeof values !== "object" || Array.isArray(values) || utilTypes.isProxy(values)) {
+      throw new Error("not a plain data record");
+    }
+    const prototype = Object.getPrototypeOf(values);
+    if (prototype !== Object.prototype && prototype !== null) throw new Error("unsupported prototype");
+    snapshot = Object.create(null) as Record<string, unknown>;
+    for (const key of Reflect.ownKeys(values)) {
+      if (typeof key !== "string") throw new Error("symbol keys are not supported");
+      const descriptor = Object.getOwnPropertyDescriptor(values, key);
+      if (!descriptor || !descriptor.enumerable || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+        throw new Error("only enumerable data properties are supported");
+      }
+      Object.defineProperty(snapshot, key, {
+        value: descriptor.value, enumerable: true, configurable: false, writable: false
+      });
+    }
+  } catch {
+    throw new BadRequestException("Template values must be a plain data-only object.");
   }
   const declared = new Set(template.variables);
-  if (Object.keys(values).some(key => !declared.has(key))) {
+  if (Object.keys(snapshot).some(key => !declared.has(key))) {
     throw new BadRequestException("Template values contain an undeclared variable.");
   }
   for (const name of template.requiredVariables) {
-    if (!Object.prototype.hasOwnProperty.call(values, name)) {
+    if (!Object.prototype.hasOwnProperty.call(snapshot, name)) {
       throw new BadRequestException(`Required template value is missing: ${name}.`);
     }
   }
-  for (const [name, value] of Object.entries(values)) {
+  for (const [name, value] of Object.entries(snapshot)) {
     if ((typeof value !== "string" && typeof value !== "number") ||
         (typeof value === "number" && !Number.isFinite(value)) ||
         (typeof value === "string" && value.length > 2000)) {
       throw new BadRequestException(`Template value is invalid: ${name}.`);
     }
   }
-  const render = (source: string) => source.replace(/{{\s*([A-Za-z][A-Za-z0-9_]{0,63})\s*}}/g,
-    (_match, name: string) => String(values[name] ?? ""));
+  const render = (source: string) => source.replace(/{{\\s*([A-Za-z][A-Za-z0-9_]{0,63})\\s*}}/g,
+    (_match, name: string) => String(snapshot[name] ?? ""));
   return { subject: render(template.subject), body: render(template.body) };
 }
