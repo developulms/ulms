@@ -71,7 +71,7 @@ export function validateIntakeLifecycle(input: IntakeLifecycleInput): void {
 }
 
 export function validateSubmitAdmissionApplication(input: SubmitAdmissionApplicationInput): void {
-  const value = strictInput<SubmitAdmissionApplicationInput>(input, ["intakeId","applicantName","contactEmail","qualificationCode","qualificationScore"], ["intakeId","applicantName","contactEmail","qualificationCode","qualificationScore"], "Admission application");
+  const value = strictInput<SubmitAdmissionApplicationInput>(input, ["intakeId","applicantName","contactEmail","qualificationCode","qualificationScore","applicantSubjectId"], ["intakeId","applicantName","contactEmail","qualificationCode","qualificationScore"], "Admission application");
   if (!IDENTIFIER.test(value.intakeId)) throw new Error("A valid admissions intake identifier is required.");
   if (typeof value.applicantName !== "string" || value.applicantName.trim().length < 2 || value.applicantName.trim().length > 120) throw new Error("Applicant name must contain 2–120 characters.");
   if (typeof value.contactEmail !== "string" || value.contactEmail.trim().length > 255 || !EMAIL.test(value.contactEmail.trim())) throw new Error("A valid contact email address is required.");
