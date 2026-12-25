@@ -34,6 +34,22 @@ export interface AttendanceRecordDocument extends TenantOwnedDocument {
   reason?: string;
 }
 
+export interface AttendanceCorrectionDocument extends TenantOwnedDocument {
+  _id: string;
+  attendanceRecordId: string;
+  sessionId: string;
+  courseOfferingId: string;
+  enrollmentId: string;
+  studentResourceId: string;
+  fromStatus: AttendanceStatus;
+  toStatus: AttendanceStatus;
+  fromRevision: number;
+  toRevision: number;
+  reason: string;
+  changedBy: string;
+  changedAt: Date;
+}
+
 export interface CreateAttendanceSessionInput {
   courseOfferingId: string;
   title: string;
