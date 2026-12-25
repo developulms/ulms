@@ -40,3 +40,25 @@ test("review and decision transitions require optimistic version and reasoned de
   assert.throws(() => validateApplicationWithdrawal({ expectedUpdatedAt, reason: "No." }), /5–500/);
   assert.throws(() => validateApplicationWithdrawal({ expectedUpdatedAt }), /5–500/);
 });
+
+test("admissions validators snapshot plain inputs and reject hostile properties", () => {
+  const hostile = new Proxy(validApplication, { ownKeys() { throw new Error("reflection trap"); } });
+  assert.throws(() => validateSubmitAdmissionApplication(hostile), /safely readable/);
+  const accessor = { ...validApplication };
+  Object.defineProperty(accessor, "contactEmail", { enumerable: true, get() { throw new Error("getter executed"); } });
+  assert.throws(() => validateSubmitAdmissionApplication(accessor), /accessors/);
+  const hidden = { ...validApplication };
+  Object.defineProperty(hidden, "contactEmail", { value: "ada@example.edu", enumerable: false });
+  assert.throws(() => validateSubmitAdmissionApplication(hidden), /hidden properties/);
+  assert.throws(() => validateSubmitAdmissionApplication({ ...validApplication, unexpected: true }), /unsupported fields/);
+  assert.throws(() => validateSubmitAdmissionApplication({ ...validApplication, [Symbol("unexpected")]: true }), /unsupported fields/);
+});
+
+test("admissions qualification-code lists must be dense safe arrays", () => {
+  const sparse = [];
+  sparse.length = 2;
+  sparse[1] = "DEGREE";
+  assert.throws(() => validateCreateAdmissionsIntake({ ...validIntake, acceptedQualificationCodes: sparse }), /dense array/);
+  const hostile = new Proxy(["DIPLOMA"], { ownKeys() { throw new Error("array reflection trap"); } });
+  assert.throws(() => validateCreateAdmissionsIntake({ ...validIntake, acceptedQualificationCodes: hostile }), /safely readable/);
+});
