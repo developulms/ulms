@@ -2,7 +2,7 @@
 
 **Programme scope:** 91 atomic modules across 16 workstreams.
 **Original kickoff baseline:** 12 In progress / 79 Planned.
-**Current delivery-branch snapshot:** 30 In progress / 61 Planned / 0 fully implemented and verified.
+**Current delivery-branch snapshot:** 34 In progress / 57 Planned / 0 fully implemented and verified.
 **Source of truth:** `docs/ULMS-91-Module-Catalog.md`; this register is a scheduling view only.
 
 ## Parallel execution rules
@@ -35,6 +35,8 @@
 | ACA-005 | Academic administration | Class, cohort and section management | In progress |
 | ACA-006 | Academic administration | Student admission and enrollment | In progress |
 | LRN-001 | Learning operations | Course learning workspace | In progress |
+| LRN-002 | Learning operations | Learning content management | In progress |
+| LRN-003 | Learning operations | Learning activities and resources | In progress |
 | LRN-004 | Learning operations | Assignment creation and submission | In progress |
 | LRN-005 | Learning operations | Assessment and examination management | In progress |
 | LRN-006 | Learning operations | Learning gradebook | In progress |
@@ -48,6 +50,8 @@
 | OFF-001 | Offline and device capabilities | Progressive Web App shell and installability | In progress |
 | IAM-008 | Identity and access management | Secret and credential management | In progress |
 | LIB-001 | Library services | Library catalog and holdings | In progress |
+| ANA-001 | Reporting, search and data insights | Institutional reporting framework | In progress |
+| OPS-001 | Operations and reliability | Background worker and job orchestration | In progress |
 
 ## LRN-001 — Course learning workspace (active increment)
 
@@ -57,6 +61,18 @@
 - Tenant changes and session expiry invalidate pending offering requests and clear tenant-scoped offering/assignment state.
 - Student assignment/submission workflows remain connected to the existing server-verified student identity and enrollment checks.
 - Added focused tests for response validation, active-only filtering, mixed-tenant rejection and offering labels. Exact-head CI, role-specific course home/roster, replica-set and browser acceptance remain outstanding; LRN-001 is In progress, not complete.
+
+## LRN-002 — Learning content management (active increment)
+
+- Branch: `feature/lrn-002-versioned-learning-content`, started in parallel from the active learning delivery chain.
+- Added tenant-scoped content item and version repositories for document, link, video and file metadata, with bounded plain-text content and HTTPS-only external resource URLs.
+- Added create, list, revision-history, revise, publish and archive APIs with separate read/manage/publish permissions, active course-offering checks, creator ownership enforcement, strict input validation and optimistic concurrency.
+- Content revisions are immutable version records. Superseded drafts are retained; only the latest draft is publishable. The previously published version remains visible until a new version is published. Archive retains history.
+- Added transactional outbox events for content creation, version creation, publication and archival.
+- Added strict MongoDB Native validators, tenant/offering and tenant/content/version indexes, and registered migration 0060. Existing collections with non-matching validators are not silently modified.
+- Added a responsive Teaching & Learning content workspace with verified active offering selection, draft authoring, content-type and HTTPS URL controls, revision history, publication and archive actions. No synthetic content is displayed.
+- Added focused validation, API/module/migration wiring and frontend navigation tests.
+- Remaining: learner-facing content delivery and access windows, provider-backed file storage and malware scanning, activity/completion linkage, cross-tenant replica-set HTTP acceptance, authenticated browser E2E and full content access-policy administration. LRN-002 remains In Progress, not complete.
 
 ## LRN-006 — Learning gradebook (active increment)
 
@@ -97,11 +113,34 @@
 - Added a dedicated responsive frontend workspace with template creation, version history and publication controls, mounted in University Services navigation.
 - Added service, validation and API/migration/frontend wiring tests. Remaining: integrate published templates into notice composition and dispatch, safe variable rendering/escaping policy, broader localization and live replica-set/browser acceptance. COM-004 is In Progress, not complete.
 
+## LRN-003 — Learning activities and resources (active increment)
+
+- Branch: `feature/lrn-003-learning-activities`, based on the active LRN-002 learning-content branch so the content/assignment references use the same stable contracts.
+- Added tenant-scoped activity creation, bounded offering lists, draft/publish/archive lifecycle, active learner membership and identity-link verification, active-enrollment checks, availability windows, acknowledgement completion, assignment-submission completion projection, unique learner completion records and transactional outbox events.
+- Added strict MongoDB validators and tenant-scoped indexes in migration `0061`, registered in the migration chain, plus a responsive instructor/learner workspace in the application navigation.
+- Remaining: student replica-set cross-tenant acceptance, authenticated browser E2E, content-specific access windows, analytics/progress rollups and accessibility review. LRN-003 remains In Progress, not complete.
+
+## ANA-001 — Institutional reporting framework (active increment)
+
+- Branch: `feature/ana-001-institutional-reporting`, opened in parallel from the active learning delivery chain; dependencies PLT-001 and IAM-004 remain In Progress with stable tenant/ABAC contracts.
+- Added tenant-scoped operational resource summaries and active-enrollment counts by course offering, protected by `analytics.report.read`, the tenant-owned MongoDB collection boundary and bounded aggregation pipelines.
+- Added the responsive reporting workspace, report validation, focused service tests and API/frontend wiring tests.
+- Remaining: report definitions/metadata, date-range filters, CSV/PDF exports, scheduled delivery, live replica-set tenant-isolation acceptance and browser E2E. ANA-001 remains In Progress, not complete.
+
+## OPS-001 — Background worker and job orchestration (active increment)
+
+- Branch: `feature/ops-001-durable-job-orchestration`, stacked after the active ANA-001 reporting branch to keep shared catalogue and roadmap changes consistent while implementation remains parallel.
+- Added a continuously running outbox worker daemon that dispatches bounded batches, idles with bounded polling, retries transient failures with capped exponential backoff and exits after a configurable consecutive-failure threshold.
+- The daemon reads a short-lived signed system-worker credential from an absolute secret-manager file on every batch, rejects symlinks, non-regular files, group/world-readable permissions and oversized credentials, and supports rotation without restarting the process.
+- Added bounded operational controls, graceful SIGTERM/SIGINT cancellation, Nest/database cleanup, structured redacted lifecycle output and focused daemon tests.
+- Reuses the existing MongoDB transactional outbox, lease recovery, retry/dead-letter transitions, dedicated system-worker/agent-worker MongoDB identities and append-only worker audit. No second queue or duplicated outbox was introduced.
+- Remaining: production signed tenant-job producer/consumer adapter establishing verified TenantContext through the existing envelope primitive, cancellation/replay/idempotency controls, queue-level metrics/alerts, replica-set acceptance and authenticated deployment verification. OPS-001 remains In Progress, not complete.
+
 ## Planned module dependency waves
 
 Dependencies are copied from the canonical module catalogue. Modules within each wave can proceed in parallel subject to shared-service contracts and code ownership.
 
-### Wave 1 — 5 modules
+### Wave 1 — 4 modules
 
 | Module ID | Workstream | Planned module | Prerequisites | Acceptance gate |
 |---|---|---|---|---|
@@ -112,9 +151,8 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 | LRN-006 | Learning operations | Learning gradebook | LRN-004, LRN-005 | Assessment outcomes are aggregated using documented grading rules. |
 
 
-| OPS-001 | Operations and reliability | Background worker and job orchestration | INT-003 | Jobs are durable, retry-safe, observable and tenant-context aware. |
 | OPS-004 | Operations and reliability | Backup and restore operations | PLT-001 | Backups are protected and restore procedures are regularly tested. |
-| ANA-001 | Reporting, search and data insights | Institutional reporting framework | PLT-001, IAM-004 | Reports enforce tenant and role scope and expose documented definitions. |
+
 | ANA-004 | Reporting, search and data insights | Cross-domain search and discovery | IAM-004, PLT-001 | Search results respect tenant boundaries and record-level permissions. |
 
 ### Wave 2 — 9 modules
@@ -125,7 +163,7 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 | IAM-002 | Identity and access management | Multi-factor authentication | IAM-001 | MFA enrollment, challenge, recovery and privileged-user enforcement work. |
 | IAM-006 | Identity and access management | User lifecycle and identity provisioning | IAM-001, PLT-001 | Invitations, activation, suspension, deactivation and identity linking are controlled. |
 | LRN-002 | Learning operations | Learning content management | LRN-001 | Versioned learning materials support access rules and lifecycle management. |
-| LRN-003 | Learning operations | Learning activities and resources | LRN-001 | Activities expose defined instructions, availability and completion states. |
+
 | LRN-008 | Learning operations | Course discussions and collaboration | LRN-001, COM-003 | Course conversations are permission-scoped, moderated and auditable. |
 | REC-001 | Grades and academic records | Grade entry | LRN-006, IAM-003 | Authorized staff enter grades with validation, attribution and change history. |
 | FIN-001 | Finance and payments | Fee structure and pricing rules | ACA-003, PLT-006 | Fee schedules are versioned by program, cohort, term and applicable conditions. |
@@ -220,10 +258,10 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 
 ## Scheduling integrity
 
-- Planned modules in source catalogue: 64.
-- Planned modules scheduled in waves: 64.
+- Planned modules in source catalogue: 57.
+- Planned modules scheduled in waves: 57.
 - Unscheduled planned modules: 0.
-- Active modules retained separately: 27.
+- Active modules retained separately: 34.
 - Fully implemented and verified modules at this snapshot: 0.
 
 All currently planned modules are assigned to a dependency wave.
