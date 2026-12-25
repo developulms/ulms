@@ -171,7 +171,10 @@ test("snapshots proxy-backed document, release and persisted records before late
       return Reflect.get(target, key, receiver);
     }
   });
-  assert.throws(() => releasePersonDocument(proxiedStored, tenant, cleanRelease()), BadRequestException);
+  const releasedFromStoredSnapshot = releasePersonDocument(proxiedStored, tenant, cleanRelease());
+  assert.equal(releasedFromStoredSnapshot.tenantId, tenant);
+  assert.equal(releasedFromStoredSnapshot.state, "available");
+  assert.equal(releasedFromStoredSnapshot.releasedBy, "registrar-reviewer");
 
   const reflectionFailure = new Proxy(input(), {
     ownKeys() { throw new Error("reflection trap"); }
