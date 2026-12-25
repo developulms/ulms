@@ -49,3 +49,23 @@ test("daemon rejects an invalid credential without invoking the queue runner", a
   await assert.rejects(daemon.run(new AbortController().signal), /invalid credential/);
   assert.equal(dispatches, 0);
 });
+
+test("daemon does not claim another batch when shutdown occurs during credential lookup", async () => {
+  const controller = new AbortController();
+  let resolveCredential;
+  let dispatches = 0;
+  let credentialLookupStarted;
+  const started = new Promise(resolve => { credentialLookupStarted = resolve; });
+  const pendingCredential = new Promise(resolve => { resolveCredential = resolve; });
+  const daemon = new DurableWorkerDaemon(
+    { dispatchBatch: async () => { dispatches += 1; return emptyBatch; } },
+    { getCredential: async () => { credentialLookupStarted(); return pendingCredential; } },
+    { batchSize:5, idleDelayMs:1_000, activeDelayMs:0, maximumConsecutiveFailures:1, maximumBackoffMs:1_000 }
+  );
+  const running = daemon.run(controller.signal);
+  await started;
+  controller.abort();
+  resolveCredential("signed-worker-credential");
+  await running;
+  assert.equal(dispatches, 0);
+});
