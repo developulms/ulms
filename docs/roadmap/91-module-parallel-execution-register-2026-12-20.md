@@ -2,7 +2,7 @@
 
 **Programme scope:** 91 atomic modules across 16 workstreams.
 **Original kickoff baseline:** 12 In progress / 79 Planned.
-**Current delivery-branch snapshot:** 34 In progress / 57 Planned / 0 fully implemented and verified.
+**Current delivery-branch snapshot:** 36 In progress / 55 Planned / 0 fully implemented and verified.
 **Source of truth:** `docs/ULMS-91-Module-Catalog.md`; this register is a scheduling view only.
 
 ## Parallel execution rules
@@ -52,6 +52,8 @@
 | LIB-001 | Library services | Library catalog and holdings | In progress |
 | LIB-002 | Library services | Digital library resources | In progress |
 | ANA-001 | Reporting, search and data insights | Institutional reporting framework | In progress |
+| ANA-004 | Reporting, search and data insights | Cross-domain search and discovery | In progress |
+| FIN-001 | Finance and payments | Fee structure and pricing rules | In progress |
 
 ## LRN-001 — Course learning workspace (active increment)
 
@@ -131,7 +133,7 @@
 
 Dependencies are copied from the canonical module catalogue. Modules within each wave can proceed in parallel subject to shared-service contracts and code ownership.
 
-### Wave 1 — 5 modules
+### Wave 1 — 2 modules
 
 | Module ID | Workstream | Planned module | Prerequisites | Acceptance gate |
 |---|---|---|---|---|
@@ -139,26 +141,22 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 
 
 
-| LRN-006 | Learning operations | Learning gradebook | LRN-004, LRN-005 | Assessment outcomes are aggregated using documented grading rules. |
 
 
 | OPS-001 | Operations and reliability | Background worker and job orchestration | INT-003 | Jobs are durable, retry-safe, observable and tenant-context aware. |
 | OPS-004 | Operations and reliability | Backup and restore operations | PLT-001 | Backups are protected and restore procedures are regularly tested. |
 
-| ANA-004 | Reporting, search and data insights | Cross-domain search and discovery | IAM-004, PLT-001 | Search results respect tenant boundaries and record-level permissions. |
 
-### Wave 2 — 8 modules
+### Wave 2 — 5 modules
 
 | Module ID | Workstream | Planned module | Prerequisites | Acceptance gate |
 |---|---|---|---|---|
 
 | IAM-002 | Identity and access management | Multi-factor authentication | IAM-001 | MFA enrollment, challenge, recovery and privileged-user enforcement work. |
 | IAM-006 | Identity and access management | User lifecycle and identity provisioning | IAM-001, PLT-001 | Invitations, activation, suspension, deactivation and identity linking are controlled. |
-| LRN-002 | Learning operations | Learning content management | LRN-001 | Versioned learning materials support access rules and lifecycle management. |
 
 | LRN-008 | Learning operations | Course discussions and collaboration | LRN-001, COM-003 | Course conversations are permission-scoped, moderated and auditable. |
 | REC-001 | Grades and academic records | Grade entry | LRN-006, IAM-003 | Authorized staff enter grades with validation, attribution and change history. |
-| FIN-001 | Finance and payments | Fee structure and pricing rules | ACA-003, PLT-006 | Fee schedules are versioned by program, cohort, term and applicable conditions. |
 | ANA-003 | Reporting, search and data insights | Secure export and scheduled report delivery | ANA-001, COM-003 | Exports are authorized, logged, scoped and securely delivered. |
 
 ### Wave 3 — 7 modules
@@ -249,10 +247,10 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 
 ## Scheduling integrity
 
-- Planned modules in source catalogue: 57.
-- Planned modules scheduled in waves: 57.
+- Planned modules in source catalogue: 55.
+- Planned modules scheduled in waves: 55.
 - Unscheduled planned modules: 0.
-- Active modules retained separately: 34.
+- Active modules retained separately: 36.
 - Fully implemented and verified modules at this snapshot: 0.
 
 All currently planned modules are assigned to a dependency wave.

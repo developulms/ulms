@@ -426,8 +426,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ACA-003",
       "PLT-006"
     ],
-    "status": "Planned",
-    "acceptance": "Fee schedules are versioned by program, cohort, term and applicable conditions."
+    "status": "In progress",
+    "acceptance": "Tenant-scoped fee schedules now support immutable version snapshots, optimistic draft updates, integer minor-unit fee lines, institution/program/published-term scope, strict MongoDB validators and indexes, overlap prevention across intersecting scopes with a transactional currency guard, and outbox-backed create/version/publish/retire events. Publishing validates active programme and published term references, registers the finance dependency against the academic term, and requires trusted recent MFA; retirement releases the dependency with a reason. Every lifecycle transition also writes an append-only tenant audit record in the same transaction. A dedicated Finance workspace supports draft creation, version history, publication, retirement and audit review. Remaining: cohort-level scope, full ISO currency metadata, billing/ledger/payment integration, active invoice dependency checks, replica-set HTTP acceptance and authenticated browser/accessibility verification."
   },
   {
     "id": "FIN-002",
@@ -962,7 +962,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-004",
       "PLT-001"
     ],
-    "status": "Planned",
-    "acceptance": "Search results respect tenant boundaries and record-level permissions."
+    "status": "In progress",
+    "acceptance": "Tenant-prefixed MongoDB text indexes and bounded live search cover active academic courses, active course offerings, active library catalog records, published notices and published learning content linked to active offerings. Each source is queried only after its own server-side read permission check; the responsive Search & Discovery workspace validates API responses and navigates to the relevant domain. Remaining: record-level ABAC proof for every source, replica-set tenant-negative HTTP tests, cursor pagination, query-plan/scale acceptance, accessibility and authenticated browser E2E."
   }
 ];

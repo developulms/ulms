@@ -16,9 +16,11 @@ import { AgentModule } from "./agent/agent.module";
 import { NotificationsModule } from "./notifications/notifications.module";
 import { LibraryModule } from "./library/library.module";
 import { AnalyticsModule } from "./analytics/analytics.module";
+import { CrossDomainSearchModule } from "./search/search.module";
+import { FinanceModule } from "./finance/finance.module";
 
 @Module({
-  imports: [MongoModule, AuthenticationModule, TenantContextModule, MigrationModule, OutboxModule, AcademicModule, AcademicOrganizationModule, AdmissionsModule, TenantDemoFixtureModule, PlatformAdminModule, LearningModule, ActivityModule, AgentModule, NotificationsModule, LibraryModule, AnalyticsModule],
+  imports: [MongoModule, AuthenticationModule, TenantContextModule, MigrationModule, OutboxModule, AcademicModule, AcademicOrganizationModule, AdmissionsModule, TenantDemoFixtureModule, PlatformAdminModule, LearningModule, ActivityModule, AgentModule, NotificationsModule, LibraryModule, AnalyticsModule, CrossDomainSearchModule, FinanceModule],
   controllers: [HealthController]
 })
 export class AppModule {}

@@ -18,7 +18,8 @@ const WORKSTREAM_ROUTES = Object.freeze({
 });
 
 const MODULE_ROUTE_OVERRIDES = Object.freeze({
-  "PLT-003": "macConfig"
+  "PLT-003": "macConfig",
+  "ANA-004": "search"
 });
 
 export function getModuleWorkspaceRoute(workstream, moduleId) {

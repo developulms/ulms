@@ -43,6 +43,8 @@ import CommunicationsTemplateWorkspace from "./CommunicationsTemplateWorkspace";
 import LibraryCatalogWorkspace from "./LibraryCatalogWorkspace";
 import LibraryDigitalResourcesWorkspace from "./LibraryDigitalResourcesWorkspace";
 import InstitutionalReportsWorkspace from "./InstitutionalReportsWorkspace";
+import CrossDomainSearchWorkspace from "./CrossDomainSearchWorkspace";
+import FeeScheduleWorkspace from "./FeeScheduleWorkspace";
 import ChatAgentWorkspace from "./ChatAgentWorkspace";
 import { classifyAuthFailure } from "./auth-http-response.mjs";
 import { announceSessionInvalidation, subscribeToSessionInvalidation } from "./session-invalidation.mjs";
@@ -719,6 +721,8 @@ export default function App(){
  view==="macConfig"?<MacConfigurationRegistryWorkspace accessToken={authenticated?getAccessToken()??undefined:undefined}/> :view==="mac"?<MacDemoDataConsole accessToken={authenticated?getAccessToken()??undefined:undefined}/>:view==="mad"?<MadOperationsOverview accessToken={authenticated?getAccessToken()??undefined:undefined}/>:view==="policies"?<MacAuthorizationPolicyConsole accessToken={authenticated?getAccessToken()??undefined:undefined}/>:view==="audit"?<MacPlatformAuditConsole accessToken={authenticated?getAccessToken()??undefined:undefined}/>:view==="grantInventory"?<MacGrantInventoryPanel accessToken={authenticated?getAccessToken()??undefined:undefined}/>:
  view==="hosting"?<MacEnvironmentConsole accessToken={authenticated?getAccessToken()??undefined:undefined} platformAdminVerified={platformHostingAccess}><HostingDeploymentWorkspace/></MacEnvironmentConsole>:
  view==="reporting"?<><Heading view={view}/><InstitutionalReportsWorkspace key={activeTenant||"no-active-tenant"} request={request}/></>:
+ view==="search"?<><Heading view={view}/><CrossDomainSearchWorkspace key={activeTenant||"no-active-tenant"} request={request} onNavigate={next=>go(next as View)}/></>:
+ view==="finance"?<><Heading view={view}/><FeeScheduleWorkspace key={activeTenant||"no-active-tenant"} request={request}/></>:
  <DomainWorkspace key={`${activeTenant??"no-active-tenant"}:${view}`} view={view as "courses"|"enrolment"|"learning"|"assessment"|"students"|"staff"|"records"|"finance"|"library"|"communications"|"tenant"|"integrations"|"settings"|"mywork"|"studentPortal"|"facultyPortal"|"academicAdmin"|"universityManagement"|"platformOperations"|"developer"|"devices"|"policies"|"audit"|"identityAccess"|"tenantLifecycle"|"admissions"|"academicStructure"|"learningContent"|"timetableAttendance"|"notifications"|"research"|"quality"|"facilities"|"reporting"|"search"|"recordsManagement"|"hosting"|"aiGateway"|"agents"|"marketplace"|"partners"|"billing"|"studentServices"} onNavigate={next=>go(next as View)}/> }</>}</section>
  <footer className="footer"><span>ULMS · University Learning Management System</span><span>Architecture-aligned foundation · No synthetic production data</span></footer></div></main></div>;
 }

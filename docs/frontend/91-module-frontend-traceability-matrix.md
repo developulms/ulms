@@ -56,7 +56,7 @@
 | PPL-003 | Academic responsibilities | Student, staff and faculty | Planned | `students` | PPL-002, ACA-002 | Not verified |
 | PPL-004 | Staff assignments and availability | Student, staff and faculty | Planned | `students` | PPL-002 | Not verified |
 | PPL-005 | People documents and credentials | Student, staff and faculty | Planned | `students` | PPL-001, PPL-002 | Not verified |
-| FIN-001 | Fee structure and pricing rules | Finance and payments | Planned | `finance` | ACA-003, PLT-006 | Not verified |
+| FIN-001 | Fee structure and pricing rules | Finance and payments | In progress | `finance` | ACA-003, PLT-006 | Not verified — tenant-keyed fee schedule workspace supports draft creation, version history, publish, retirement and audit review; live financial acceptance and browser/accessibility verification outstanding |
 | FIN-002 | Student billing and account ledger | Finance and payments | Planned | `finance` | FIN-001, PPL-001 | Not verified |
 | FIN-003 | Payment processing | Finance and payments | Planned | `finance` | FIN-002, INT-001, INT-004 | Not verified |
 | FIN-004 | Receipts and payment confirmations | Finance and payments | Planned | `finance` | FIN-003 | Not verified |
@@ -106,7 +106,7 @@
 | ANA-001 | Institutional reporting framework | Reporting, search and data insights | In progress | `reporting` | PLT-001, IAM-004 | Not verified |
 | ANA-002 | Operational and academic analytics | Reporting, search and data insights | Planned | `reporting` | ANA-001, MAD-001 | Not verified |
 | ANA-003 | Secure export and scheduled report delivery | Reporting, search and data insights | Planned | `reporting` | ANA-001, COM-003 | Not verified |
-| ANA-004 | Cross-domain search and discovery | Reporting, search and data insights | Planned | `reporting` | IAM-004, PLT-001 | Not verified |
+| ANA-004 | Cross-domain search and discovery | Reporting, search and data insights | In progress | `search` | IAM-004, PLT-001 | Not verified — tenant-keyed Search & Discovery workspace and live domain-permission-filtered API mounted; ABAC record-level proof, replica-set/browser acceptance outstanding |
 
 ## Evidence rules
 
