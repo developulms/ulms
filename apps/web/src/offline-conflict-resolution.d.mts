@@ -1,3 +1,4 @@
+export function normalizeCourseProgressSnapshot(value: unknown): CourseProgressSnapshot;
 export type CourseProgressSnapshot = Readonly<{ courseId: string; activityId: string; version: string; progressPercent: number; completedAt: string | null; mutationId?: string }>;
 export type CourseProgressConflictDecision =
   | Readonly<{ decision: "converged"; reason: "identical-progress-state" }>
