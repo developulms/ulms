@@ -6,7 +6,7 @@ import {
 } from "./offline-sync.mjs";
 
 const scope = createOfflineSyncScope("university-a", "subject-123");
-const payload = { courseId: "course-1", activityId: "activity-1", progressPercent: 75, completedAt: null };
+const payload = { courseId: "course-1", activityId: "activity-1", version: "v1", progressPercent: 75, completedAt: null };
 
 test("offline sync policy is bounded, idempotent and tenant plus subject scoped", () => {
   assert.equal(offlineSyncPolicy.tenantAndSubjectScoped, true);
@@ -77,6 +77,8 @@ test("sync sender receives idempotency key and explicit outcomes govern queue se
   const source = await readFile(new URL("./offline-sync.mjs", import.meta.url), "utf8");
   assert.match(source, /idempotencyKey: mutation\.id/);
   assert.match(source, /result\?\.status === "accepted" \|\| result\?\.status === "duplicate"/);
+  assert.match(source, /result\?\.status === "accepted" \|\| result\?\.status === "duplicate"/);
+  assert.match(source, /result\?\.status === "conflict" && mutation\.type === "course\.progress\.record"/);
   assert.match(source, /result\?\.status === "conflict" \|\| result\?\.status === "rejected"/);
   assert.match(source, /state: finalState/);
 });
@@ -88,4 +90,34 @@ test("a delayed or blocked head mutation fences later entries to preserve FIFO o
   assert.match(source, /if \(candidate\.state === "blocked"\)/);
   assert.match(source, /candidate\.state === "processing" && candidate\.leaseUntil > now/);
   assert.match(source, /candidate\.nextAttemptAt > now/);
+});
+
+test("offline conflict integration persists only validated manual-review snapshots and requires explicit resolution", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("./offline-sync.mjs", import.meta.url), "utf8");
+  assert.match(source, /normalizeCourseProgressSnapshot, resolveCourseProgressConflict/);
+  assert.match(source, /result\.serverSnapshot/);
+  assert.match(source, /conflictDecision: conflict\?\.decision/);
+  assert.match(source, /export async function listOfflineConflictReviews/);
+  assert.match(source, /export async function resolveOfflineConflictReview/);
+  assert.match(source, /action !== "accept-server" && action !== "retry-local"/);
+  assert.match(source, /const nextId = globalThis\.crypto\.randomUUID\(\)/);
+  assert.match(source, /conflict-snapshot-missing/);
+});
+
+test("manual conflict review actions are scoped and never silently rebase a course version", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("./offline-sync.mjs", import.meta.url), "utf8");
+  assert.match(source, /current\.scopeKey !== verified\.scopeKey/);
+  assert.match(source, /current\.tenantId !== verified\.tenantId/);
+  assert.match(source, /current\.subjectId !== verified\.subjectId/);
+  assert.match(source, /current\.conflictDecision !== "manual-review"/);
+  assert.match(source, /store\.add\(\{ \.\.\.current, id: nextId/);
+});
+
+test("offline course progress requires a version and explicit completion state for safe conflict fencing", () => {
+  const { version, completedAt, ...withoutVersion } = payload;
+  assert.throws(() => createOfflineMutation(scope, "course.progress.record", withoutVersion, 1000, "mutation-001"), OfflineSyncError);
+  const { completedAt: _completion, ...withoutCompletion } = payload;
+  assert.throws(() => createOfflineMutation(scope, "course.progress.record", withoutCompletion, 1000, "mutation-001"), OfflineSyncError);
 });

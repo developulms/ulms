@@ -846,8 +846,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "OFF-003"
     ],
-    "status": "Planned",
-    "acceptance": "Conflicts follow explicit domain policies and preserve audit history."
+    "status": "In progress",
+    "acceptance": "Deterministic course-progress conflict resolver validates strict snapshots, fences changed course versions and identity mismatches to manual review, preserves monotonic progress, conservatively handles completion evidence and never uses automatic last-write-wins. Remaining: blocked queue integration, authenticated server version/ETag conflict and idempotent retry contract, user-facing review workflow, audit events, cross-tenant API/browser concurrency tests and accessibility acceptance."
   },
   {
     "id": "OFF-005",
