@@ -1497,3 +1497,12 @@ PR #1096 head `3a2f299aecc8fbd49f98a7e1197ab16c50eaa28a` now has all five requir
 - Latest PPL-005 PR head: `30693564e12500f28b5b926f0162d9a38ced3c28`. On the latest poll, governance, CI, API image and code analysis were in progress; dependency review was queued. No passing CI claim or merge is made.
 - Global research audit on both repositories has been refreshed with the official Edu-API v1.0 asynchronous-binding limitation, ASVS 5.0.0 stable-vs-bleeding-edge distinction, EN 301 549 v4.1.1 legal-reference caveat, current AI Act transition milestones, and MongoDB retryable-write/transaction semantics.
 - PPL-005 remains a primary-only implementation increment. The companion mainline did not expose a matching person-document policy path in the tree search; no blind code copy or parity claim is made.
+
+
+## PPL-005 continuation — proxy trust-boundary review — 2026-12-25
+
+- Primary PR #1147 advanced beyond the earlier getter-trap snapshot approach. Code review identified that a hostile JavaScript Proxy can also spoof `getOwnPropertyDescriptor` results; descriptor snapshots alone are therefore not a sufficient trust boundary for arbitrary proxies.
+- The current PR head rejects Proxy objects at the API boundary using Node's `util.types.isProxy` before descriptor reflection, then snapshots ordinary own enumerable data properties into a null-prototype record. Regression tests cover getter traps, descriptor-spoofing traps, persisted metadata, release metadata and reflection failures.
+- Current primary PR head: `2cac147feefa6026f01886cc4ba83ae209c57d54`. Four exact-head checks (governance, workspace install/typecheck/build, dependency review and CodeQL) were queued at the last observation. API image check status is not yet available at this head. Do not claim pass or merge until all required checks complete.
+- Companion parity remains unresolved: its recursive main-tree search did not find an equivalent `person-document-policy` path or named document/credential implementation. This is a path-level evidence gap, not proof the capability is wholly absent. Perform a bounded architecture review before implementing an equivalent in its native architecture; do not copy primary files blindly.
+- PPL-005 remains In progress and not live-accepted. Storage encryption, scanning, authenticated APIs, durable persistence, retention/legal hold, credential signing/verification, user workspaces and replica-set/browser acceptance remain open.
