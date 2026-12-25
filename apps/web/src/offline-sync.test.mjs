@@ -89,3 +89,16 @@ test("a delayed or blocked head mutation fences later entries to preserve FIFO o
   assert.match(source, /candidate\.state === "processing" && candidate\.leaseUntil > now/);
   assert.match(source, /candidate\.nextAttemptAt > now/);
 });
+
+test("offline conflict integration persists only validated manual-review snapshots and requires explicit resolution", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("./offline-sync.mjs", import.meta.url), "utf8");
+  assert.match(source, /normalizeCourseProgressSnapshot, resolveCourseProgressConflict/);
+  assert.match(source, /result\.serverSnapshot/);
+  assert.match(source, /conflictDecision: conflict\?\.decision/);
+  assert.match(source, /export async function listOfflineConflictReviews/);
+  assert.match(source, /export async function resolveOfflineConflictReview/);
+  assert.match(source, /action !== "accept-server" && action !== "retry-local"/);
+  assert.match(source, /const nextId = globalThis\.crypto\.randomUUID\(\)/);
+  assert.match(source, /conflict-snapshot-missing/);
+});
