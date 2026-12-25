@@ -9,6 +9,7 @@ import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { AcademicCourseOfferingReference, CreateGradeAssessmentInput, GradeAssessmentDocument, GradeAssessmentEntryDocument, GradeAssessmentModerationRecord, GradeSchemeDocument, GradeBand, GradeSchemeStatus, CreateGradeSchemeInput, AcademicResultSnapshotDocument, CourseResultReleaseEvent, CourseResultReleaseEventPayload, CourseResultReleaseEventResponse, CourseResultReleaseState, CourseResultReleaseDecision, StudentIdentityLinkDocument, TenantMembershipDocument, ModerateGradeAssessmentInput, ReopenGradeAssessmentInput, SaveDraftGradeScoreInput } from "./gradebook.types";
 import type { InstitutionalResourceDocument } from "./institutional-resource.service";
+import { AcademicTermDependencyService } from "./academic-term-dependency.service";
 
 const MAX_ASSESSMENTS = 100;
 const MAX_ROSTER_ENROLLMENTS = 200;
@@ -93,7 +94,8 @@ export class GradebookService {
     private readonly tenantContext: TenantContextService,
     private readonly authorization: AuthorizationService,
     private readonly outbox: OutboxWriter,
-    private readonly collections: TenantMongoCollectionFactory
+    private readonly collections: TenantMongoCollectionFactory,
+    private readonly termDependencies: AcademicTermDependencyService
   ) {}
 
   private get offerings(): TenantMongoCollection<AcademicCourseOfferingReference> {
@@ -1927,7 +1929,12 @@ export class GradebookService {
 
     const context = this.tenantContext.require();
     return this.mongo.withTransaction(async (session) => {
-      await this.assertOfferingAccess(courseOfferingId, "academic.gradebook.assessment.create", session);
+      const offering = await this.assertOfferingAccess(courseOfferingId, "academic.gradebook.assessment.create", session);
+      const termReference = typeof offering.academicTermId === "string" ? offering.academicTermId : "";
+      const separator = termReference.indexOf(":");
+      if (separator < 1 || separator === termReference.length - 1) {
+        throw new ConflictException("The course offering has no valid academic-term reference for assessment registration.");
+      }
       const existing = await this.assessments.find({ courseOfferingId }, session).limit(MAX_ASSESSMENTS + 1).toArray();
       if (existing.some(item => item.status !== "draft")) {
         throw new ConflictException("Assessment definitions are locked after an assessment has been opened.");
@@ -1955,6 +1962,12 @@ export class GradebookService {
         updatedAt: now
       };
       await this.assessments.insertOne(assessment, session);
+      await this.termDependencies.register({
+        calendarId: termReference.slice(0, separator),
+        termCode: termReference.slice(separator + 1),
+        dependencyType: "assessment",
+        dependencyId: assessment._id
+      }, session);
       await this.outbox.append({
         eventType: "academic.gradebook.assessment.created",
         schemaVersion: 1,

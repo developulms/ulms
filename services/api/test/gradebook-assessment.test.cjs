@@ -9,9 +9,10 @@ function setup() {
   const rows = [];
   const offerings = [
     ...["university-a", "university-b"].map((tenantId, index) => ({
-      _id: "course-101", tenantId, status: "active", code: "CS10" + (index + 1), title: "Foundations " + (index + 1)
+      _id: "course-101", tenantId, status: "active", academicTermId: "calendar-2027:SEM1",
+      code: "CS10" + (index + 1), title: "Foundations " + (index + 1)
     })),
-    { _id: "closed-course", tenantId: "university-a", status: "closed", code: "OLD", title: "Closed offering" }
+    { _id: "closed-course", tenantId: "university-a", status: "closed", academicTermId: "calendar-2027:SEM1", code: "OLD", title: "Closed offering" }
   ];
   const events = [];
   const session = { id: "gradebook-session" };
@@ -96,7 +97,14 @@ function setup() {
     return "event-1";
   } };
   const authorization = new AuthorizationService(context);
-  const service = new GradebookService(mongo, context, authorization, outbox, collections);
+  const termRegistrations = [];
+  const termDependencies = {
+    register: async (input, activeSession) => {
+      assert.equal(activeSession, session);
+      termRegistrations.push(input);
+    }
+  };
+  const service = new GradebookService(mongo, context, authorization, outbox, collections, termDependencies);
   const permissions = [
     "academic.gradebook.read",
     "academic.gradebook.assessment.create",
@@ -107,11 +115,11 @@ function setup() {
     subjectId: "lecturer-1",
     principal: { subjectId: "lecturer-1", tenantIds: [tenantId], permissions }
   }, callback);
-  return { service, run, rows, events };
+  return { service, run, rows, events, termRegistrations };
 }
 
-test("gradebook assessment creation is tenant scoped and emits its outbox event transactionally", async () => {
-  const { service, run, rows, events } = setup();
+test("gradebook assessment creation registers its academic-term dependency and emits its outbox event in one transaction", async () => {
+  const { service, run, rows, events, termRegistrations } = setup();
   const assessment = await run(() => service.createAssessment("course-101", {
     name: "Midterm",
     maxScore: 100,
@@ -123,6 +131,12 @@ test("gradebook assessment creation is tenant scoped and emits its outbox event 
   assert.equal(events.length, 1);
   assert.equal(events[0].eventType, "academic.gradebook.assessment.created");
   assert.equal(events[0].aggregateId, assessment._id);
+  assert.deepEqual(termRegistrations, [{
+    calendarId: "calendar-2027",
+    termCode: "SEM1",
+    dependencyType: "assessment",
+    dependencyId: assessment._id
+  }]);
 });
 
 test("gradebook refuses an assessment weight budget above 100 percent", async () => {
