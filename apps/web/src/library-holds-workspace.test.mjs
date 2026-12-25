@@ -11,7 +11,7 @@ test("holds UI uses authenticated tenant APIs, validates responses and supports 
  assert.match(workspace,/\/library\/catalog\?limit=100/);
  assert.match(workspace,/\/library\/holds\/me\?limit=100/);
  assert.match(workspace,/request\("\/library\/holds"/);
- assert.match(workspace,/result\.status==="cancelled"/);
+ assert.match(workspace,/result\.status!=="cancelled"/);
  assert.match(workspace,/\/cancel/);
  assert.match(workspace,/ulms:tenant-context-changed/);
  assert.match(workspace,/ulms:session-expired/);
