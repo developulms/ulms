@@ -97,6 +97,7 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
       _id: index === 0 ? "course-offering-2026-a" : "course-offering-2026-b",
       tenantId,
       status: "active",
+      academicTermId: index === 0 ? "calendar-course-offering-2027:T1" : "calendar-course-offering-2027-b:T1",
       createdAt: new Date(),
       updatedAt: new Date()
     })));
@@ -140,6 +141,28 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
     await mongo.db.collection("academic_calendars").insertOne({
       _id: academicCalendarId,
       tenantId: tenantIds[0],
+      academicYearCode: "2027",
+      name: "Academic Year 2027",
+      timezone: "UTC",
+      startDate: new Date("2027-01-01T00:00:00.000Z"),
+      endDate: new Date("2027-12-31T23:59:59.000Z"),
+      status: "published",
+      terms: [{
+        code: "T1",
+        name: "Term One",
+        startDate: new Date("2027-01-01T00:00:00.000Z"),
+        endDate: new Date("2027-06-30T23:59:59.000Z"),
+        status: "active"
+      }],
+      createdBy: "integration-seed",
+      updatedBy: "integration-seed",
+      createdAt: academicCalendarUpdatedAt,
+      updatedAt: academicCalendarUpdatedAt,
+      publishedAt: academicCalendarUpdatedAt
+    });
+    await mongo.db.collection("academic_calendars").insertOne({
+      _id: "calendar-course-offering-2027-b",
+      tenantId: tenantIds[1],
       academicYearCode: "2027",
       name: "Academic Year 2027",
       timezone: "UTC",
@@ -258,6 +281,17 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
     const assessmentB = createB.json();
     assert.equal(assessmentB.tenantId, tenantIds[1]);
     assert.notEqual(assessmentA._id, assessmentB._id);
+    const termDependencies = await mongo.db.collection("academic_term_dependencies")
+      .find({ dependencyType: "assessment", status: "active" }).sort({ tenantId: 1 }).toArray();
+    assert.deepEqual(termDependencies.map(item => ({
+      tenantId: item.tenantId,
+      calendarId: item.calendarId,
+      termCode: item.termCode,
+      dependencyId: item.dependencyId
+    })), [
+      { tenantId: tenantIds[0], calendarId: academicCalendarId, termCode: "T1", dependencyId: assessmentA._id },
+      { tenantId: tenantIds[1], calendarId: "calendar-course-offering-2027-b", termCode: "T1", dependencyId: assessmentB._id }
+    ]);
 
     const listA = await inject("GET", "/academic/gradebook/offerings/" + offeringA + "/assessments", tenantIds[0]);
     const listB = await inject("GET", "/academic/gradebook/offerings/" + offeringB + "/assessments", tenantIds[1]);
