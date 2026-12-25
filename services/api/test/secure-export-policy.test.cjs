@@ -170,3 +170,30 @@ test("rejects unknown plan fields and invalid persisted recipient metadata", () 
   assert.throws(() => evaluateSecureExportExecution({ ...plan, secret: "not allowed" }, executionContext(), now));
   assert.throws(() => evaluateSecureExportExecution({ ...plan, recipientReferences: ["person@example.invalid"] }, executionContext(), now));
 });
+
+test("snapshots proxy-backed request and trusted records without reading proxy getters", () => {
+  const proxiedRequest = new Proxy(request(), {
+    get(target, key, receiver) {
+      if (key === "format") return "html";
+      if (key === "purpose") return "attacker-controlled";
+      return Reflect.get(target, key, receiver);
+    }
+  });
+  const plan = createSecureExportRequestPlan(proxiedRequest, baseContext(), report(), now);
+  assert.equal(plan.format, "csv");
+  assert.equal(plan.purpose, request().purpose);
+
+  const proxiedContext = new Proxy(baseContext(), {
+    get(target, key, receiver) {
+      if (key === "tenantId") return "tenant-attacker";
+      return Reflect.get(target, key, receiver);
+    }
+  });
+  const trustedPlan = createSecureExportRequestPlan(request(), proxiedContext, report(), now);
+  assert.equal(trustedPlan.tenantId, "tenant-a");
+
+  const reflectionFailure = new Proxy(request(), {
+    ownKeys() { throw new Error("reflection trap"); }
+  });
+  assert.throws(() => createSecureExportRequestPlan(reflectionFailure, baseContext(), report(), now), /could not be safely inspected/);
+});
