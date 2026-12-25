@@ -6,7 +6,7 @@ import {
 } from "./offline-sync.mjs";
 
 const scope = createOfflineSyncScope("university-a", "subject-123");
-const payload = { courseId: "course-1", activityId: "activity-1", progressPercent: 75, completedAt: null };
+const payload = { courseId: "course-1", activityId: "activity-1", version: "v1", progressPercent: 75, completedAt: null };
 
 test("offline sync policy is bounded, idempotent and tenant plus subject scoped", () => {
   assert.equal(offlineSyncPolicy.tenantAndSubjectScoped, true);
@@ -113,4 +113,11 @@ test("manual conflict review actions are scoped and never silently rebase a cour
   assert.match(source, /current\.subjectId !== verified\.subjectId/);
   assert.match(source, /current\.conflictDecision !== "manual-review"/);
   assert.match(source, /store\.add\(\{ \.\.\.current, id: nextId/);
+});
+
+test("offline course progress requires a version and explicit completion state for safe conflict fencing", () => {
+  const { version, completedAt, ...withoutVersion } = payload;
+  assert.throws(() => createOfflineMutation(scope, "course.progress.record", withoutVersion, 1000, "mutation-001"), OfflineSyncError);
+  const { completedAt: _completion, ...withoutCompletion } = payload;
+  assert.throws(() => createOfflineMutation(scope, "course.progress.record", withoutCompletion, 1000, "mutation-001"), OfflineSyncError);
 });
