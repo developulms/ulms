@@ -12,6 +12,7 @@ import { AdmissionsModule } from "./admissions/admissions.module";
 import { TenantDemoFixtureModule } from "./tenant-demo-fixtures/tenant-demo-fixture.module";
 import { PlatformAdminModule } from "./platform-admin/platform-admin.module";
 import { LearningModule } from "./learning/learning.module";
+import { AttendanceModule } from "./learning/attendance.module";
 import { ActivityModule } from "./activity/activity.module";
 import { AgentModule } from "./agent/agent.module";
 import { NotificationsModule } from "./notifications/notifications.module";
@@ -21,7 +22,7 @@ import { PeopleModule } from "./people/people.module";
 import { AnnouncementsModule } from "./announcements/announcements.module";
 
 @Module({
-  imports: [MongoModule, AuthenticationModule, TenantContextModule, MigrationModule, OutboxModule, AcademicModule, AcademicOrganizationModule, AdmissionsModule, TenantDemoFixtureModule, PlatformAdminModule, LearningModule, ActivityModule, AgentModule, NotificationsModule, LibraryModule, PeopleModule, AnnouncementsModule],
+  imports: [MongoModule, AuthenticationModule, TenantContextModule, MigrationModule, OutboxModule, AcademicModule, AcademicOrganizationModule, AdmissionsModule, TenantDemoFixtureModule, PlatformAdminModule, LearningModule, AttendanceModule, ActivityModule, AgentModule, NotificationsModule, LibraryModule, PeopleModule, AnnouncementsModule],
   controllers: [HealthController],
   providers: [{ provide: APP_INTERCEPTOR, useClass: HttpTelemetryInterceptor }]
 })

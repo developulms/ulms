@@ -298,7 +298,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PPL-004"
     ],
     "status": "In progress",
-    "acceptance": "Deterministic attendance mark/correction policy foundation and unit tests; tenant-scoped session/roster API, transactional persistence/audit/outbox, corrections workflow, reporting, offline capture and complete instructor/student workspaces remain outstanding."
+    "acceptance": "Deterministic attendance policy plus initial tenant-scoped session/record API, strict migration 0059, active-enrollment checks, academic-term dependency registration and transaction-bound outbox events are prepared in PR feat/lrn-007-attendance-api-20261225. Focused migration/service/policy tests are added but CI is pending. Remaining: permission seeding, immutable correction history, idempotency, recurrence/DST, bulk capture, staff assignment checks, replica-set HTTP tenant/rollback/concurrency tests, complete instructor/student workspaces, offline capture, reporting and accessibility/production acceptance."
   },
   {
     "id": "LRN-008",
