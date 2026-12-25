@@ -110,3 +110,21 @@ Parallel work is dependency-aware: foundational security/data changes are shared
 The ecosystem has meaningful engineering foundations and many partial vertical slices, but the 91-module programme is not complete and is not production-accepted. The highest-leverage parallel stream is to finish the shared security/data/identity spine while continuing academic, learning, finance, library, MAC/MAD, people, communications, analytics, offline and developer work behind verified contracts.
 
 **Next execution checkpoint:** reconcile the current open PR/branch inventory and exact-head checks, then choose the smallest dependency-ready implementation increments. Update both repositories' parity register only after corresponding code/test evidence is present.
+
+
+## 8. Follow-up source audit — academic-term dependency adapters (2026-12-25)
+
+A follow-up inspection of the current primary main source tree after the timetable integration merge confirms the following adapter state:
+
+| Domain | Source evidence | Audit conclusion |
+|---|---|---|
+| Timetable | academic/timetable.service.ts registers the timetable in the term registry in the timetable creation transaction. | Implemented adapter; focused service test merged in PR #1149. |
+| Course offering | academic/course-offering.service.ts registers on creation and releases on close, completion and cancellation. | Existing adapter; verify lifecycle through replica-set acceptance. |
+| Student enrolment | academic/institutional-resource.service.ts registers on self-enrolment and calls releaseIfRegistered on withdrawal. | Existing adapter; verify legacy enrolment and withdrawal paths through integration tests. |
+| Attendance | Primary API source tree currently exposes an attendance policy under learning/attendance-policy.ts, but no attendance service registration call was found. | Adapter outstanding; policy presence is not dependency integration. |
+| Assessment | Gradebook/assessment migration and domain slices exist, but no assessment service registration call was found in the primary source tree. | Adapter outstanding; identify the authoritative assessment lifecycle before wiring registration/release. |
+| Finance | Finance policy files exist, but no finance service registration call was found in the primary source tree. | Adapter outstanding; invoice/fee/ledger lifecycle and term semantics must be defined before wiring. |
+
+**Required implementation contract for the remaining adapters:** register an active dependency in the same MongoDB transaction as creation of the term-bound domain record; release it in the same transaction as the terminal/cancellation mutation; use the shared dependency guard; emit the domain outbox event in that transaction; enforce tenant-scoped access; and test rollback, duplicate registration, concurrent term cancellation, legacy records and lifecycle idempotency against a replica set.
+
+This is a source-tree audit, not a claim that no related UI or policy exists. It intentionally does not create placeholder services or infer missing domain semantics. Course-offering and enrolment adapters are not to be reimplemented. The remaining attendance, assessment and finance integrations are explicit open work.
