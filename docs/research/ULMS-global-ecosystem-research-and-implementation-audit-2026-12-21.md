@@ -1,3 +1,5 @@
+> **Live recheck notice (2026-12-21):** This document preserves its original point-in-time audit snapshot. Its initial module totals, workstream roll-up, PR counts and repository heads are historical and must not be used as current status. The canonical catalogue on primary `main` is now **91 modules / 49 In progress / 42 Planned / 0 verified complete**. See [the live global ecosystem recheck](ULMS-live-global-ecosystem-recheck-2026-12-21.md) for the current 19:00 UTC+03:00 repository, CI, module-by-module, research and parallel execution update. The canonical catalogue remains the status authority.
+
 # ULMS global ecosystem research and implementation audit — 2026-12-21
 
 **Audit date:** 2026-12-21  
