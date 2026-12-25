@@ -10,7 +10,7 @@ import { AcademicCourseOfferingDocument } from "../academic/course-offering.type
 import { AcademicTermDependencyService } from "../academic/academic-term-dependency.service";
 import { evaluateAttendanceRecording } from "./attendance-policy";
 import type { AttendanceStatus } from "./attendance-policy";
-import { AttendanceRecordDocument, AttendanceSessionDocument, CreateAttendanceSessionInput } from "./attendance.types";
+import { AttendanceCorrectionDocument, AttendanceRecordDocument, AttendanceSessionDocument, CreateAttendanceSessionInput } from "./attendance.types";
 
 interface InstitutionalResource extends TenantOwnedDocument {
   _id: string; resourceType: string; resourceId: string; status: string;
@@ -53,6 +53,9 @@ export class AttendanceService {
   }
   private get records(): TenantMongoCollection<AttendanceRecordDocument> {
     return this.collections.forCollection("learning_attendance_records");
+  }
+  private get corrections(): TenantMongoCollection<AttendanceCorrectionDocument> {
+    return this.collections.forCollection("learning_attendance_corrections");
   }
   private get offerings(): TenantMongoCollection<AcademicCourseOfferingDocument> {
     return this.collections.forCollection("academic_course_offerings");
@@ -284,6 +287,16 @@ export class AttendanceService {
       }
       const reason = typeof value.reason === "string" ? value.reason.trim() : "";
       const updatedAt = new Date(Math.max(now.getTime(), existing.updatedAt.getTime() + 1));
+      // Preserve an append-only before/after record in the same transaction as the mutable current-state update.
+      // If either write fails, the transaction rolls both writes back.
+      const correction: AttendanceCorrectionDocument = {
+        _id: randomUUID(), tenantId: context.tenantId, attendanceRecordId: existing._id,
+        sessionId, courseOfferingId: current.courseOfferingId, enrollmentId,
+        studentResourceId: existing.studentResourceId, fromStatus: existing.status,
+        toStatus: decision.status, fromRevision: existing.revision,
+        toRevision: existing.revision + 1, reason, changedBy: context.subjectId, changedAt: now
+      };
+      await this.corrections.insertOne(correction, session);
       const result = await this.records.updateOne({ _id: existing._id, revision: existing.revision },
         { $set: { status: decision.status, revision: existing.revision + 1, recordedBy: context.subjectId,
           recordedAt: now, updatedAt, reason }, }, session);
