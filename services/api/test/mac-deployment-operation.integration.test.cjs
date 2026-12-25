@@ -59,6 +59,18 @@ test("MAC deployment operation persistence enforces tenant isolation, CAS, idemp
       assert.equal(created.state, "requested");
       assert.equal(created.version, 0);
 
+      const replayed = await asTenant(tenantId, () => service.create({
+        operationId,
+        tenantId,
+        idempotencyKey,
+        actorId: subjectId,
+        occurredAt: t0,
+        reason: "Create integration test operation.",
+        payload: { environment: "test", provider: "fixture" }
+      }));
+      assert.equal(replayed.operationId, created.operationId);
+      assert.equal(replayed.version, created.version);
+
       await assert.rejects(
         asTenant(tenantId, () => service.create({
           operationId: "operation-mac-integration-0002",

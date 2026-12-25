@@ -1,5 +1,6 @@
 import { ConflictException, Injectable, NotFoundException, OnModuleInit } from "@nestjs/common";
 import { Document, UpdateFilter } from "mongodb";
+import { isDeepStrictEqual } from "node:util";
 import { MongoService } from "../database/mongo.service";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
@@ -64,7 +65,20 @@ export class MacDeploymentOperationService implements OnModuleInit {
       return record;
     } catch (error) {
       if (error && typeof error === "object" && "code" in error && error.code === 11000) {
-        throw new ConflictException("Operation ID or tenant idempotency key already exists.");
+        // An exact retry with the same tenant-scoped key and intent is safe to replay.
+        // Reusing the key for a different operation remains a conflict.
+        const existing = await this.store.findOne({ tenantId: input.tenantId, idempotencyKey: input.idempotencyKey });
+        const initial = existing?.history?.[0];
+        const sameIntent = existing !== null && existing !== undefined &&
+          existing.operationId === input.operationId &&
+          existing.tenantId === input.tenantId &&
+          existing.createdAt === input.occurredAt &&
+          initial?.actorId === input.actorId &&
+          initial?.occurredAt === input.occurredAt &&
+          initial?.reason === input.reason &&
+          isDeepStrictEqual(existing.payload, input.payload);
+        if (sameIntent) return existing;
+        throw new ConflictException("Operation ID or tenant idempotency key already exists with a different intent.");
       }
       throw error;
     }
