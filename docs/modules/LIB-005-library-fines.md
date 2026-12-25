@@ -2,7 +2,7 @@
 
 ## Implemented increment
 
-Adds a deterministic library fine assessment policy. It calculates overdue days from UTC due and assessment instants, applies configured grace days, multiplies by a positive daily rate in integer minor currency units, and caps the result at the configured maximum. The returned schema-versioned assessment is immutable and records the policy, loan and item references used for calculation.
+Adds a deterministic library fine assessment policy. It calculates overdue days from UTC due and assessment instants, applies configured grace days, multiplies by a positive daily rate in integer minor currency units, and caps the result at the configured maximum. The returned schema-versioned assessment is immutable and records the policy, loan and item references used for calculation. Input handling rejects proxies, symbols, accessors, non-enumerable fields and unsupported keys; it snapshots only own enumerable data properties before validation so caller-controlled getters are never invoked.
 
 The current rule counts any partial 24-hour period after the due instant as one overdue day, then subtracts the configured grace period. This is a technical default for the policy function, not a claim that every institution uses the same fine schedule; institutions must configure and approve their own policy.
 
