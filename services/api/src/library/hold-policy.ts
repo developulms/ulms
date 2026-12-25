@@ -33,7 +33,7 @@ function strictRecord(value:unknown,allowed:readonly string[],required:readonly 
     throw new BadRequestException(field+" must be a safely readable plain object.");
   }
 }
-function snapshotQueue(queue:readonly LibraryHold[],tenantId:string):readonly Pick<LibraryHold,"tenantId"|"holdId"|"memberId"|"itemId"|"placedAt"|"expiresAt"|"status">[]{
+function snapshotQueue(queue:readonly LibraryHold[],tenantId:string):readonly Pick<LibraryHold,"tenantId"|"holdId"|"memberId"|"itemId"|"idempotencyKey"|"placedAt"|"expiresAt"|"status">[]{
   const allowed=["tenantId","holdId","memberId","itemId","policyId","idempotencyKey","placedAt","expiresAt","queuePosition","status","version","assignedCopyId","readyAt","pickupDeadline","fulfilledAt","loanId","cancelledAt","expiredAt","events"] as const;
   try{
     if(!Array.isArray(queue))fail("Trusted item queue must be an array.");
@@ -50,6 +50,7 @@ function snapshotQueue(queue:readonly LibraryHold[],tenantId:string):readonly Pi
         tenantId:identifier(h.tenantId,"queue tenantId"),
         holdId:identifier(h.holdId,"queue holdId"),
         memberId:identifier(h.memberId,"queue memberId"),
+        idempotencyKey:typeof h.idempotencyKey==="string"&&IDEMPOTENCY.test(h.idempotencyKey)?h.idempotencyKey:fail("queue idempotencyKey is invalid."),
         itemId:identifier(h.itemId,"queue itemId"),
         placedAt:timestamp(h.placedAt,"queue placedAt"),
         expiresAt:timestamp(h.expiresAt,"queue expiresAt"),
@@ -128,7 +129,7 @@ export function assignLibraryHold(current:LibraryHold,trustedTenantId:unknown,tr
   if(a.tenantId!==tenantId||a.itemId!==current.itemId||a.available!==true)throw new ConflictException("No available copy exists for this hold.");
   const assignedAt=timestamp(source.assignedAt,"assignedAt");if(assignedAt>current.expiresAt)throw new ConflictException("Hold request has expired.");
   const queueSnapshot=snapshotQueue(queue,tenantId);
-  if(new Set(queueSnapshot.map(h=>h.holdId)).size!==queueSnapshot.length)fail("Trusted item queue contains duplicate hold IDs.");
+  if(new Set(queueSnapshot.map(h=>h.holdId)).size!==queueSnapshot.length||new Set(queueSnapshot.map(h=>h.idempotencyKey)).size!==queueSnapshot.length)fail("Trusted item queue contains duplicate hold IDs or idempotency keys.");
   const itemQueue=queueSnapshot.filter(h=>h.itemId===current.itemId&&h.status==="queued"&&h.expiresAt>assignedAt).slice().sort((x,y)=>x.placedAt.localeCompare(y.placedAt)||x.holdId.localeCompare(y.holdId));
   if(!itemQueue.some(h=>h.holdId===current.holdId))fail("Current hold is missing from the active trusted item queue.");
   if(itemQueue[0].holdId!==current.holdId)throw new ConflictException("An earlier hold has priority for this item.");
