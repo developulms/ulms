@@ -285,7 +285,7 @@ export class AttendanceService {
       if (result.modifiedCount !== 1) throw new ConflictException("Attendance record changed concurrently; reload and retry.");
       await this.outbox.append({ eventType: "learning.attendance.corrected", schemaVersion: 1,
         aggregateType: "attendance-record", aggregateId: existing._id,
-        payload: { sessionId, courseOfferingId: current.courseOfferingId, enrollmentId: value.enrollmentId, status: decision.status, reason } }, session);
+        payload: { sessionId, courseOfferingId: current.courseOfferingId, enrollmentId, status: decision.status, reason } }, session);
       return this.safeRecord({ ...existing, status: decision.status, revision: existing.revision + 1, recordedBy: context.subjectId, recordedAt: now, updatedAt, reason });
     });
   }
