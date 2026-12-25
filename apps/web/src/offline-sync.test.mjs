@@ -77,6 +77,8 @@ test("sync sender receives idempotency key and explicit outcomes govern queue se
   const source = await readFile(new URL("./offline-sync.mjs", import.meta.url), "utf8");
   assert.match(source, /idempotencyKey: mutation\.id/);
   assert.match(source, /result\?\.status === "accepted" \|\| result\?\.status === "duplicate"/);
+  assert.match(source, /result\?\.status === "accepted" \|\| result\?\.status === "duplicate"/);
+  assert.match(source, /result\?\.status === "conflict" && mutation\.type === "course\.progress\.record"/);
   assert.match(source, /result\?\.status === "conflict" \|\| result\?\.status === "rejected"/);
   assert.match(source, /state: finalState/);
 });
@@ -101,4 +103,14 @@ test("offline conflict integration persists only validated manual-review snapsho
   assert.match(source, /action !== "accept-server" && action !== "retry-local"/);
   assert.match(source, /const nextId = globalThis\.crypto\.randomUUID\(\)/);
   assert.match(source, /conflict-snapshot-missing/);
+});
+
+test("manual conflict review actions are scoped and never silently rebase a course version", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("./offline-sync.mjs", import.meta.url), "utf8");
+  assert.match(source, /current\.scopeKey !== verified\.scopeKey/);
+  assert.match(source, /current\.tenantId !== verified\.tenantId/);
+  assert.match(source, /current\.subjectId !== verified\.subjectId/);
+  assert.match(source, /current\.conflictDecision !== "manual-review"/);
+  assert.match(source, /store\.add\(\{ \.\.\.current, id: nextId/);
 });
