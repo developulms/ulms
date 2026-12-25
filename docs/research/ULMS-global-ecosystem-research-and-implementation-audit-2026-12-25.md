@@ -786,3 +786,92 @@ Source: https://pages.nist.gov/zero-trust-architecture/
 - W3C advises using WCAG 2.2 for current accessibility work: https://www.w3.org/TR/WCAG22/
 
 No research reference above independently establishes ULMS compliance, certification, production readiness or module acceptance. Those claims require implementation-specific evidence and appropriately scoped testing.
+
+
+## 8. Live research and repository revalidation addendum — 25 December 2026
+
+This addendum supersedes any earlier source/status statement in this document where the live source or current mainline evidence differs. It does not promote modules to complete.
+
+### 8.1 Revalidated global standards and regulatory sources
+
+- **1EdTech higher-education interoperability:** The official standards portal lists Edu-API for higher-education enterprise data, LTI for secure tool launch and exchange, plus the wider QTI, CASE, Caliper, Open Badges, CLR and Common Cartridge ecosystem. Edu-API v1.0 specification includes OAuth 2.0 client-credentials security requirements. Keep ULMS canonical models independent of the standards and implement versioned, tenant-authorized adapters; do not claim certification without the relevant conformance process. Sources: https://standards.1edtech.org/ ; https://standards.1edtech.org/edu-api/specifications/standards/v1p0/ ; https://www.1edtech.org/specifications
+- **EU AI Act — important timeline correction:** Use the consolidated Regulation (EU) 2024/1689 as amended by Regulation (EU) 2026/1744 (consolidated text dated 27 July 2026), not older summary timelines. As of this addendum, Annex III high-risk obligations apply from **2 December 2027**; Annex I product-related high-risk obligations apply from **2 August 2028**. Education use cases that determine admission/access, assign learners to institutions/programmes, evaluate learning outcomes, assess educational level, or monitor prohibited behaviour during tests can fall within Annex III high-risk categories. Each ULMS AI feature needs a documented intended-purpose and risk classification; do not label every AI feature high-risk or assume all education AI is exempt. Sources: https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai ; https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-113 ; https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng
+- **GDPR:** Privacy by design/default and controller accountability must shape data models, exports, access controls, retention, deletion, audit and tenant configuration. The institution's legal basis and controller/processor roles must be configurable and documented rather than guessed by the platform. Source: https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/
+- **Application security:** Pin OWASP ASVS **5.0.0** as a versioned verification baseline, with requirement IDs mapped to threat models, tests and release evidence. Source: https://asvs.owasp.org/
+- **Accessibility:** Use WCAG 2.2 as the accessibility target, including keyboard, focus, authentication, error feedback, timing and re-authentication considerations. Source: https://www.w3.org/TR/WCAG22/
+- **Digital credentials:** W3C Verifiable Credentials Data Model 2.0 and the W3C Digital Credentials work are relevant to portable, verifiable credentials; design issuer, holder and verifier roles, status/revocation, privacy-preserving disclosure and accessible cross-device presentation. Sources: https://www.w3.org/TR/vc-data-model-2.0/ ; https://www.w3.org/TR/digital-credentials/
+- **Open analytics:** Map learning and operational event collection to interoperable Caliper/xAPI concepts where appropriate, with explicit event purpose, retention and access control. Avoid turning all clickstream data into unrestricted student surveillance. Source: https://edtechforlearning.org/projects-analytics/
+
+### 8.2 Verified primary repository inventory correction
+
+A fresh recursive main-branch tree inspection on 2026-12-25 counted **60 numbered MongoDB migration files**, from the initial sequence through migration 0060. This supersedes the earlier repository snapshot statement of 51 migrations in Section 4. The latest inspected migration files include 0058 platform configuration registry, 0059 learning attendance and 0060 learning attendance correction ledger. A migration file count is not evidence that migrations have run successfully in production.
+
+The canonical 'docs/modules/catalog.md' contains exactly **91 unique atomic module rows across 16 workstreams**, all marked **In progress**, with **0 Planned**, **0 fully implemented and verified** at this checkpoint. “In progress” includes partial foundations and active work; it does not mean functional completeness. The catalogue itself records outstanding acceptance gaps per module. Do not mix this primary count with the companion repository's older 75/16 catalogue snapshot.
+
+The primary mainline tree inspected contained 1,292 entries and was not truncated. A separate recursive tree comparison against the companion mainline found 567 companion entries, 115 shared paths, 1,177 primary-only paths and 452 companion-only paths; neither tree was truncated. The companion tree had zero files matching the primary numbered migration path `services/api/src/database/migrations/*.ts|*.js`. This confirms substantial source-tree divergence, not parity. Reconcile by capability and reviewed file-level changes; do not bulk-copy. The module catalogue remains the source of truth for module-level status. Existing PRs and branch increments must be treated as partial until merged and their exact-head checks and module acceptance gates are satisfied.
+
+### 8.3 Revised parallel delivery controls
+
+Continue independent module work in parallel, but reserve shared contracts for platform identity/tenant context, authorization, event envelopes, audit, MongoDB migrations and module catalogue ownership. Use short-lived feature branches, explicit dependency declarations, atomic vertical slices and one canonical status update per merged increment. Do not open multiple PRs that independently rewrite the same catalogue/status files unless they are deliberately stacked.
+
+For every vertical slice, test hostile object inputs (getters, setters, symbol/non-enumerable keys, sparse arrays and unexpected prototypes) before using caller-controlled snapshots in authorization, accounting, academic or privileged operations. Use descriptor-based allowlisted snapshots where the threat model requires it; client-side validation is not a security boundary.
+
+### 8.4 Updated priority order
+
+1. Finish tenant context and authorization across HTTP, workers, integrations and offline replay.
+2. Close identity/session/MFA lifecycle gaps and privileged actor/session binding.
+3. Complete MAC control-plane persistence, queue/lease/credential execution, audit and provider adapters; keep MAD health and alerting tied to real telemetry.
+4. Complete high-impact student/academic/grade/finance workflows with transactional audit/outbox and replica-set race/rollback tests.
+5. Finish library, communication, HR, research and student-service lifecycles.
+6. Finish offline durable writes, conflict review, device registration/revocation and replay safety.
+7. Deliver integration conformance, reporting/search, observability, backup/restore and developer extension contracts.
+8. Run accessibility, privacy, security, browser and live deployment acceptance before promoting any module.
+
+**Status: research and evidence refresh only. No module completion or production acceptance is asserted by this addendum.**
+
+ 
+### 8.5 Global higher-education platform benchmark refresh
+
+Public product and developer materials reinforce several architectural patterns relevant to ULMS:
+
+- **Ellucian Student / Banner / Colleague:** benchmark the end-to-end student lifecycle, student finance, HCM, role-based workspaces, institutional analytics, workflow automation and integration platform. Its current positioning also highlights policy-grounded AI agents. ULMS should benchmark lifecycle breadth and cross-domain workflows, while retaining university-controlled deployment/data governance and standards-based interoperability. Sources: https://www.ellucian.com/products/student/student-information-systems ; https://www.ellucian.com/products/platform ; https://www.ellucian.com/newsroom/ellucian-student-arrives-unified-ai-platform-built-future-higher-education
+- **Workday Student:** benchmark the shared data model and integration of admissions, academic foundation, curriculum/registration, records, advising, student financials, HR, finance, payroll, grants and analytics. Workday's own implementation guidance warns that Student has significant dependencies on HCM and Financial Management and recommends an overarching plan for business processes, security and reporting. ULMS implication: shared platform foundations and domain dependency sequencing must precede broad lifecycle rollouts. Sources: https://www.workday.com/en-gb/topics/hr/higher-education-software.html ; https://doc.workday.com/admin-guide/en-us/student/setup-considerations--workday-student.html
+- **Open edX:** benchmark extensible learning delivery, independently deployable services, APIs and React micro-frontends. Sources: https://docs.openedx.org/ ; https://github.com/openedx/openedx-platform
+- **Moodle:** benchmark plugin lifecycle, role/capability model, activity modules and upgrade compatibility. Source: https://moodledev.io/
+
+These are vendor/product research references, not independent certification or proof of customer outcomes. The intended ULMS differentiators remain modular institutional sovereignty, transparent module contracts, open standards, explicit multi-tenant isolation, self-host/deploy portability, complete cross-domain workflows and auditable AI automation.
+
+ 
+### 8.6 Global architecture and product research source register
+
+The following primary sources should remain part of the living architecture research register. Re-check versions and conformance requirements during each architecture decision record (ADR); this register is not a claim of product certification.
+
+| Domain | Global reference | ULMS architecture implication |
+|---|---|---|
+| Higher-education interoperability | 1EdTech standards: https://www.1edtech.org/specifications | Standards adapters for Edu-API, LTI, QTI, CASE, Caliper, Open Badges and Comprehensive Learner Records; keep ULMS domain model canonical and version adapters. 1EdTech states conformance requires membership and certification; never claim it merely because an API is implemented. |
+| Higher-ed platform services | Ellucian Platform: https://www.ellucian.com/products/platform | Benchmark shared workspaces, reporting/analytics, process automation and integration services; do not copy vendor-specific architecture. |
+| Learning platform architecture | Open edX architecture: https://docs.openedx.org/en/latest/developers/references/developer_guide/architecture.html | Prefer stable documented APIs, independently deployable bounded services and micro-frontends where the operational cost is justified. |
+| Learning extensibility | Moodle developer docs: https://moodledev.io/ | Benchmark plugin lifecycle, capability/role controls, upgrade compatibility and extension contracts. |
+| Multi-tenant data architecture | MongoDB Atlas multi-tenant architecture: https://www.mongodb.com/docs/atlas/build-multi-tenant-arch/ | Select database-per-tenant versus shared collections by tenant count, isolation requirements, query consistency and operations; never rely on client-supplied tenantId. Shared-collection isolation is an application-enforced security boundary. |
+| Transactions and event-driven data | MongoDB transactions: https://www.mongodb.com/docs/manual/core/transactions/ ; change streams: https://www.mongodb.com/docs/manual/changestreams/ | Use replica-set transactions for atomic cross-collection business invariants; use outbox/inbox and idempotent consumers for durable integration; change streams are a delivery/observation mechanism, not a substitute for transactional outbox semantics. |
+| Application security | OWASP ASVS 5.0.0: https://asvs.owasp.org/ | Map version-pinned controls to code, test IDs, threat models, review evidence and release gates. |
+| Accessibility | WCAG 2.2 Recommendation: https://www.w3.org/TR/WCAG22/ | Build accessibility into shared components and test automated plus human workflows for keyboard, focus, forms, authentication and responsive use. |
+| Verifiable academic credentials | W3C VC Data Model 2.0: https://www.w3.org/TR/vc-data-model/ ; Open Badges 3.0: https://www.imsglobal.org/spec/ob/v3p0/main/ | Model issuer/holder/verifier, credential status, revocation, evidence, selective disclosure and interoperable achievement claims. |
+| Observability | OpenTelemetry: https://opentelemetry.io/docs/what-is-opentelemetry/ ; semantic conventions: https://opentelemetry.io/docs/specs/semconv/ | Standardize traces, metrics and logs across web/API/workers/providers; avoid vendor lock-in and keep sensitive academic/identity fields out of telemetry attributes. |
+| EU AI governance | Consolidated AI Act: https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng | Inventory each AI feature by intended purpose, provider/deployer role, risk class, human oversight, transparency, logging and evidence. Education admission/access, learner placement, outcome evaluation and exam behaviour monitoring require specific Annex III assessment. |
+| EU privacy | GDPR: https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/ | Design for data minimisation, purpose limitation, access/export, retention/deletion, controller/processor allocation and auditable processing configuration. |
+
+### 8.7 Global research synthesis and ULMS design decisions
+
+1. **One coherent university lifecycle, not disconnected departmental products.** Connect recruitment/admissions, applicant decisions, enrolment, academic planning, teaching, assessment, results, progression, fees, graduation, alumni and credential verification through stable domain events and shared identity.
+2. **Modular monolith first where it protects delivery; independently deploy services where boundaries justify it.** Avoid premature microservice proliferation. Domain boundaries, APIs, event contracts and deployment boundaries should be explicit and testable.
+3. **Institutional sovereignty by design.** Support tenant-controlled data, academic policy, integrations, retention, regional deployment, export, backup/restore and documented exit paths. Keep platform-wide administration separate from institutional roles.
+4. **Security is enforced at every boundary.** Tenant context must originate from a trusted authenticated principal or verified system-worker credential, be immutable through request/job execution, and be applied in repository filters, cache keys, events, search, files and offline replay. Authorization must be server-side and audited.
+5. **Financial and academic invariants require durable transactions.** Fees, refunds, grade publication, transcript issuance, enrolment and progression need optimistic concurrency, idempotency, append-only audit and transactional outbox/inbox. Never let a policy-only function masquerade as persisted workflow.
+6. **AI is a governed service layer, not a hidden authority.** Use explicit agent scopes, tool permissions, budgets, provenance, approvals, audit, prompt-injection isolation, retention controls and human review for consequential academic/financial decisions.
+7. **Offline is a distributed-systems capability.** Use per-tenant/device encryption and identity, durable operation IDs, version preconditions, replay windows, revocation, conflict queues and explicit resolution. Never permit stale offline state to bypass server authorization.
+8. **MAC and MAD are separate control and observation planes.** MAC performs privileged, audited configuration/operations; MAD reports measured health, tenant progress, cost and alerts. MAD must not expose secrets or become an unguarded write surface.
+9. **Provider portability is capability-based.** Maintain provider manifests and adapters for Vercel, Namecheap, Bluehost and other hosting/infrastructure services, with capability discovery and safe failure. A registered provider manifest is not a live authenticated provider integration.
+10. **Accessibility, localization and institutional policy are first-class.** Build keyboard/screen-reader accessibility, time zones, calendars, currencies, locale formatting and configurable institutional rules into the platform foundations rather than bolt-ons.
+
+**Research limitation:** Vendor product pages are useful for capability benchmarking, not independent evidence of comparative quality, security or customer outcomes. Standards references establish design targets, not conformance. Regulatory applicability must be assessed for each institution, deployment, AI feature and data flow with qualified legal review where required.
