@@ -298,7 +298,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PPL-004"
     ],
     "status": "In progress",
-    "acceptance": "Deterministic attendance policy plus initial tenant-scoped session/record API, strict migration 0059, active-enrollment checks, academic-term dependency registration and transaction-bound outbox events are prepared in PR feat/lrn-007-attendance-api-20261225. Focused migration/service/policy tests are added but CI is pending. Remaining: permission seeding, immutable correction history, idempotency, recurrence/DST, bulk capture, staff assignment checks, replica-set HTTP tenant/rollback/concurrency tests, complete instructor/student workspaces, offline capture, reporting and accessibility/production acceptance."
+    "acceptance": "Merged PR #1158 delivers deterministic attendance policy, tenant-scoped session/record API, strict migration 0059, active-enrollment checks, academic-term dependency registration and transaction-bound outbox events. Merged PR #1159 adds strict tenant-scoped correction ledger migration 0060 with before/after status/revision, reason, actor and timestamp snapshots written atomically with current-state correction; five exact-head workflows passed. Remaining: permission seeding, queryable correction history, database-level append-only privileges, idempotency, recurrence/DST, bulk capture, staff assignment checks, replica-set HTTP tenant/rollback/concurrency tests, complete instructor/student workspaces, offline capture, reporting and accessibility/production acceptance."
   },
   {
     "id": "LRN-008",
