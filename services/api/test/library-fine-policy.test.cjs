@@ -53,3 +53,48 @@ test("accepts equivalent UTC instants with one- or two-digit fractional seconds"
   assert.equal(oneDigit.dueAt, "2026-12-01T10:00:00.100Z");
   assert.equal(twoDigits.dueAt, "2026-12-01T10:00:00.120Z");
 });
+
+
+test("rejects non-enumerable required fields instead of silently ignoring them", () => {
+  const hidden = { ...valid };
+  Object.defineProperty(hidden, "loanId", { value: valid.loanId, enumerable: false });
+  assert.throws(() => assessLibraryFine(hidden), TypeError);
+});
+
+test("rejects accessors without invoking caller-controlled getters", () => {
+  let reads = 0;
+  const accessor = { ...valid };
+  Object.defineProperty(accessor, "dueAt", {
+    enumerable: true,
+    get() { reads += 1; return valid.dueAt; }
+  });
+  assert.throws(() => assessLibraryFine(accessor), TypeError);
+  assert.equal(reads, 0);
+});
+
+test("rejects symbol keys and proxy-backed inputs", () => {
+  const symbolInput = { ...valid, [Symbol("unexpected")]: "hidden" };
+  assert.throws(() => assessLibraryFine(symbolInput), TypeError);
+  const hostile = new Proxy({ ...valid }, {
+    ownKeys() { throw new Error("blocked"); }
+  });
+  assert.throws(() => assessLibraryFine(hostile), TypeError);
+});
+
+test("rejects proxy descriptor spoofing before trusting property snapshots", () => {
+  const hostile = new Proxy({ ...valid }, {
+    getOwnPropertyDescriptor(target, key) {
+      const descriptor = Reflect.getOwnPropertyDescriptor(target, key);
+      if (key === "loanId" && descriptor) return { ...descriptor, value: "attacker-controlled" };
+      return descriptor;
+    }
+  });
+  assert.throws(() => assessLibraryFine(hostile), TypeError);
+});
+
+test("accepts a null-prototype record and returns a detached frozen assessment", () => {
+  const nullPrototype = Object.assign(Object.create(null), valid);
+  const result = assessLibraryFine(nullPrototype);
+  assert.equal(result.loanId, valid.loanId);
+  assert.equal(Object.isFrozen(result), true);
+});
