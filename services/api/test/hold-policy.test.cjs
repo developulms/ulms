@@ -21,3 +21,26 @@ test("fulfils a ready hold only against its exact checkout loan",()=>{const valu
 test("cancels active holds and rejects terminal or stale transitions",()=>{const value=cancelLibraryHold(hold(),tenant,member,{expectedVersion:1,cancelledAt:"2026-12-02T10:00:00.000Z",reason:"No longer needed"});assert.equal(value.status,"cancelled");assert.throws(()=>cancelLibraryHold(value,tenant,member,{expectedVersion:2,cancelledAt:"2026-12-03T10:00:00.000Z",reason:"Again"}),ConflictException);});
 test("expires ready holds only after the pickup deadline",()=>{const ready=assignment();assert.throws(()=>expireLibraryHold(ready,tenant,"system-worker",{expectedVersion:2,expiredAt:"2026-12-05T10:00:00.000Z",reason:"Pickup missed"}),ConflictException);const expired=expireLibraryHold(ready,tenant,"system-worker",{expectedVersion:2,expiredAt:"2026-12-06T10:00:00.000Z",reason:"Pickup missed"});assert.equal(expired.status,"expired");});
 test("rejects cross-tenant and malformed lifecycle operations",()=>{const ready=assignment();assert.throws(()=>cancelLibraryHold(ready,"tenant-b",member,{expectedVersion:2,cancelledAt:"2026-12-03T10:00:00.000Z",reason:"Cancel"}),BadRequestException);assert.throws(()=>fulfilLibraryHold(ready,tenant,"librarian-002",{expectedVersion:2,fulfilledAt:"2026-12-02T10:06:00.000Z",reason:"Loan"},checkout({itemCopyId:"other"})),BadRequestException);});
+
+test("snapshots hold inputs and rejects hostile reflection, accessors and hidden fields",()=>{
+  const hostile=new Proxy({}, { ownKeys(){ throw new Error("reflection trap"); } });
+  assert.throws(()=>createLibraryHold(hostile,tenant,member,eligibility(),policy(),[]),BadRequestException);
+  const accessor={...input()};
+  Object.defineProperty(accessor,"reason",{enumerable:true,get(){throw new Error("getter executed");}});
+  assert.throws(()=>createLibraryHold(accessor,tenant,member,eligibility(),policy(),[]),BadRequestException);
+  const hidden={...input()};
+  Object.defineProperty(hidden,"reason",{value:"hidden",enumerable:false});
+  assert.throws(()=>createLibraryHold(hidden,tenant,member,eligibility(),policy(),[]),BadRequestException);
+  const symbolInput={...input(),[Symbol("unexpected")]:true};
+  assert.throws(()=>createLibraryHold(symbolInput,tenant,member,eligibility(),policy(),[]),BadRequestException);
+});
+
+test("assignment snapshots and validates every queue entry before FIFO comparison",()=>{
+  const current=hold();
+  const hostile=new Proxy(current,{ownKeys(){throw new Error("queue reflection trap");}});
+  assert.throws(()=>assignment(current,[hostile]),BadRequestException);
+  const hidden={...current};
+  Object.defineProperty(hidden,"holdId",{value:current.holdId,enumerable:false});
+  assert.throws(()=>assignment(current,[hidden]),BadRequestException);
+  assert.throws(()=>assignment(current,[current,{...current,holdId:"hold-002"}]),BadRequestException);
+});
