@@ -305,3 +305,12 @@ The following official references were rechecked for this update. Treat them as 
 3. MAC is the privileged control plane; MAD is an evidence-based observability plane. Keep secrets as references, require scoped authorization and audit privileged actions.
 4. Tenant isolation must cover HTTP, background jobs, outbox/inbox, caches, search, files, analytics, exports and device synchronization.
 5. A module is complete only after authenticated end-to-end workflows, strict persistence/migrations, authorization, audit/outbox, failure recovery, replica-set and cross-tenant tests, frontend accessibility, operations and synchronized documentation pass.
+
+
+## Repository execution update — 25 December 2026
+
+- Primary PR #1158 merged as `f82a8e44a6a4f38f98eec850cad1d40ab92cf01b` (LRN-007 tenant-scoped attendance session/record API and migration 0059).
+- Primary PR #1159 merged as `a44f4f4358aba88c3f3515fd601c23a0f53556eb` after five exact-commit workflows passed. It adds migration 0060 and transactionally coupled before/after attendance correction records. The module remains In Progress: permission provisioning, assignment checks, query API, database-level append-only permissions, idempotency, recurrence, bulk capture, replica-set HTTP acceptance, frontend/offline/reporting/accessibility remain open.
+- Primary module catalogue, LRN-007 module specification and frontend module data were synchronized to reflect the merged evidence. Documentation push workflows are not treated as production acceptance.
+- Companion PR #389 merged as `23a2e54b092e569b6a97ceb22105f2e947be416d` after four exact-head workflows passed. It records the academic API prerequisite and does not implement calendar/term/course-offering APIs.
+- Primary and companion repositories remain separate implementation baselines. No source parity or live deployment is implied.
