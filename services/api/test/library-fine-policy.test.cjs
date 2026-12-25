@@ -46,3 +46,10 @@ test("rejects unsafe calculated totals and malformed payloads", () => {
   assert.throws(() => assessLibraryFine([]), TypeError);
   assert.throws(() => assessLibraryFine({ ...valid, unexpected: true }), TypeError);
 });
+
+test("accepts equivalent UTC instants with one- or two-digit fractional seconds", () => {
+  const oneDigit = assessLibraryFine({ ...valid, dueAt: "2026-12-01T10:00:00.1Z", assessedAt: "2026-12-04T10:00:00.100Z" });
+  const twoDigits = assessLibraryFine({ ...valid, dueAt: "2026-12-01T10:00:00.12Z", assessedAt: "2026-12-04T10:00:00.120Z" });
+  assert.equal(oneDigit.dueAt, "2026-12-01T10:00:00.100Z");
+  assert.equal(twoDigits.dueAt, "2026-12-01T10:00:00.120Z");
+});
