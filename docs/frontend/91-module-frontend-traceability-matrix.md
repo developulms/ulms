@@ -56,7 +56,7 @@
 | PPL-003 | Academic responsibilities | Student, staff and faculty | Planned | `students` | PPL-002, ACA-002 | Not verified |
 | PPL-004 | Staff assignments and availability | Student, staff and faculty | Planned | `students` | PPL-002 | Not verified |
 | PPL-005 | People documents and credentials | Student, staff and faculty | Planned | `students` | PPL-001, PPL-002 | Not verified |
-| FIN-001 | Fee structure and pricing rules | Finance and payments | Planned | `finance` | ACA-003, PLT-006 | Not verified |
+| FIN-001 | Fee structure and pricing rules | Finance and payments | In progress | `finance` | ACA-003, PLT-006 | Not verified — tenant-keyed fee schedule workspace supports draft creation, version history, publish, retirement and audit review; live financial acceptance and browser/accessibility verification outstanding |
 | FIN-002 | Student billing and account ledger | Finance and payments | Planned | `finance` | FIN-001, PPL-001 | Not verified |
 | FIN-003 | Payment processing | Finance and payments | Planned | `finance` | FIN-002, INT-001, INT-004 | Not verified |
 | FIN-004 | Receipts and payment confirmations | Finance and payments | Planned | `finance` | FIN-003 | Not verified |

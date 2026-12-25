@@ -1,7 +1,7 @@
 # ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Current status (2026-12-20):** 91 atomic modules; 35 In progress, 56 Planned, 0 fully implemented and verified. This Markdown register is the canonical cross-repository module inventory. The development repository maintains a structured frontend mirror at `apps/web/src/module-catalog-data.ts`, checked against this register by CI; the original repository validates this Markdown source directly. Historical status snapshots in older roadmap entries remain historical.
+**Current status (2026-12-20):** 91 atomic modules; 36 In progress, 55 Planned, 0 fully implemented and verified. This Markdown register is the canonical cross-repository module inventory. The development repository maintains a structured frontend mirror at `apps/web/src/module-catalog-data.ts`, checked against this register by CI; the original repository validates this Markdown source directly. Historical status snapshots in older roadmap entries remain historical.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
@@ -56,7 +56,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | PPL-003 | Student, staff and faculty | Academic responsibilities | PPL-002, ACA-002 | Planned | Teaching, supervision and academic responsibilities have effective dates and ownership. |
 | PPL-004 | Student, staff and faculty | Staff assignments and availability | PPL-002 | Planned | Work assignments and availability are recorded with conflict validation. |
 | PPL-005 | Student, staff and faculty | People documents and credentials | PPL-001, PPL-002 | Planned | Documents have access controls, metadata, retention and audit history. |
-| FIN-001 | Finance and payments | Fee structure and pricing rules | ACA-003, PLT-006 | Planned | Fee schedules are versioned by program, cohort, term and applicable conditions. |
+| FIN-001 | Finance and payments | Fee structure and pricing rules | ACA-003, PLT-006 | In progress | Tenant-scoped fee schedules now support immutable version snapshots, optimistic draft updates, integer minor-unit fee lines, institution/program/published-term scope, strict MongoDB validators and indexes, overlap prevention across intersecting scopes with a transactional currency guard, and outbox-backed create/version/publish/retire events. Publishing validates active programme and published term references, registers the finance dependency against the academic term, and requires trusted recent MFA; retirement releases the dependency with a reason. Every lifecycle transition also writes an append-only tenant audit record in the same transaction. A dedicated Finance workspace supports draft creation, version history, publication, retirement and audit review. Remaining: cohort-level scope, full ISO currency metadata, billing/ledger/payment integration, active invoice dependency checks, replica-set HTTP acceptance and authenticated browser/accessibility verification. |
 | FIN-002 | Finance and payments | Student billing and account ledger | FIN-001, PPL-001 | Planned | Charges and balances reconcile to student accounts with traceable adjustments. |
 | FIN-003 | Finance and payments | Payment processing | FIN-002, INT-001, INT-004 | Planned | Payments use provider adapters, idempotency, secure status handling and reconciliation. |
 | FIN-004 | Finance and payments | Receipts and payment confirmations | FIN-003 | Planned | Receipts are issued only for verified transactions and are auditable. |
@@ -111,7 +111,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 ## Catalog totals
 - Product-domain groupings: 16 (the separate repository-foundation workstream is tracked in the roadmap and is not a product module).
 - Atomic modules in catalog v0.1.0: 91.
-- In-progress modules: 35 (PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-001, IAM-003, IAM-004, IAM-007, IAM-008, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, LRN-001, LRN-002, LRN-003, LRN-004, LRN-005, LRN-006, LIB-001, COM-001, COM-002, COM-003, COM-004, COM-005, MAC-001, INT-003, OFF-001, ANA-001, LIB-002, ANA-004).
+- In-progress modules: 36 (PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-001, IAM-003, IAM-004, IAM-007, IAM-008, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, LRN-001, LRN-002, LRN-003, LRN-004, LRN-005, LRN-006, LIB-001, COM-001, COM-002, COM-003, COM-004, COM-005, MAC-001, INT-003, OFF-001, ANA-001, LIB-002, ANA-004, FIN-001).
 - Planned modules: 59.
 - Implemented modules: 0.
 - Verified modules: 0.
