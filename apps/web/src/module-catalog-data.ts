@@ -547,8 +547,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "LIB-003",
       "FIN-002"
     ],
-    "status": "Planned",
-    "acceptance": "Overdue charges follow policy and reconcile to financial accounts."
+    "status": "In progress",
+    "acceptance": "Library fine assessment policy calculates capped overdue charges from due/assessment instants, configured grace days, daily minor-unit rate and currency, with strict date/amount bounds, immutable assessment output and descriptor-based snapshots rejecting proxy/accessor/symbol/non-enumerable caller inputs. Loan-state authorization, policy persistence, waiver approvals, tenant-scoped ledger posting, replica-set concurrency and borrower/staff workspaces remain outstanding."
   },
   {
     "id": "COM-001",
