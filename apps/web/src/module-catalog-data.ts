@@ -536,8 +536,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "LIB-001",
       "LIB-003"
     ],
-    "status": "Planned",
-    "acceptance": "Eligible users can place, queue and cancel holds consistently."
+    "status": "In progress",
+    "acceptance": "Tenant-scoped hold placement, borrower history and cancellation APIs are transactional and permission-checked; active physical items enter ready state with a 72-hour pickup window when available or queue behind a loan/ready hold; deterministic FIFO promotion, expiry, cancellation and checkout fulfillment are integrated with LIB-003 loan transactions and transactional outbox events; strict migration 0064 enforces one active hold per borrower/item and one ready hold per item; responsive Library reservations workspace is mounted. Remaining: scheduled expiry worker/notifications, institutional reservation limits and staff overrides, replica-set concurrency/race acceptance, browser E2E and accessibility review."
   },
   {
     "id": "LIB-005",

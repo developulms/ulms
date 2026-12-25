@@ -61,6 +61,7 @@ import { learningContentMigration } from "./0060-learning-content";
 import { learningActivitiesMigration } from "./0061-learning-activities";
 import { libraryDigitalResourcesMigration } from "./0062-library-digital-resources";
 import { libraryLoansMigration } from "./0063-library-loans";
+import { libraryHoldsMigration } from "./0064-library-holds";
 import { UlmsMigration } from "./migration.types";
 
 export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
@@ -78,5 +79,5 @@ export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
   studentIdentityLinkGeneratedIdMigration, tenantActivityEventsMigration, agentConversationsMigration, agentExecutionLeasesMigration,
   agentApprovalsMigration, agentMessageCancellationMigration, agentOptInMemoryMigration, agentApprovalRequesterIndexMigration,
   admissionsIntakeTimelineIndexMigration, agentExecutionCheckpointsMigration, agentStreamingPartialResponseMigration,
-  agentUsageMeteringMigration, platformHostingGrantPermissionMigration, tenantNotificationsMigration, tenantNotificationPreferencesMigration, platformConfigurationRegistryMigration, platformConfigurationReadGrantMigration, tenantNoticesMigration, libraryCatalogMigration, tenantNoticeAudiencesMigration, tenantCommunicationTemplatesMigration, learningAssignmentGradebooksMigration, learningContentMigration, learningActivitiesMigration, libraryDigitalResourcesMigration, libraryLoansMigration
+  agentUsageMeteringMigration, platformHostingGrantPermissionMigration, tenantNotificationsMigration, tenantNotificationPreferencesMigration, platformConfigurationRegistryMigration, platformConfigurationReadGrantMigration, tenantNoticesMigration, libraryCatalogMigration, tenantNoticeAudiencesMigration, tenantCommunicationTemplatesMigration, learningAssignmentGradebooksMigration, learningContentMigration, learningActivitiesMigration, libraryDigitalResourcesMigration, libraryLoansMigration, libraryHoldsMigration
 ];

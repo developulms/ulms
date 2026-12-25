@@ -66,7 +66,7 @@
 | LIB-001 | Library catalog and holdings | Library services | In progress | `library` | PLT-001 | Not verified |
 | LIB-002 | Digital library resources | Library services | In progress | `library` | LIB-001, IAM-003 | Not verified — tenant-keyed digital resources workspace mounted; authenticated APIs and server response validation covered by focused tests; live browser/replica-set acceptance outstanding |
 | LIB-003 | Circulation and loan management | Library services | In progress | `library` | LIB-001, PPL-001 | Not verified |
-| LIB-004 | Reservations and holds | Library services | Planned | `library` | LIB-001, LIB-003 | Not verified |
+| LIB-004 | Reservations and holds | Library services | In progress | `library` | LIB-001, LIB-003 | Not verified |
 | LIB-005 | Library fines and charges | Library services | Planned | `library` | LIB-003, FIN-002 | Not verified |
 | COM-001 | Notice and announcement publishing | Communication and notices | In progress | `communications` | IAM-003 | Not verified — tenant-scoped authoring/lifecycle API, strict schema migration and communications workspace mounted; scheduler, audience delivery and acceptance remain open |
 | COM-002 | Audience targeting and segmentation | Communication and notices | In progress | `communications` | PLT-001, IAM-004 | Not verified |

@@ -8,11 +8,13 @@ import { LibraryDigitalController } from "./library-digital.controller";
 import { LibraryDigitalService } from "./library-digital.service";
 import { LibraryLoanController } from "./library-loan.controller";
 import { LibraryLoanService } from "./library-loan.service";
+import { LibraryHoldController } from "./library-hold.controller";
+import { LibraryHoldService } from "./library-hold.service";
 
 @Module({
   imports: [MongoModule, TenantContextModule, OutboxModule],
-  controllers: [LibraryController, LibraryDigitalController, LibraryLoanController],
-  providers: [LibraryService, LibraryDigitalService, LibraryLoanService],
-  exports: [LibraryService, LibraryDigitalService, LibraryLoanService]
+  controllers: [LibraryController, LibraryDigitalController, LibraryLoanController, LibraryHoldController],
+  providers: [LibraryService, LibraryDigitalService, LibraryLoanService, LibraryHoldService],
+  exports: [LibraryService, LibraryDigitalService, LibraryLoanService, LibraryHoldService]
 })
 export class LibraryModule {}

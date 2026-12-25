@@ -2,7 +2,7 @@
 
 **Programme scope:** 91 atomic modules across 16 workstreams.
 **Original kickoff baseline:** 12 In progress / 79 Planned.
-**Current delivery-branch snapshot:** 36 In progress / 55 Planned / 0 fully implemented and verified.
+**Current delivery-branch snapshot:** 37 In progress / 54 Planned / 0 fully implemented and verified.
 **Source of truth:** `docs/ULMS-91-Module-Catalog.md`; this register is a scheduling view only.
 
 ## Parallel execution rules
@@ -53,6 +53,7 @@
 | LIB-001 | Library services | Library catalog and holdings | In progress |
 | LIB-002 | Library services | Digital library resources | In progress |
 | LIB-003 | Library services | Circulation and loan management | In progress |
+| LIB-004 | Library services | Reservations and holds | In progress |
 | ANA-001 | Reporting, search and data insights | Institutional reporting framework | In progress |
 
 ## LRN-001 — Course learning workspace (active increment)
@@ -198,7 +199,7 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 | OPS-003 | Operations and reliability | Health checks and alert management | OPS-002 | Readiness/liveness and actionable alerts reflect actual dependencies. |
 | OPS-006 | Operations and reliability | Incident response and disaster recovery | OPS-002, OPS-004 | Incident roles, recovery objectives and tested restoration procedures exist. |
 
-### Wave 5 — 12 modules
+### Wave 5 — 11 modules
 
 | Module ID | Workstream | Planned module | Prerequisites | Acceptance gate |
 |---|---|---|---|---|
@@ -206,7 +207,6 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 | LRN-007 | Learning operations | Class attendance management | ACA-005, PPL-004 | Attendance is recorded, corrected and reported with role-based access. |
 | REC-004 | Grades and academic records | Academic record management | ACA-006, REC-003 | Student academic history is complete, versioned and access-controlled. |
 | FIN-005 | Finance and payments | Scholarships, sponsorships and waivers | FIN-002, IAM-004 | Awards and waivers follow eligibility, approval and audit rules. |
-| LIB-004 | Library services | Reservations and holds | LIB-001, LIB-003 | Eligible users can place, queue and cancel holds consistently. |
 | LIB-005 | Library services | Library fines and charges | LIB-003, FIN-002 | Overdue charges follow policy and reconcile to financial accounts. |
 | MAD-001 | Master Admin Dashboard | Platform and service health overview | OPS-002, OPS-003 | Dashboard presents authoritative health state and operational status. |
 | MAD-004 | Master Admin Dashboard | Resource utilization and capacity view | OPS-002, OPS-003 | Resource consumption and capacity trends are traceable to source metrics. |
@@ -247,10 +247,10 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 
 ## Scheduling integrity
 
-- Planned modules in source catalogue: 55.
-- Planned modules scheduled in waves: 55.
+- Planned modules in source catalogue: 54.
+- Planned modules scheduled in waves: 54.
 - Unscheduled planned modules: 0.
-- Active modules retained separately: 36.
+- Active modules retained separately: 37.
 - Fully implemented and verified modules at this snapshot: 0.
 
 All currently planned modules are assigned to a dependency wave.

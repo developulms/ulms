@@ -74,7 +74,7 @@ function exactInput(input: unknown): asserts input is CreateLibraryDigitalResour
   }
   if (value.licenceExpiresAt !== undefined) {
     if (typeof value.licenceExpiresAt !== "string" ||
-        !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/.test(value.licenceExpiresAt) ||
+        !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value.licenceExpiresAt) ||
         !Number.isFinite(Date.parse(value.licenceExpiresAt)) ||
         new Date(value.licenceExpiresAt).toISOString() !== value.licenceExpiresAt ||
         Date.parse(value.licenceExpiresAt) <= Date.now()) {
