@@ -120,6 +120,7 @@ export class LibraryLoanService {
       if (loan.renewalCount >= MAX_RENEWALS) throw new ConflictException("The maximum number of renewals has been reached.");
       const now = new Date();
       const dueAt = new Date(loan.dueAt.getTime() + RENEWAL_DAYS * 86_400_000);
+      const nextRenewalCount = loan.renewalCount + 1;
       const result = await this.loans.updateOne(
         { _id: loan._id, status: "active", updatedAt: expected },
         { $set: { dueAt, updatedAt: now, updatedBy: context.subjectId }, $inc: { renewalCount: 1 } },
@@ -129,9 +130,9 @@ export class LibraryLoanService {
       await this.outbox.append({
         eventType: "library.loan.renewed", schemaVersion: 1,
         aggregateType: "library-loan", aggregateId: loan._id,
-        payload: { loanId: loan._id, previousDueAt: loan.dueAt.toISOString(), dueAt: dueAt.toISOString(), renewalCount: loan.renewalCount + 1 }
+        payload: { loanId: loan._id, previousDueAt: loan.dueAt.toISOString(), dueAt: dueAt.toISOString(), renewalCount: nextRenewalCount }
       }, session);
-      return { ...loan, dueAt, renewalCount: loan.renewalCount + 1, updatedAt: now, updatedBy: context.subjectId };
+      return { ...loan, dueAt, renewalCount: nextRenewalCount, updatedAt: now, updatedBy: context.subjectId };
     });
   }
 
