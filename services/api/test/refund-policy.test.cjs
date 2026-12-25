@@ -35,3 +35,25 @@ test("rejects proxy-backed records whose reflection traps throw",()=>{
   const hostile=new Proxy(input(),{ownKeys(){throw new Error("blocked");}});
   assert.throws(()=>createRefundRequest(hostile,tenant,actor,payment(),ledger()),BadRequestException);
 });
+
+
+test("rejects proxy descriptor spoofing at refund request and persisted-record boundaries",()=>{
+  const hostileInput=new Proxy(input(),{
+    getOwnPropertyDescriptor(target,key){
+      const descriptor=Reflect.getOwnPropertyDescriptor(target,key);
+      if(key==="reason"&&descriptor)return {...descriptor,value:"attacker-controlled reason"};
+      return descriptor;
+    }
+  });
+  assert.throws(()=>createRefundRequest(hostileInput,tenant,actor,payment(),ledger()),BadRequestException);
+
+  const current=request();
+  const hostileCurrent=new Proxy(current,{
+    getOwnPropertyDescriptor(target,key){
+      const descriptor=Reflect.getOwnPropertyDescriptor(target,key);
+      if(key==="tenantId"&&descriptor)return {...descriptor,value:"tenant-b"};
+      return descriptor;
+    }
+  });
+  assert.throws(()=>reviewRefundRequest(hostileCurrent,tenant,reviewer,{decision:"approved",reviewedAt:"2026-12-22T10:05:00.000Z",reason:"Reviewed"}),BadRequestException);
+});
