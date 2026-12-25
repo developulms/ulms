@@ -1,4 +1,5 @@
 import { BadRequestException } from "@nestjs/common";
+import { types as utilTypes } from "node:util";
 
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$/;
 const SHA256 = /^[a-f0-9]{64}$/;
@@ -41,17 +42,23 @@ export interface PersonDocumentMetadata {
 
 function fail(message: string): never { throw new BadRequestException(message); }
 function strictRecord(value: unknown, allowed: readonly string[], required: readonly string[], field: string): Record<string, unknown> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) fail(field + " must be a plain object.");
-  const prototype = Object.getPrototypeOf(value);
-  if (prototype !== Object.prototype && prototype !== null) fail(field + " must be a plain object.");
-  const keys = Reflect.ownKeys(value);
-  if (keys.some(key => typeof key !== "string" || !allowed.includes(key))) fail(field + " contains unsupported fields.");
-  for (const key of keys) {
-    const descriptor = Object.getOwnPropertyDescriptor(value, key);
-    if (!descriptor || !("value" in descriptor) || descriptor.enumerable !== true) fail(field + " cannot contain accessor or non-enumerable properties.");
+  if (typeof value !== "object" || value === null || Array.isArray(value) || utilTypes.isProxy(value)) fail(field + " must be a plain object.");
+  try {
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) fail(field + " must be a plain object.");
+    const snapshot: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+    const keys = Reflect.ownKeys(value);
+    if (keys.some(key => typeof key !== "string" || !allowed.includes(key))) fail(field + " contains unsupported fields.");
+    for (const key of keys as string[]) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || !("value" in descriptor) || descriptor.enumerable !== true) fail(field + " cannot contain accessor or non-enumerable properties.");
+      snapshot[key] = descriptor.value;
+    }
+    for (const key of required) if (!Object.prototype.hasOwnProperty.call(snapshot, key)) fail(field + "." + key + " is required.");
+    return snapshot;
+  } catch {
+    fail(field + " could not be safely inspected.");
   }
-  for (const key of required) if (!Object.prototype.hasOwnProperty.call(value, key)) fail(field + "." + key + " is required.");
-  return value as Record<string, unknown>;
 }
 function identifier(value: unknown, field: string): string {
   if (typeof value !== "string" || !IDENTIFIER.test(value) || value.trim() !== value) fail(field + " must be a valid identifier.");

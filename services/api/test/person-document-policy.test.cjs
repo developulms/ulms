@@ -140,3 +140,46 @@ test("rejects accessor-backed and symbol-keyed persisted metadata without invoki
   assert.equal(invoked, false);
   assert.throws(() => releasePersonDocument({ ...document, [Symbol("hidden")]: true }, tenant, cleanRelease()), BadRequestException);
 });
+
+test("rejects proxy-backed inputs before descriptor traps can spoof metadata", () => {
+  const proxiedInput = new Proxy(input(), {
+    get(target, key, receiver) {
+      if (key === "documentId") return "attacker-document";
+      return Reflect.get(target, key, receiver);
+    }
+  });
+  assert.throws(() => createPersonDocumentMetadata(proxiedInput, tenant), BadRequestException);
+
+  const descriptorSpoof = new Proxy(input(), {
+    getOwnPropertyDescriptor(target, key) {
+      const descriptor = Reflect.getOwnPropertyDescriptor(target, key);
+      if (key === "documentId" && descriptor) return { ...descriptor, value: "attacker-document" };
+      return descriptor;
+    }
+  });
+  assert.throws(() => createPersonDocumentMetadata(descriptorSpoof, tenant), BadRequestException);
+
+  const document = createPersonDocumentMetadata(input(), tenant);
+  const proxiedRelease = new Proxy(cleanRelease(), {
+    getOwnPropertyDescriptor(target, key) {
+      const descriptor = Reflect.getOwnPropertyDescriptor(target, key);
+      if (key === "approvedBy" && descriptor) return { ...descriptor, value: "staff-uploader" };
+      return descriptor;
+    }
+  });
+  assert.throws(() => releasePersonDocument(document, tenant, proxiedRelease), BadRequestException);
+
+  const proxiedStored = new Proxy(document, {
+    getOwnPropertyDescriptor(target, key) {
+      const descriptor = Reflect.getOwnPropertyDescriptor(target, key);
+      if (key === "tenantId" && descriptor) return { ...descriptor, value: "tenant-attacker" };
+      return descriptor;
+    }
+  });
+  assert.throws(() => releasePersonDocument(proxiedStored, tenant, cleanRelease()), BadRequestException);
+
+  const reflectionFailure = new Proxy(input(), {
+    ownKeys() { throw new Error("reflection trap"); }
+  });
+  assert.throws(() => createPersonDocumentMetadata(reflectionFailure, tenant), BadRequestException);
+});
