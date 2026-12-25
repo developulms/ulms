@@ -56,6 +56,9 @@ export class DurableWorkerDaemon {
     while (!signal.aborted) {
       try {
         const credential = await this.credentials.getCredential();
+        // A credential lookup may complete after SIGTERM/SIGINT. Do not start
+        // another queue claim once shutdown has been requested.
+        if (signal.aborted) return;
         if (typeof credential !== "string" || !credential || credential !== credential.trim() || credential.length > 8192) {
           throw new Error("The worker credential provider returned an invalid credential.");
         }
