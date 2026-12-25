@@ -221,3 +221,11 @@ Do not count subfeatures or merged PRs as whole completed modules. For every rep
 ## 10. Research references
 
 The URLs in sections 2.1–2.6 are primary standards/specification and project documentation sources. Recheck current versions and certification status before implementing a standards adapter or making a compliance claim.
+
+
+## Live implementation checkpoint — 2026-12-25
+
+- The current primary mainline catalogue contains 91 unique atomic module rows: 91 labelled In progress, 0 Planned, 0 fully implemented and verified. This is a programme tracking label snapshot, not 91 completed modules. No module has been promoted to complete.
+- The 16-workstream frontend register at `docs/roadmap/16-workstream-frontend-execution-register-2026-12-19.md` is a historical 2026-12-19 baseline. Do not present its 12/79 counts as current; refresh it against the current catalogue and repository evidence.
+- Primary PR [#1143](https://github.com/developulms/ulms/pull/1143) adds a bounded OFF-004 increment: validated server conflict snapshots, local durable-queue convergence/retry/manual-review integration, scoped conflict-review listing, explicit local resolution and fresh idempotency keys. It now requires versioned course-progress mutations to prevent unsafe unversioned conflict replay. The PR is draft, stacked on OFF-004/OFF-003/OFF-002, and exact-head CI/CodeQL are still running; it is not merged or accepted.
+- Remaining OFF-004 acceptance: authenticated server version/ETag conflict contract, transactional audit events, user-facing accessible review UI, browser/API concurrency tests and end-to-end online/offline recovery.
