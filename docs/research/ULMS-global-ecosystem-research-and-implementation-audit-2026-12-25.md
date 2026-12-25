@@ -525,3 +525,35 @@ The open COM-004 branches are not interchangeable duplicates. PR #693 includes a
 ## Exact-head verification note — research checkpoint PR #1160
 
 At the 2026-12-25 repository recheck, pull request #1160 targeted `main` at base commit `1bc02580d8dd28329f687d09dfdbe7499c7ad011` and its observed head was `66644276566bcad099c3a9622e156f66938cd615`. The pull request remained open and draft. At the time of inspection, the exact-head checks showed CodeQL, required governance documents, TypeScript/JavaScript analysis and dependency review completed successfully; workspace install, typecheck and build remained in progress. This is a point-in-time check snapshot, not an all-green or merge-readiness claim. Recheck the pull request's current head and checks before review or merge. The repository's main branch remains unchanged by this research addendum until the pull request is reviewed and merged.
+
+
+## 14. Global research refresh and live delivery recheck — 2026-12-25 (later poll)
+
+### New/confirmed official research observations
+
+- The 1EdTech standards portal currently identifies Edu-API as the higher-education enterprise data exchange standard for organizations, courses, enrolments and outcomes across SIS, LMS and campus applications; LTI covers secure tool launch and exchange; OneRoster is the K–12 counterpart. ULMS should use Edu-API for higher-education domain exchange and LTI 1.3 for tool integration rather than incorrectly applying OneRoster as the primary university SIS contract. https://standards.1edtech.org/
+- 1EdTech's roadmap lists Edu-API early-adopter implementations and certification-suite work, including a planned higher-education Gradebook Service. Treat this as a standards-evolution signal: keep the ULMS gradebook adapter versioned and avoid hard-coupling to an unstable draft/service profile. https://www.1edtech.org/standards/roadmap
+- QTI 3.0.1 provides a public interchange specification for assessment items, tests, usage data and results reporting, including accessibility-related delivery support. Map QTI packages through a validation/scanning adapter; never execute imported content as trusted application code. https://www.imsglobal.org/spec/qti/v3p0/impl/
+- CASE 1.1 and Caliper can link machine-readable outcomes/frameworks to learning activities and analytics. Preserve framework/item identifiers and versioned provenance, and keep analytics events distinct from authoritative grade or transcript records. https://www.imsglobal.org/spec/case/v1p1/impl/
+- OWASP's current multi-tenant guidance explicitly extends isolation beyond HTTP and database queries to asynchronous work, queues, storage, caches, audit and tenant-aware resource controls. Classify each job as global, tenant-scoped or explicitly cross-tenant; authenticate its producer; re-establish and reauthorize scope at consumption; scope idempotency and dead-letter access. https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html
+- OWASP Secure by Design guidance reinforces idempotent handlers, local ACID transactions, saga orchestration and compensating actions for multi-service workflows. This supports ULMS transactional outbox/inbox plus explicit reconciliation rather than pretending cross-service delivery is exactly once. https://owasp.github.io/www-project-secure-by-design-framework/
+- OWASP's MCP security testing guidance is a relevant design input for ULMS agent/tool execution: authenticate and authorize each operation, isolate tenant context in model/tool state, and do not treat a generic approval as permission for a later unrelated high-impact action. https://github.com/OWASP/MCP-Security-Testing-Guide/blob/main/04.%20Secure%20MCP%20Development.md
+
+### Primary repository state recheck
+
+- `developulms/ulms` main remains at `1bc02580d8dd28329f687d09dfdbe7499c7ad011`; no change to main is claimed by this checkpoint.
+- The open pull request collection returned 73 PRs. This is a point-in-time count and must be refreshed before future integration decisions.
+- PR #1162 (COM-004 render-input hardening) exact head `0ef152d6586c31e76113fb5428ff8c4a8efa935c`: all six checks completed successfully (CodeQL, workspace install/typecheck/build, TypeScript/JavaScript analysis, dependency review, API container image and required governance documents). It remains a draft and is not module acceptance.
+- PR #1143 (offline conflict persistence/review) exact head `a790f6ff15b49acb45ada81d1339c706dde9bf4d`: all eight reported checks completed successfully; it remains a draft and targets the dependency branch `feature/off-004-sync-conflict-resolution`, not main. Its dependency chain must be reconciled before integration.
+- PR #1161 is a one-line catalogue row-integrity correction and its exact-head checks were all successful. It remains a draft; review the row and table structure before promoting it.
+- PRs #1144–#1147 are separate library, admissions, analytics and people security-hardening increments. Their changes overlap shared strict-record patterns but must be integrated against the relevant domain branch and tests, not cherry-picked blindly.
+- PR #1160's latest observed head is `92c41e8b21340ddbb1b8a4d43c4b4f6438b9254b`. On that exact head, repository governance and dependency review passed; CodeQL and ULMS CI were still running at the last poll. Do not mark the research PR ready/merged until all required checks are green and the content is reviewed.
+
+### Workstream-wide implementation implications
+
+1. Standardize a versioned interoperability boundary for Edu-API, LTI 1.3, QTI 3, CASE, Caliper, credentials, library and finance formats; store source/version/provenance and validate every import/export.
+2. Enforce immutable server-derived tenant context at HTTP, worker, queue, event, cache, storage and agent/tool boundaries; reauthorize delayed work and make idempotency/deduplication tenant-aware.
+3. Use bounded local transactions and outbox/inbox within services; orchestrate long-running provisioning, payment, integration and deployment as sagas with explicit compensation and reconciliation.
+4. Keep official academic outcomes and finance ledger records separate from analytics/telemetry and offline optimistic state.
+5. For autonomous agents, use per-action capability grants, resource-bound approvals, expiry, actor identity, audit and policy checks at execution time; do not allow broad conversational intent to become unrestricted platform authority.
+6. Treat standards mapping, OWASP controls and documented architecture as requirements; do not claim certification, legal compliance, security assurance or production readiness without corresponding evidence.
