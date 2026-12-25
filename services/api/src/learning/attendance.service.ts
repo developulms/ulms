@@ -19,6 +19,23 @@ const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STATUSES: readonly AttendanceStatus[] = ["present", "late", "absent", "excused"];
 
+function strictInput(value: unknown, allowed: readonly string[], label: string): Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new BadRequestException(label + " is invalid.");
+  try {
+    const prototype = Object.getPrototypeOf(value);
+    const descriptors = Object.getOwnPropertyDescriptors(value);
+    const keys = Reflect.ownKeys(descriptors);
+    if ((prototype !== Object.prototype && prototype !== null) ||
+      keys.some(key => typeof key !== "string" || !allowed.includes(key) ||
+        !descriptors[key as string]?.enumerable || !("value" in descriptors[key as string]))) {
+      throw new Error("invalid shape");
+    }
+    return Object.fromEntries(keys.map(key => [key, descriptors[key as string].value]));
+  } catch {
+    throw new BadRequestException(label + " must contain only supported own data properties.");
+  }
+}
+
 @Injectable()
 export class AttendanceService {
   constructor(
@@ -88,16 +105,8 @@ export class AttendanceService {
     return date;
   }
   private snapshotCreate(input: unknown): CreateAttendanceSessionInput {
-    if (!input || typeof input !== "object" || Array.isArray(input)) throw new BadRequestException("Attendance session input is invalid.");
-    let descriptors: PropertyDescriptorMap;
-    try { descriptors = Object.getOwnPropertyDescriptors(input); } catch { throw new BadRequestException("Attendance session input is invalid."); }
-    const allowed = ["courseOfferingId", "title", "startsAt", "endsAt"];
-    const keys = Reflect.ownKeys(descriptors);
-    if (keys.length !== allowed.length || keys.some(key => typeof key !== "string" || !allowed.includes(key)) ||
-      keys.some(key => !descriptors[key as string]?.enumerable || !("value" in descriptors[key as string]))) {
-      throw new BadRequestException("Attendance session input contains unsupported properties.");
-    }
-    const value = Object.fromEntries(keys.map(key => [key, descriptors[key as string].value])) as Record<string, unknown>;
+    const value = strictInput(input, ["courseOfferingId", "title", "startsAt", "endsAt"], "Attendance session input");
+    if (Object.keys(value).length !== 4) throw new BadRequestException("Attendance session input must include every required property.");
     if (typeof value.courseOfferingId !== "string" || !ID.test(value.courseOfferingId) ||
       typeof value.title !== "string" || value.title.trim().length < 2 || value.title.trim().length > 160 ||
       typeof value.startsAt !== "string" || !Number.isFinite(Date.parse(value.startsAt)) ||
@@ -188,9 +197,10 @@ export class AttendanceService {
 
   async cancelSession(sessionId: string, input: unknown) {
     if (!UUID.test(sessionId)) throw new BadRequestException("A valid attendance session identifier is required.");
-    if (!input || typeof input !== "object" || Array.isArray(input)) throw new BadRequestException("Cancellation input is invalid.");
-    const reason = (input as Record<string, unknown>).reason;
-    const expectedUpdatedAt = (input as Record<string, unknown>).expectedUpdatedAt;
+    const value = strictInput(input, ["reason", "expectedUpdatedAt"], "Cancellation input");
+    if (Object.keys(value).length !== 2) throw new BadRequestException("Cancellation input must include a reason and expected timestamp.");
+    const reason = value.reason;
+    const expectedUpdatedAt = value.expectedUpdatedAt;
     if (typeof reason !== "string" || reason.trim().length < 10 || reason.trim().length > 500) throw new BadRequestException("A cancellation reason of 10–500 characters is required.");
     const expected = this.expectedTimestamp(expectedUpdatedAt);
     this.authorize("attendance.session.manage", "attendance-session", sessionId);
@@ -215,11 +225,12 @@ export class AttendanceService {
 
   async recordAttendance(sessionId: string, input: unknown) {
     if (!UUID.test(sessionId)) throw new BadRequestException("A valid attendance session identifier is required.");
-    if (!input || typeof input !== "object" || Array.isArray(input)) throw new BadRequestException("Attendance record input is invalid.");
-    const value = input as Record<string, unknown>;
+    const value = strictInput(input, ["enrollmentId", "status", "expectedRevision", "reason"], "Attendance record input");
+    if (!Object.prototype.hasOwnProperty.call(value, "enrollmentId") || !Object.prototype.hasOwnProperty.call(value, "status")) throw new BadRequestException("Attendance record input must include enrollmentId and status.");
     if (typeof value.enrollmentId !== "string" || !ID.test(value.enrollmentId) ||
       typeof value.status !== "string" || !STATUSES.includes(value.status as AttendanceStatus) ||
-      Object.keys(value).some(key => !["enrollmentId", "status", "expectedRevision", "reason"].includes(key))) {
+      (value.expectedRevision !== undefined && (typeof value.expectedRevision !== "number" || !Number.isSafeInteger(value.expectedRevision) || value.expectedRevision < 0)) ||
+      (value.reason !== undefined && typeof value.reason !== "string")) {
       throw new BadRequestException("A valid enrollment and attendance status are required.");
     }
     this.authorize("attendance.mark", "attendance-session", sessionId);
