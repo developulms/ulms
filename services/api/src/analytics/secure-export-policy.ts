@@ -109,7 +109,7 @@ function reportSnapshot(value: unknown) {
   if (!SEMVER.test(version)) fail("Report version must use semantic versioning.");
   if (source.lifecycle !== "active") fail("Only an active report definition can be exported.");
   if (source.visibility !== "tenant_private" && source.visibility !== "platform_aggregate_only") fail("Report visibility is invalid.");
-  if (!Array.isArray(source.columns) || Object.getPrototypeOf(source.columns) !== Array.prototype || source.columns.length < 1 || source.columns.length > 40) fail("Report columns are invalid.");
+  if (!Array.isArray(source.columns) || utilTypes.isProxy(source.columns) || Object.getPrototypeOf(source.columns) !== Array.prototype || source.columns.length < 1 || source.columns.length > 40) fail("Report columns are invalid.");
   const columnKeys = Reflect.ownKeys(source.columns);
   if (columnKeys.length !== source.columns.length + 1 || !columnKeys.includes("length")) fail("Report columns must be dense and contain no extra properties.");
   const classifications: string[] = [];
