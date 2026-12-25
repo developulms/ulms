@@ -808,7 +808,7 @@ A fresh recursive main-branch tree inspection on 2026-12-25 counted **60 numbere
 
 The canonical 'docs/modules/catalog.md' contains exactly **91 unique atomic module rows across 16 workstreams**, all marked **In progress**, with **0 Planned**, **0 fully implemented and verified** at this checkpoint. “In progress” includes partial foundations and active work; it does not mean functional completeness. The catalogue itself records outstanding acceptance gaps per module. Do not mix this primary count with the companion repository's older 75/16 catalogue snapshot.
 
-The primary mainline tree inspected contained 1,292 entries and was not truncated. The module catalogue remains the source of truth for module-level status. Existing PRs and branch increments must be treated as partial until merged and their exact-head checks and module acceptance gates are satisfied.
+The primary mainline tree inspected contained 1,292 entries and was not truncated. A separate recursive tree comparison against the companion mainline found 567 companion entries, 115 shared paths, 1,177 primary-only paths and 452 companion-only paths; neither tree was truncated. The companion tree had zero files matching the primary numbered migration path `services/api/src/database/migrations/*.ts|*.js`. This confirms substantial source-tree divergence, not parity. Reconcile by capability and reviewed file-level changes; do not bulk-copy. The module catalogue remains the source of truth for module-level status. Existing PRs and branch increments must be treated as partial until merged and their exact-head checks and module acceptance gates are satisfied.
 
 ### 8.3 Revised parallel delivery controls
 
