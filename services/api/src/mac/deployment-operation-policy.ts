@@ -39,6 +39,9 @@ export function evaluateDeploymentOperationTransition(operation: Record<string, 
   if (TERMINAL.has(operation.state)) return reject("TERMINAL_STATE_IMMUTABLE");
   if (!TRANSITIONS[operation.state].has(request.targetState)) return reject("TRANSITION_NOT_ALLOWED");
   if (operation.state==="queued" && request.targetState==="executing") {
+    // The audit actor for a worker-owned transition must be the same identity
+    // authenticated by the trusted worker context, never a caller-selected actor.
+    if (request.actorId !== trustedContext.workerId) return reject("WORKER_ACTOR_MISMATCH");
     const lease=operation.lease;
     if (!record(lease) || !SAFE_ACTOR.test(lease.workerId) || !iso(lease.expiresAt) ||
         !Number.isSafeInteger(lease.fencingToken) || lease.fencingToken<1 ||
