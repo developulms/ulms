@@ -197,3 +197,33 @@ test("snapshots proxy-backed request and trusted records without reading proxy g
   });
   assert.throws(() => createSecureExportRequestPlan(reflectionFailure, baseContext(), report(), now), /could not be safely inspected/);
 });
+
+
+test("rejects proxy descriptor spoofing across trusted records and arrays", () => {
+  const descriptorSpoof = new Proxy(baseContext(), {
+    getOwnPropertyDescriptor(target, key) {
+      const descriptor = Reflect.getOwnPropertyDescriptor(target, key);
+      if (key === "tenantId" && descriptor) return { ...descriptor, value: "tenant-attacker" };
+      return descriptor;
+    }
+  });
+  assert.throws(() => createSecureExportRequestPlan(request(), descriptorSpoof, report(), now));
+
+  const proxiedReport = new Proxy(report(), {
+    getOwnPropertyDescriptor(target, key) {
+      const descriptor = Reflect.getOwnPropertyDescriptor(target, key);
+      if (key === "visibility" && descriptor) return { ...descriptor, value: "public" };
+      return descriptor;
+    }
+  });
+  assert.throws(() => createSecureExportRequestPlan(request(), baseContext(), proxiedReport, now));
+
+  const proxiedColumns = new Proxy([{ classification: "internal" }], {
+    getOwnPropertyDescriptor(target, key) {
+      const descriptor = Reflect.getOwnPropertyDescriptor(target, key);
+      if (key === "0" && descriptor) return { ...descriptor, value: { classification: "public" } };
+      return descriptor;
+    }
+  });
+  assert.throws(() => createSecureExportRequestPlan(request(), baseContext(), report({ columns: proxiedColumns }), now));
+});
