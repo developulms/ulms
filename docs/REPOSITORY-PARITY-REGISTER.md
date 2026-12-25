@@ -1521,3 +1521,22 @@ PR #1096 head `3a2f299aecc8fbd49f98a7e1197ab16c50eaa28a` now has all five requir
 - Review of draft PR #1091 found the same descriptor-spoofing exposure: `Object.getOwnPropertyDescriptors` can invoke Proxy reflection traps and return spoofed descriptors. The refund policy now rejects Proxy inputs before reflection using Node's `util.types.isProxy`, while retaining own enumerable data-property snapshots for ordinary objects.
 - Added regression coverage for descriptor spoofing at refund request and persisted refund-record boundaries. Latest PR head: `e52c061fa42b63ef4b524bb7d942c0eba4166eb5`; no exact-head check runs were returned at the last observation. Do not claim passing checks or merge.
 - FIN-006 remains In progress. Transactional refund reservations, ledger reversal, provider refund adapters, durable audit/outbox, authenticated APIs, workspaces and replica-set/browser acceptance remain open. Companion semantic parity review is still required.
+
+
+## Execution update — 2026-12-25 (post-merge exact-head checkpoint)
+
+The primary development repository merged five independent policy-hardening increments after every required exact-head PR check completed successfully and each PR was made ready for review:
+
+| PR | Domain | Merge commit | Scope |
+|---|---|---|---|
+| #1162 | COM-004 communication template rendering | dc2b4e15f5ce443ee490a6dbd28e400870226eb3 | Rejects hostile/proxy/accessor/symbol/hidden template inputs and renders from immutable snapshots. |
+| #1145 | ACA-006 admissions validation | 37f2b00816725fd6d8e18a22dade347a53e0b7b5 | Strict admissions request snapshots and dense bounded qualification-code arrays. |
+| #1144 | LIB-004 library reservation holds | d80d2264cfaf45c63b2a4ffc52be87c1cc176136 | Strict tenant-scoped queue-entry snapshots and fail-closed reflection handling. |
+| #1146 | ANA-003 secure analytics export | eb56966fc4b4e900f71e5d3bf72cf79ad5e855f8 | Immutable report/export policy snapshots and proxy/reflection rejection. |
+| #1147 | PPL-005 people documents | eceea522167a251cb5b26c2267881a32a6b75eec | Immutable metadata snapshots for document lifecycle policy. |
+
+All five increments remain **partial module work**, not module completion. The primary canonical catalogue still records 91 unique modules, all In Progress, none fully verified. Post-merge mainline workflows were still queued/in progress or had been cancelled by superseding runs at the time of this checkpoint; re-poll the latest mainline head before claiming post-merge CI acceptance.
+
+**Cross-repository parity:** these five policy hardening increments are confirmed on developulms/ulms only at this checkpoint. Their equivalent source/test changes have not been verified in helloinnovators4/ulms; do not claim source-code parity from mirrored documentation. Port each increment only after mapping the companion repository's corresponding module contracts, file layout, tests and toolchain.
+
+The 25 December global research checkpoint is merged in both repositories (primary PR #1160; companion PR #391). Research/documentation parity is not runtime or source parity.
