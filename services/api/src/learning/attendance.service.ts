@@ -268,7 +268,12 @@ export class AttendanceService {
           enrollmentId, studentResourceId: enrollment.studentResourceId,
           status: decision.status, revision: 1, recordedBy: context.subjectId, recordedAt: now, updatedAt: now
         };
-        await this.records.insertOne(document, session);
+        try {
+          await this.records.insertOne(document, session);
+        } catch (error) {
+          if ((error as { code?: number }).code === 11000) throw new ConflictException("Attendance was recorded concurrently; reload the session roster.");
+          throw error;
+        }
         await this.outbox.append({ eventType: "learning.attendance.recorded", schemaVersion: 1,
           aggregateType: "attendance-record", aggregateId: document._id,
           payload: { sessionId, courseOfferingId: current.courseOfferingId, enrollmentId, status: decision.status } }, session);
