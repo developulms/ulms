@@ -1,7 +1,7 @@
 export type OfflineMutationType = "course.progress.record";
 export type OfflineSyncScope = Readonly<{ tenantId: string; subjectId: string; scopeKey: string }>;
 export type CourseProgressMutation = Readonly<{
-  courseId: string; activityId: string; progressPercent: number; completedAt?: string | null; version?: string;
+  courseId: string; activityId: string; version: string; progressPercent: number; completedAt: string | null;
 }>;
 export type OfflineSyncSummary = Readonly<{ accepted: number; retried: number; blocked: number; remaining: number }>;
 export class OfflineSyncError extends Error { constructor(message: string); }
