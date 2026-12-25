@@ -128,3 +128,10 @@ A follow-up inspection of the current primary main source tree after the timetab
 **Required implementation contract for the remaining adapters:** register an active dependency in the same MongoDB transaction as creation of the term-bound domain record; release it in the same transaction as the terminal/cancellation mutation; use the shared dependency guard; emit the domain outbox event in that transaction; enforce tenant-scoped access; and test rollback, duplicate registration, concurrent term cancellation, legacy records and lifecycle idempotency against a replica set.
 
 This is a source-tree audit, not a claim that no related UI or policy exists. It intentionally does not create placeholder services or infer missing domain semantics. Course-offering and enrolment adapters are not to be reimplemented. The remaining attendance, assessment and finance integrations are explicit open work.
+
+
+## 9. Follow-up implementation verification — Gradebook assessment dependency (2026-12-25)
+
+Primary repository PR #1154 is merged to main (merge commit `60e9820747f6730d254f3f46c8e66553987f6c32`). The Gradebook assessment creation transaction now registers the assessment against its course offering's academic calendar and term, using the same MongoDB session as assessment persistence and the outbox event. The implementation fails closed when the offering lacks a valid academic-term reference.
+
+Exact-head checks passed before merge: workspace install/typecheck/build/tests, API container image, repository governance, dependency review and CodeQL. The change includes service-level and replica-set HTTP integration coverage for tenant-specific dependency registration. This closes the primary repository's assessment adapter gap identified in section 8. It does not complete the Gradebook module, academic term governance, or whole-module acceptance. Attendance and finance adapters remain outstanding; existing timetable, course-offering and enrolment adapters remain subject to broader replica-set lifecycle acceptance.
