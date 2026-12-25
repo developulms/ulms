@@ -16,13 +16,52 @@ export interface LibraryHold {
 function fail(message:string):never{throw new BadRequestException(message);}
 function strictRecord(value:unknown,allowed:readonly string[],required:readonly string[],field:string):Record<string,unknown>{
   if(typeof value!=="object"||value===null||Array.isArray(value))fail(field+" must be a plain object.");
-  const prototype=Object.getPrototypeOf(value);
-  if(prototype!==Object.prototype&&prototype!==null)fail(field+" must be a plain object.");
-  const keys=Reflect.ownKeys(value);
-  if(keys.some(key=>typeof key!=="string"||!allowed.includes(key)))fail(field+" contains unsupported fields.");
-  for(const key of keys){const descriptor=Object.getOwnPropertyDescriptor(value,key);if(!descriptor||!("value" in descriptor))fail(field+" cannot contain accessor properties.");}
-  for(const key of required)if(!Object.prototype.hasOwnProperty.call(value,key))fail(field+"."+key+" is required.");
-  return value as Record<string,unknown>;
+  try{
+    const prototype=Object.getPrototypeOf(value);
+    if(prototype!==Object.prototype&&prototype!==null)fail(field+" must be a plain object.");
+    const snapshot:Record<string,unknown>=Object.create(null) as Record<string,unknown>;
+    for(const key of Reflect.ownKeys(value)){
+      if(typeof key!=="string"||!allowed.includes(key))fail(field+" contains unsupported fields.");
+      const descriptor=Object.getOwnPropertyDescriptor(value,key);
+      if(!descriptor||!("value" in descriptor)||descriptor.enumerable!==true)fail(field+" cannot contain accessor or non-enumerable properties.");
+      snapshot[key]=descriptor.value;
+    }
+    for(const key of required)if(!Object.prototype.hasOwnProperty.call(snapshot,key))fail(field+"."+key+" is required.");
+    return snapshot;
+  }catch(error){
+    if(error instanceof BadRequestException)throw error;
+    throw new BadRequestException(field+" must be a safely readable plain object.");
+  }
+}
+function snapshotQueue(queue:readonly LibraryHold[],tenantId:string):readonly Pick<LibraryHold,"tenantId"|"holdId"|"memberId"|"itemId"|"idempotencyKey"|"placedAt"|"expiresAt"|"status">[]{
+  const allowed=["tenantId","holdId","memberId","itemId","policyId","idempotencyKey","placedAt","expiresAt","queuePosition","status","version","assignedCopyId","readyAt","pickupDeadline","fulfilledAt","loanId","cancelledAt","expiredAt","events"] as const;
+  try{
+    if(!Array.isArray(queue))fail("Trusted item queue must be an array.");
+    const lengthDescriptor=Object.getOwnPropertyDescriptor(queue,"length");
+    if(!lengthDescriptor||!("value" in lengthDescriptor)||!Number.isSafeInteger(lengthDescriptor.value)||lengthDescriptor.value<0||lengthDescriptor.value>5000)fail("Trusted item queue is invalid or exceeds its bound.");
+    const result=[];
+    for(let index=0;index<lengthDescriptor.value;index++){
+      const entry=Object.getOwnPropertyDescriptor(queue,String(index));
+      if(!entry||!("value" in entry)||entry.enumerable!==true)fail("Trusted item queue must be a dense array of data entries.");
+      const h=strictRecord(entry.value,allowed,["tenantId","holdId","memberId","itemId","placedAt","expiresAt","status"],"trusted item queue["+index+"]");
+      if(h.tenantId!==tenantId)fail("Trusted item queue must not contain records from another tenant.");
+      if(!["queued","ready","fulfilled","cancelled","expired"].includes(String(h.status)))fail("Trusted item queue contains an invalid status.");
+      result.push(Object.freeze({
+        tenantId:identifier(h.tenantId,"queue tenantId"),
+        holdId:identifier(h.holdId,"queue holdId"),
+        memberId:identifier(h.memberId,"queue memberId"),
+        idempotencyKey:typeof h.idempotencyKey==="string"&&IDEMPOTENCY.test(h.idempotencyKey)?h.idempotencyKey:fail("queue idempotencyKey is invalid."),
+        itemId:identifier(h.itemId,"queue itemId"),
+        placedAt:timestamp(h.placedAt,"queue placedAt"),
+        expiresAt:timestamp(h.expiresAt,"queue expiresAt"),
+        status:h.status as LibraryHoldStatus
+      }));
+    }
+    return Object.freeze(result);
+  }catch(error){
+    if(error instanceof BadRequestException)throw error;
+    throw new BadRequestException("Trusted item queue must be safely readable.");
+  }
 }
 function identifier(value:unknown,field:string):string{if(typeof value!=="string"||!IDENTIFIER.test(value)||value.trim()!==value)fail(field+" must be a valid identifier.");return value;}
 function timestamp(value:unknown,field:string):string{if(typeof value!=="string"||value.length>40)fail(field+" must be a canonical UTC ISO timestamp.");const d=new Date(value);if(!Number.isFinite(d.getTime())||d.toISOString()!==value)fail(field+" must be a canonical UTC ISO timestamp.");return value;}
@@ -89,10 +128,9 @@ export function assignLibraryHold(current:LibraryHold,trustedTenantId:unknown,tr
   const a=strictRecord(availability,["tenantId","itemId","itemCopyId","available"],["tenantId","itemId","itemCopyId","available"],"copy availability");
   if(a.tenantId!==tenantId||a.itemId!==current.itemId||a.available!==true)throw new ConflictException("No available copy exists for this hold.");
   const assignedAt=timestamp(source.assignedAt,"assignedAt");if(assignedAt>current.expiresAt)throw new ConflictException("Hold request has expired.");
-  if(!Array.isArray(queue)||queue.length>5000)fail("Trusted item queue is invalid or exceeds its bound.");
-  if(queue.some(h=>h.tenantId!==tenantId))fail("Trusted item queue must not contain records from another tenant.");
-  if(new Set(queue.map(h=>h.holdId)).size!==queue.length)fail("Trusted item queue contains duplicate hold IDs.");
-  const itemQueue=queue.filter(h=>h.tenantId===tenantId&&h.itemId===current.itemId&&h.status==="queued"&&h.expiresAt>assignedAt).slice().sort((x,y)=>x.placedAt.localeCompare(y.placedAt)||x.holdId.localeCompare(y.holdId));
+  const queueSnapshot=snapshotQueue(queue,tenantId);
+  if(new Set(queueSnapshot.map(h=>h.holdId)).size!==queueSnapshot.length||new Set(queueSnapshot.map(h=>h.idempotencyKey)).size!==queueSnapshot.length)fail("Trusted item queue contains duplicate hold IDs or idempotency keys.");
+  const itemQueue=queueSnapshot.filter(h=>h.itemId===current.itemId&&h.status==="queued"&&h.expiresAt>assignedAt).slice().sort((x,y)=>x.placedAt.localeCompare(y.placedAt)||x.holdId.localeCompare(y.holdId));
   if(!itemQueue.some(h=>h.holdId===current.holdId))fail("Current hold is missing from the active trusted item queue.");
   if(itemQueue[0].holdId!==current.holdId)throw new ConflictException("An earlier hold has priority for this item.");
   const why=reason(source.reason,"reason"),copyId=identifier(a.itemCopyId,"itemCopyId");
