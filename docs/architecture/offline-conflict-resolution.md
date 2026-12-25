@@ -1,6 +1,6 @@
 # ULMS synchronization conflict resolution — OFF-004
 
-**Status:** In progress. This increment introduces a deterministic course-progress conflict policy on top of the OFF-003 queue contract; it does not yet persist or expose blocked conflicts in a user-facing review workspace.
+**Status:** In progress. The policy is connected to the OFF-003 local queue: validated server conflict snapshots can drive safe convergence, monotonic retry with a fresh idempotency key, or a persisted manual-review item. A user-facing workspace, server contract and audit integration remain outstanding.
 
 ## Supported policy
 
@@ -14,16 +14,18 @@
 
 ## Safety boundaries
 
-- A `retry-local` decision is a proposal, not a network request. The caller must create a new idempotency key and submit through the authenticated OFF-003 sender contract.
+- A `retry-local` decision is applied to the local queue with a newly generated idempotency key; the sender still must use the authenticated OFF-003 API contract.
+- The sender must return a `serverSnapshot` on a `conflict` response. Missing or invalid snapshots fail closed to a blocked item.
+- Manual-review items are listed only within the verified tenant and authenticated-subject scope. Resolving one requires an explicit `accept-server` or `retry-local` action; retries receive a fresh idempotency key.
 - No grades, finance records, academic records, attendance, or arbitrary data types are handled by this policy.
 - The server remains authoritative and must revalidate tenant, subject, course version and mutation authorization.
 
 ## Remaining acceptance
 
-- Persist blocked conflict metadata and connect the resolver to OFF-003's blocked queue lifecycle without exposing mutation payloads to unauthorized callers.
+- Add a user-facing review workspace and API exposure with clear explanation and explicit confirmation; current review operations are local queue service functions only.
 - Add a user-facing review and resolution workspace with clear explanation and explicit confirmation where manual review is required.
 - Add server-side version/ETag conflict contracts, audit events and idempotent retry integration.
 - Add browser and API integration tests for concurrent progress, changed course versions, completion-time ambiguity, tenant isolation and repeated delivery.
 - Validate accessibility and offline/online recovery end-to-end.
 
-**Acceptance statement:** deterministic course-progress policy logic is implemented; OFF-004 remains In Progress until queue integration, user review and server-side acceptance are complete.
+**Acceptance statement:** deterministic policy and local queue integration for validated conflict responses are implemented as partial foundations. OFF-004 remains In Progress until authenticated server version/ETag contract, audit events, user-facing review UI, browser/API concurrency tests and accessibility/end-to-end acceptance are complete.

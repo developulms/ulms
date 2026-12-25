@@ -1,3 +1,4 @@
+import { normalizeCourseProgressSnapshot, resolveCourseProgressConflict } from "./offline-conflict-resolution.mjs";
 const DATABASE_NAME = "ulms-offline-sync-v1";
 const DATABASE_VERSION = 1;
 const STORE_NAME = "pending-mutations";
@@ -67,9 +68,10 @@ function validatePayload(type, payload) {
     result[key] = value;
   }
   if (!identifier(result.courseId, 192) || !identifier(result.activityId, 192) ||
+      !identifier(result.version, 192) || !Object.prototype.hasOwnProperty.call(result, "completedAt") ||
       !Number.isInteger(result.progressPercent) ||
       (result.progressPercent === 100) !== (typeof result.completedAt === "string")) {
-    throw new OfflineSyncError("Course progress mutations require valid course, activity, progress and completion values.");
+    throw new OfflineSyncError("Course progress mutations require valid course, activity, version, progress and completion values.");
   }
   const encoded = JSON.stringify(result);
   if (new TextEncoder().encode(encoded).byteLength > MAX_PAYLOAD_BYTES) {
@@ -148,7 +150,51 @@ export async function listOfflineMutations(scope) {
     row.scopeKey === verified.scopeKey && now - row.createdAt <= MAX_AGE_MS)
     .sort((a, b) => a.createdAt - b.createdAt)
     .map(row => Object.freeze({ id: row.id, type: row.type, state: row.state, attempts: row.attempts,
-      createdAt: row.createdAt, nextAttemptAt: row.nextAttemptAt, lastErrorCode: row.lastErrorCode }));
+      createdAt: row.createdAt, nextAttemptAt: row.nextAttemptAt, lastErrorCode: row.lastErrorCode,
+      conflictDecision: row.conflictDecision ?? null, conflictReason: row.conflictReason ?? null }));
+}
+export async function listOfflineConflictReviews(scope) {
+  const verified = verifyScope(scope);
+  const db = await openOfflineSyncDatabase();
+  const transaction = db.transaction(STORE_NAME, "readonly");
+  const completed = transactionDone(transaction);
+  const rows = await requestResult(transaction.objectStore(STORE_NAME).index("scopeKey").getAll(verified.scopeKey, MAX_PENDING));
+  await completed;
+  return rows.filter(row => row.tenantId === verified.tenantId && row.subjectId === verified.subjectId &&
+    row.scopeKey === verified.scopeKey && row.state === "blocked" &&
+    row.conflictDecision === "manual-review" && row.conflictSnapshot)
+    .sort((a, b) => a.createdAt - b.createdAt)
+    .map(row => Object.freeze({ id: row.id, type: row.type, reason: row.conflictReason,
+      localSnapshot: Object.freeze({ ...row.payload }), serverSnapshot: normalizeCourseProgressSnapshot(row.conflictSnapshot),
+      createdAt: row.createdAt }));
+}
+export async function resolveOfflineConflictReview(scope, mutationId, action) {
+  const verified = verifyScope(scope);
+  if (!identifier(mutationId, 64) || (action !== "accept-server" && action !== "retry-local")) {
+    throw new OfflineSyncError("A valid conflict review identifier and explicit resolution are required.");
+  }
+  const db = await openOfflineSyncDatabase();
+  const transaction = db.transaction(STORE_NAME, "readwrite");
+  const store = transaction.objectStore(STORE_NAME);
+  const current = await requestResult(store.get(mutationId));
+  if (!current || current.scopeKey !== verified.scopeKey || current.tenantId !== verified.tenantId ||
+      current.subjectId !== verified.subjectId || current.state !== "blocked" ||
+      current.conflictDecision !== "manual-review" || !current.conflictSnapshot) {
+    transaction.abort();
+    throw new OfflineSyncError("The conflict is unavailable in this authenticated tenant and subject scope.");
+  }
+  if (action === "accept-server") {
+    store.delete(mutationId);
+  } else {
+    const nextId = globalThis.crypto.randomUUID();
+    const payload = validatePayload(current.type, current.payload);
+    store.add({ ...current, id: nextId, payload, state: "queued", attempts: 0,
+      updatedAt: Date.now(), nextAttemptAt: Date.now(), leaseToken: null, leaseUntil: null,
+      lastErrorCode: null, conflictDecision: null, conflictReason: null, conflictSnapshot: null });
+    store.delete(mutationId);
+  }
+  await transactionDone(transaction);
+  return Object.freeze({ resolved: true, action });
 }
 export async function clearOfflineSyncScope(scope) {
   const verified = verifyScope(scope);
@@ -196,22 +242,40 @@ async function claimNext(scope, now) {
   await transactionDone(transaction);
   return claimed;
 }
-async function settle(mutation, state, now, errorCode = null) {
+async function settle(mutation, state, now, errorCode = null, conflict = null, retryPayload = null) {
   const db = await openOfflineSyncDatabase();
   const transaction = db.transaction(STORE_NAME, "readwrite");
   const store = transaction.objectStore(STORE_NAME);
   const current = await requestResult(store.get(mutation.id));
   let outcome = state;
-  if (current && current.scopeKey === mutation.scopeKey && current.state === "processing" &&
+  if (current && current.scopeKey === mutation.scopeKey && current.tenantId === mutation.tenantId &&
+      current.subjectId === mutation.subjectId && current.state === "processing" &&
       current.leaseToken === mutation.leaseToken) {
     if (state === "accepted") store.delete(mutation.id);
-    else {
+    else if (state === "retry" && retryPayload) {
+      const attempts = current.attempts + 1;
+      if (attempts >= MAX_ATTEMPTS) {
+        store.put({ ...current, state: "blocked", attempts, updatedAt: now, leaseToken: null,
+          leaseUntil: null, lastErrorCode: "attempt-limit" });
+        outcome = "blocked";
+      } else {
+        const nextId = globalThis.crypto.randomUUID();
+        const payload = validatePayload(current.type, retryPayload);
+        store.add({ ...current, id: nextId, payload, state: "retry", attempts, updatedAt: now,
+          nextAttemptAt: now + retryDelay(current.attempts), leaseToken: null, leaseUntil: null,
+          lastErrorCode: "conflict-retry", conflictDecision: null, conflictReason: null, conflictSnapshot: null });
+        store.delete(mutation.id);
+        outcome = "retry";
+      }
+    } else {
       const attempts = current.attempts + 1;
       const finalState = state === "retry" && attempts >= MAX_ATTEMPTS ? "blocked" : state;
       outcome = finalState;
-      store.put({ ...current, state: finalState, attempts,
-        updatedAt: now, nextAttemptAt: finalState === "retry" ? now + retryDelay(current.attempts) : current.nextAttemptAt,
-        leaseToken: null, leaseUntil: null, lastErrorCode: finalState === "blocked" ? "attempt-limit" : errorCode });
+      store.put({ ...current, state: finalState, attempts, updatedAt: now,
+        nextAttemptAt: finalState === "retry" ? now + retryDelay(current.attempts) : current.nextAttemptAt,
+        leaseToken: null, leaseUntil: null, lastErrorCode: finalState === "blocked" ? (errorCode ?? "attempt-limit") : errorCode,
+        conflictDecision: conflict?.decision ?? null, conflictReason: conflict?.reason ?? null,
+        conflictSnapshot: conflict?.serverSnapshot ?? null });
     }
   } else outcome = "stale";
   await transactionDone(transaction);
@@ -232,8 +296,28 @@ export async function drainOfflineQueue(scope, sender, options = {}) {
       if (result?.status === "accepted" || result?.status === "duplicate") {
         const outcome = await settle(mutation, "accepted", Date.now());
         if (outcome === "accepted") summary.accepted += 1;
+      } else if (result?.status === "conflict" && mutation.type === "course.progress.record" && result.serverSnapshot) {
+        try {
+          const serverSnapshot = normalizeCourseProgressSnapshot(result.serverSnapshot);
+          const decision = resolveCourseProgressConflict({ ...mutation.payload, mutationId: mutation.id }, serverSnapshot);
+          if (decision.decision === "converged" || decision.decision === "server-wins") {
+            const outcome = await settle(mutation, "accepted", Date.now());
+            if (outcome === "accepted") summary.accepted += 1;
+          } else if (decision.decision === "retry-local") {
+            const outcome = await settle(mutation, "retry", Date.now(), "conflict-retry", null, decision.payload);
+            if (outcome === "retry") summary.retried += 1;
+            else if (outcome === "blocked") summary.blocked += 1;
+          } else {
+            const outcome = await settle(mutation, "blocked", Date.now(), "manual-review",
+              { decision: decision.decision, reason: decision.reason, serverSnapshot });
+            if (outcome === "blocked") summary.blocked += 1;
+          }
+        } catch {
+          const outcome = await settle(mutation, "blocked", Date.now(), "invalid-conflict-snapshot");
+          if (outcome === "blocked") summary.blocked += 1;
+        }
       } else if (result?.status === "conflict" || result?.status === "rejected") {
-        const outcome = await settle(mutation, "blocked", Date.now(), result.status);
+        const outcome = await settle(mutation, "blocked", Date.now(), result.status === "conflict" ? "conflict-snapshot-missing" : "rejected");
         if (outcome === "blocked") summary.blocked += 1;
       } else {
         const outcome = await settle(mutation, "retry", Date.now(), "transient");
