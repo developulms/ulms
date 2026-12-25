@@ -6,6 +6,7 @@ import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { AcademicCalendarDocument } from "./calendar.types";
+import { AcademicTermDependencyService } from "./academic-term-dependency.service";
 import { CreateTimetableInput, PublishTimetableInput, TimetableDocument, UpdateTimetableInput } from "./timetable.types";
 import { validateExpectedUpdatedAt, validateTimetableReference, validateTimetableSlots } from "./timetable.validation";
 
@@ -16,7 +17,8 @@ export class TimetableService {
     private readonly tenantContext: TenantContextService,
     private readonly authorization: AuthorizationService,
     private readonly outbox: OutboxWriter,
-    private readonly collections: TenantMongoCollectionFactory
+    private readonly collections: TenantMongoCollectionFactory,
+    private readonly termDependencies: AcademicTermDependencyService
   ) {}
 
   private get timetables(): TenantMongoCollection<TimetableDocument> {
@@ -62,6 +64,12 @@ export class TimetableService {
           createdBy: context.subjectId, updatedBy: context.subjectId, createdAt: now, updatedAt: now
         };
         await this.timetables.insertOne(document, session);
+        await this.termDependencies.register({
+          calendarId: input.calendarId,
+          termCode: input.termCode,
+          dependencyType: "timetable",
+          dependencyId: id
+        }, session);
         await this.outbox.append({
           eventType: "academic.timetable.created", schemaVersion: 1,
           aggregateType: "academic-timetable", aggregateId: id,
