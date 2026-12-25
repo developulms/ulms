@@ -76,3 +76,30 @@ test("rejects non-scalar and oversized interpolation values", () => {
     studentName: "x".repeat(2001), examDate: "today"
   }), BadRequestException);
 });
+
+test("rejects getters, symbols, hidden fields, inherited records and proxies without evaluating them", () => {
+  const value = normalizeCommunicationTemplate(template());
+  let getterCalled = false;
+  const accessor = { examDate: "today" };
+  Object.defineProperty(accessor, "studentName", { enumerable: true, get() { getterCalled = true; return "Amina"; } });
+  assert.throws(() => renderCommunicationTemplate(value, accessor), BadRequestException);
+  assert.equal(getterCalled, false);
+  const hidden = { studentName: "Amina", examDate: "today" };
+  Object.defineProperty(hidden, "internal", { value: "secret", enumerable: false });
+  assert.throws(() => renderCommunicationTemplate(value, hidden), BadRequestException);
+  const symbol = { studentName: "Amina", examDate: "today", [Symbol("hidden")]: "x" };
+  assert.throws(() => renderCommunicationTemplate(value, symbol), BadRequestException);
+  const inherited = Object.assign(Object.create({ inherited: true }), { studentName: "Amina", examDate: "today" });
+  assert.throws(() => renderCommunicationTemplate(value, inherited), BadRequestException);
+  assert.throws(() => renderCommunicationTemplate(value, new Proxy({ studentName: "Amina", examDate: "today" }, {})), BadRequestException);
+});
+
+test("does not execute proxy reflection traps while snapshotting render inputs", () => {
+  const value = normalizeCommunicationTemplate(template());
+  let trapCalled = false;
+  const hostile = new Proxy({ studentName: "Amina", examDate: "today" }, {
+    ownKeys() { trapCalled = true; throw new Error("hostile reflection"); }
+  });
+  assert.throws(() => renderCommunicationTemplate(value, hostile), BadRequestException);
+  assert.equal(trapCalled, false);
+});
