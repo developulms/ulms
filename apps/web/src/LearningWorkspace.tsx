@@ -11,7 +11,7 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
   const instructorOfferingContextSequence = useRef(0);
   const submissionLoadSequence = useRef(0);
   const offeringLoadSequence = useRef(0);
-  const [courseOfferings, setCourseOfferings] = useState<Array<{ _id: string; tenantId: string; code?: string; title?: string; academicTermId?: string; status: string }>>([]);
+  const [courseOfferings, setCourseOfferings] = useState<Array<{ _id: string; tenantId: string; code?: string; title?: string; academicTermId?: string; status: string; createdAt: string; updatedAt: string }>>([]);
   const [offeringState, setOfferingState] = useState<"loading" | "ready" | "unauthorized" | "unavailable">("loading");
   const [items, setItems] = useState<LearningAssignment[]>([]);
   const [courseOfferingId, setCourseOfferingId] = useState("");
