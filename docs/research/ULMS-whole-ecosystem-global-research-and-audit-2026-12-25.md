@@ -314,3 +314,35 @@ The following official references were rechecked for this update. Treat them as 
 - Primary module catalogue, LRN-007 module specification and frontend module data were synchronized to reflect the merged evidence. Documentation push workflows are not treated as production acceptance.
 - Companion PR #389 merged as `23a2e54b092e569b6a97ceb22105f2e947be416d` after four exact-head workflows passed. It records the academic API prerequisite and does not implement calendar/term/course-offering APIs.
 - Primary and companion repositories remain separate implementation baselines. No source parity or live deployment is implied.
+
+
+## 14. Official global standards refresh — 25 December 2026
+
+This addendum records a fresh check of primary standards and authoritative documentation. It adds engineering guidance; it does not certify ULMS, establish legal compliance, or promote any module to complete.
+
+### Identity, access and application security
+- **OAuth 2.0 Security BCP — RFC 9700 (January 2025):** use the IETF Best Current Practice as the baseline for OAuth client and authorization-server threat handling; review deprecated/insecure flows, redirect handling, token replay and sender constraints in the actual deployment profile. Source: https://www.rfc-editor.org/rfc/rfc9700.html
+- **NIST SP 800-207 — Zero Trust Architecture:** authenticate and authorize subjects and devices per protected resource; network location or institutional ownership must not create implicit trust. Source: https://csrc.nist.gov/pubs/sp/800/207/final
+- **WebAuthn Level 3:** W3C published Level 3 as a Recommendation on 25 August 2026. Evaluate scoped public-key credentials/passkeys for user and privileged authentication, while preserving user consent, recovery controls and institution-approved assurance policy. Source: https://www.w3.org/TR/2026/REC-webauthn-3-20260825/
+- **OWASP ASVS 5.0.0:** use its verifiable requirements to map security controls to code owners, tests and release evidence; do not claim certification or comprehensive coverage from automated scans alone. Source: https://asvs.owasp.org/
+
+### Higher-education interoperability and platform comparison
+- **1EdTech Edu-API v1.0** is the relevant higher-education enterprise exchange model for persons, organizations, academic sessions, course offerings, sections, components and enrollments. Preserve ULMS canonical domain ownership and implement versioned edge adapters. Sources: https://www.1edtech.org/standards/edu-api and https://standards.1edtech.org/edu-api/specifications/standards/v1p0/
+- **1EdTech LTI** provides secure tool launch and exchange of user, role, course and grade information. Treat LTI as an optional adapter contract, not as the internal ULMS learning domain model. Source: https://www.1edtech.org/standards/lti
+- **Open edX architecture** demonstrates a learning platform with documented APIs, a central LMS/course-authoring core, independently deployed applications and React micro-frontends. Adopt the lesson of stable boundaries and independent user experiences without inheriting its runtime or making ULMS dependent on Open edX. Sources: https://docs.openedx.org/en/latest/developers/references/developer_guide/architecture.html and https://docs.openedx.org/en/latest/developers/concepts/platform_overview.html
+- **Frappe Education / ERPNext** is a useful open-source comparison for integrated student records, admissions, courses, fees, scheduling and student self-service. Reuse requires licence, dependency, security and ownership review; the product is not a substitute for ULMS-native workflows. Source: https://docs.frappe.io/erpnext/education-module-in-erpnext
+
+### Data integrity, privacy, accessibility and observability
+- **MongoDB transactions and replica sets:** use multi-document transactions only where domain invariants require atomic multi-record changes; validate commit/rollback, retries, failover and idempotent downstream effects on the intended topology. Sources: https://www.mongodb.com/docs/manual/core/transactions/ and https://www.mongodb.com/docs/manual/replication/
+- **MongoDB Change Streams:** available on replica sets and sharded clusters; use for change notification and recovery-aware consumers, not as a replacement for durable outbox/inbox, event versioning or idempotency. Source: https://www.mongodb.com/docs/manual/changestreams/
+- **GDPR Article 5:** encode purpose limitation, minimisation, accuracy, storage limitation, integrity/confidentiality and accountability into data models, exports, analytics, audit retention and records lifecycle. Source: https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/
+- **WCAG 2.2:** target WCAG 2.2 AA across responsive workspaces, keyboard/focus behavior, forms, tables, dialogs, mobile/PWA states and dashboards; automated scans must be supplemented by manual assistive-technology and task-based testing. Sources: https://www.w3.org/TR/WCAG22/ and https://www.w3.org/WAI/standards-guidelines/wcag/
+- **OpenTelemetry:** standardize portable traces, metrics and logs; MAD must use authoritative telemetry, controlled cardinality, redaction and tenant-safe dimensions. OpenTelemetry is instrumentation/collection, not the storage or dashboard backend. Sources: https://opentelemetry.io/docs/what-is-opentelemetry/ and https://opentelemetry.io/docs/concepts/semantic-conventions/
+
+### ULMS decisions reaffirmed
+1. Keep the 91 atomic modules and 16 workstreams; no module status changes from this research addendum.
+2. Keep MAC as privileged control plane and MAD as evidence-based operational visibility; never expose privileged infrastructure controls to ordinary institutional users.
+3. Keep academic, learning, identity, finance, library, communications, records, analytics, integration, offline and device capabilities first-party. Standards and external systems are replaceable adapters.
+4. Enforce tenant authority through HTTP, workers, outbox/inbox, cache, storage, search, analytics, export and device paths.
+5. Keep each repository's package manager, lockfile, workspace, migrations, tests and runtime architecture independently coherent. Transfer unique source only after contract and dependency review.
+6. Treat a passing CI run as evidence for its exact commit and covered tests only. Whole-module completion still requires integrated lifecycle and applicable security, tenant, persistence, browser, accessibility, recovery and deployment acceptance.
