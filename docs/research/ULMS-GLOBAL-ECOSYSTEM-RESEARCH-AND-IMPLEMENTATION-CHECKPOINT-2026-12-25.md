@@ -76,7 +76,7 @@ The research maps to these owned capabilities:
 ## 5. Verified implementation evidence at this checkpoint
 
 ### Primary repository
-- Main is at `70a483b69c4a24b27f567bb6150143744c5762cc`; the development-dependency PR #1129 is merged.
+- Main is at `bbfba4c9f59552527a9dce58c4d9c3c28a4f36b0`; development-dependency PR #1129 is merged.
 - Post-merge ULMS CI, CodeQL, API container image and repository governance all passed.
 - New current-main PLT-003 PR #1139 adds MongoDB migration 0058, strict versioned configuration storage, revision/current/history indexes, fail-closed migration checks, immutable bounded JSON policy and hostile-input tests.
 - The first PLT-003 PR #1139 CI run exposed two policy-test defects (null-prototype object comparison and error wrapping). Both were fixed in a follow-up commit. Fresh exact-head checks are pending; no merge is claimed.
