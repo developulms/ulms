@@ -143,7 +143,7 @@ test("publication prevents overlapping scope/currency periods and registers the 
 });
 
 test("retirement releases the academic term dependency and records the reason", async () => {
-  const { service, run, calls } = setup();
+  const { service, run, calls, maps } = setup();
   const created = await run(() => service.create(input()));
   await run(() => service.publish(created._id, { expectedVersion: 1 }));
   const retired = await run(() => service.retire(created._id, { expectedVersion: 1, reason: "Academic fee schedule superseded" }));
