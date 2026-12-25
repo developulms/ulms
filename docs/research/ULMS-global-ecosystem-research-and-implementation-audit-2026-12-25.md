@@ -229,3 +229,27 @@ The URLs in sections 2.1–2.6 are primary standards/specification and project d
 - The 16-workstream frontend register at `docs/roadmap/16-workstream-frontend-execution-register-2026-12-19.md` is a historical 2026-12-19 baseline. Do not present its 12/79 counts as current; refresh it against the current catalogue and repository evidence.
 - Primary PR [#1143](https://github.com/developulms/ulms/pull/1143) adds a bounded OFF-004 increment: validated server conflict snapshots, local durable-queue convergence/retry/manual-review integration, scoped conflict-review listing, explicit local resolution and fresh idempotency keys. It now requires versioned course-progress mutations to prevent unsafe unversioned conflict replay. The PR is draft, stacked on OFF-004/OFF-003/OFF-002, and exact-head CI/CodeQL are still running; it is not merged or accepted.
 - Remaining OFF-004 acceptance: authenticated server version/ETag conflict contract, transactional audit events, user-facing accessible review UI, browser/API concurrency tests and end-to-end online/offline recovery.
+
+## External standards validation refresh — 2026-12-25
+
+The following primary sources were checked during this refresh. These are architecture and acceptance inputs, not evidence that ULMS already conforms to them.
+
+- **Learning tool interoperability:** 1EdTech LTI provides a secure integration pattern for institutionally enrolled users, roles and grade return. Use it for approved third-party learning tools, with platform-controlled issuer/client registration and tenant-bound launch validation: https://www.1edtech.org/standards/lti
+- **Application security verification:** OWASP ASVS 5.0.0 is the stable application-security requirements baseline; the automatically generated bleeding-edge branch is useful for preview only, not a production compliance claim: https://asvs.owasp.org/ and https://github.com/OWASP/ASVS/releases
+- **Accessibility:** W3C recommends WCAG 2.2 as the current guideline for updated accessibility work. Add keyboard, focus, target-size, authentication and responsive workflow checks to each workstream acceptance suite: https://www.w3.org/TR/WCAG22/
+- **Observability:** OpenTelemetry is a vendor-neutral framework for generating, exporting and collecting traces, metrics and logs; it is not itself a telemetry storage or visualization backend. Use semantic conventions consistently across ULMS services and MAC/MAD: https://opentelemetry.io/docs/what-is-opentelemetry/ and https://opentelemetry.io/docs/specs/semconv/
+- **Digital credentials:** W3C Verifiable Credentials Data Model 2.0 is a Recommendation and a suitable interoperability reference for cryptographically verifiable education credentials, subject to privacy, issuer and revocation design: https://www.w3.org/news/2025/the-verifiable-credentials-2-0-family-of-specifications-is-now-a-w3c-recommendation/
+- **MongoDB change propagation:** Change Streams are available on replica sets and sharded clusters and can support event-driven projections/notifications; use resume tokens, idempotent consumers, bounded processing and recovery controls rather than treating a stream as a transactional outbox replacement: https://www.mongodb.com/docs/manual/changestreams/
+
+## New implementation checkpoint — LIB-004
+
+Primary PR [#1144](https://github.com/developulms/ulms/pull/1144) adds defensive immutable snapshots for reservation/hold command records and queue entries, rejects proxy reflection failures, accessors, non-enumerable and symbol fields, and rejects sparse or hostile queue arrays before FIFO evaluation. It remains a draft with exact-head CI, CodeQL, dependency review, API-container and governance checks pending. This is a policy-hardening increment; durable transactional hold queue and circulation integration remain incomplete.
+
+## Exact-head workflow refresh
+
+- OFF-004 PR [#1143](https://github.com/developulms/ulms/pull/1143): CI, CodeQL, dependency review and governance passed on inspected head `a790f6ff15b49acb45ada81d1339c706dde9bf4d`; draft and stacked; not merged.
+- Primary research PR [#1142](https://github.com/developulms/ulms/pull/1142): latest inspected head `90e0d915a50ab322b96db832c97406d13eec5ac2` passed CI, CodeQL, dependency review and governance.
+- Companion research PR [#381](https://github.com/helloinnovators4/ulms/pull/381): latest inspected head `91ed99d0be68da8d86e519a7520b3f0e28342eb0` passed CI, CodeQL, dependency vulnerability audit and governance.
+- LIB-004 PR [#1144](https://github.com/developulms/ulms/pull/1144): latest head `7499bf1824be8bd6a1e3e8021a3891fbae4f44a3`; checks queued/pending at this observation.
+
+No module has been marked complete by these increments.
