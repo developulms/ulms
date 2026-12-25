@@ -123,7 +123,7 @@ test("draft updates append a new immutable version and enforce optimistic concur
   assert.equal(versions[0].lines[0].amountMinor, 125000);
   assert.equal(versions[1].lines[0].amountMinor, 130000);
   assert.equal(maps.finance_fee_schedule_audit.size, 2);
-  await assert.rejects(run(() => service.update(created._id, input({ expectedVersion: 1, changeNote: "Stale edit" })), ConflictException);
+  await assert.rejects(run(() => service.update(created._id, input({ expectedVersion: 1, changeNote: "Stale edit" }))), ConflictException);
 });
 
 test("publication prevents overlapping scope/currency periods and registers the academic term dependency", async () => {
