@@ -68,14 +68,14 @@ function copyJsonValue(value: unknown, depth: number, budget: { nodes: number })
       }
       return Object.freeze(result);
     } catch (error) {
-      if (error instanceof Error && error.message.startsWith("Configuration arrays")) throw error;
+      if (error instanceof Error && error.message.startsWith("Configuration ")) throw error;
       throw new Error("Configuration arrays must be plain data arrays.");
     }
   }
 
   const snapshot = ownDataSnapshot(value);
   if (!snapshot) throw new Error("Configuration values must contain only plain JSON-compatible data properties.");
-  const result: Record<string, JsonConfigValue> = Object.create(null);
+  const result: Record<string, JsonConfigValue> = {};
   for (const [key, child] of Object.entries(snapshot)) {
     if (FORBIDDEN_KEYS.has(key)) throw new Error("Configuration contains a forbidden object key.");
     if (SECRET_KEY_PATTERN.test(key)) throw new Error("Secrets and credentials must use the approved secret manager, not the configuration registry.");
