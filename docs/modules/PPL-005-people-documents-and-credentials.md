@@ -12,7 +12,7 @@ Govern personal documents and institutional/third-party credentials associated w
 ## Implemented foundation
 
 - `services/api/src/people/person-document-policy.ts` creates immutable metadata with a trusted tenant ID injected separately from client payload.
-- Strict descriptor-based validation creates a null-prototype snapshot of own enumerable data properties, rejecting unknown fields, custom prototypes, accessors, symbols and non-enumerable properties. Draft PR #1147 adds protection against post-validation Proxy getter mutation across creation, release, revocation and persisted lifecycle checks, and fails closed on hostile reflection.
+- Strict descriptor-based validation creates a null-prototype snapshot of own enumerable data properties, rejecting unknown fields, custom prototypes, accessors, symbols and non-enumerable properties. Draft PR #1147 additionally rejects Proxy objects before reflection, preventing both getter and descriptor traps from spoofing creation, release, revocation or persisted lifecycle metadata.
 - Metadata captures subject, document type, opaque storage reference, allowlisted media type, bounded size, SHA-256 checksum, issue/expiry times, classification, access policy, retention-policy reference, uploader, creation time and reason.
 - Sensitive document types have minimum classification requirements. Public visibility is not an allowed access policy.
 - New records begin in `quarantined` state.
