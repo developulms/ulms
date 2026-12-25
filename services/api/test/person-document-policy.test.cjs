@@ -140,3 +140,41 @@ test("rejects accessor-backed and symbol-keyed persisted metadata without invoki
   assert.equal(invoked, false);
   assert.throws(() => releasePersonDocument({ ...document, [Symbol("hidden")]: true }, tenant, cleanRelease()), BadRequestException);
 });
+
+test("snapshots proxy-backed document, release and persisted records before later reads", () => {
+  const proxiedInput = new Proxy(input(), {
+    get(target, key, receiver) {
+      if (key === "documentId") return "attacker-document";
+      if (key === "subjectId") return "attacker-subject";
+      return Reflect.get(target, key, receiver);
+    }
+  });
+  const document = createPersonDocumentMetadata(proxiedInput, tenant);
+  assert.equal(document.documentId, "document-001");
+  assert.equal(document.subjectId, "person-001");
+
+  const proxiedRelease = new Proxy(cleanRelease(), {
+    get(target, key, receiver) {
+      if (key === "approvedBy") return "staff-uploader";
+      if (key === "reason") return "attacker reason";
+      return Reflect.get(target, key, receiver);
+    }
+  });
+  const released = releasePersonDocument(document, tenant, proxiedRelease);
+  assert.equal(released.releasedBy, "registrar-reviewer");
+  assert.equal(released.releaseReason, cleanRelease().reason);
+
+  const proxiedStored = new Proxy(document, {
+    get(target, key, receiver) {
+      if (key === "tenantId") return "tenant-attacker";
+      if (key === "state") return "available";
+      return Reflect.get(target, key, receiver);
+    }
+  });
+  assert.throws(() => releasePersonDocument(proxiedStored, tenant, cleanRelease()), BadRequestException);
+
+  const reflectionFailure = new Proxy(input(), {
+    ownKeys() { throw new Error("reflection trap"); }
+  });
+  assert.throws(() => createPersonDocumentMetadata(reflectionFailure, tenant), BadRequestException);
+});
