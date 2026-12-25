@@ -34,22 +34,33 @@ function strictRecord(value:unknown,allowed:readonly string[],required:readonly 
   }
 }
 function snapshotQueue(queue:readonly LibraryHold[],tenantId:string):readonly Pick<LibraryHold,"tenantId"|"holdId"|"memberId"|"itemId"|"placedAt"|"expiresAt"|"status">[]{
-  if(!Array.isArray(queue)||queue.length>5000)fail("Trusted item queue is invalid or exceeds its bound.");
   const allowed=["tenantId","holdId","memberId","itemId","policyId","idempotencyKey","placedAt","expiresAt","queuePosition","status","version","assignedCopyId","readyAt","pickupDeadline","fulfilledAt","loanId","cancelledAt","expiredAt","events"] as const;
-  return Object.freeze(queue.map((value,index)=>{
-    const h=strictRecord(value,allowed,["tenantId","holdId","memberId","itemId","placedAt","expiresAt","status"],"trusted item queue["+index+"]");
-    if(h.tenantId!==tenantId)fail("Trusted item queue must not contain records from another tenant.");
-    if(!["queued","ready","fulfilled","cancelled","expired"].includes(String(h.status)))fail("Trusted item queue contains an invalid status.");
-    return Object.freeze({
-      tenantId:identifier(h.tenantId,"queue tenantId"),
-      holdId:identifier(h.holdId,"queue holdId"),
-      memberId:identifier(h.memberId,"queue memberId"),
-      itemId:identifier(h.itemId,"queue itemId"),
-      placedAt:timestamp(h.placedAt,"queue placedAt"),
-      expiresAt:timestamp(h.expiresAt,"queue expiresAt"),
-      status:h.status as LibraryHoldStatus
-    });
-  }));
+  try{
+    if(!Array.isArray(queue))fail("Trusted item queue must be an array.");
+    const lengthDescriptor=Object.getOwnPropertyDescriptor(queue,"length");
+    if(!lengthDescriptor||!("value" in lengthDescriptor)||!Number.isSafeInteger(lengthDescriptor.value)||lengthDescriptor.value<0||lengthDescriptor.value>5000)fail("Trusted item queue is invalid or exceeds its bound.");
+    const result=[];
+    for(let index=0;index<lengthDescriptor.value;index++){
+      const entry=Object.getOwnPropertyDescriptor(queue,String(index));
+      if(!entry||!("value" in entry)||entry.enumerable!==true)fail("Trusted item queue must be a dense array of data entries.");
+      const h=strictRecord(entry.value,allowed,["tenantId","holdId","memberId","itemId","placedAt","expiresAt","status"],"trusted item queue["+index+"]");
+      if(h.tenantId!==tenantId)fail("Trusted item queue must not contain records from another tenant.");
+      if(!["queued","ready","fulfilled","cancelled","expired"].includes(String(h.status)))fail("Trusted item queue contains an invalid status.");
+      result.push(Object.freeze({
+        tenantId:identifier(h.tenantId,"queue tenantId"),
+        holdId:identifier(h.holdId,"queue holdId"),
+        memberId:identifier(h.memberId,"queue memberId"),
+        itemId:identifier(h.itemId,"queue itemId"),
+        placedAt:timestamp(h.placedAt,"queue placedAt"),
+        expiresAt:timestamp(h.expiresAt,"queue expiresAt"),
+        status:h.status as LibraryHoldStatus
+      }));
+    }
+    return Object.freeze(result);
+  }catch(error){
+    if(error instanceof BadRequestException)throw error;
+    throw new BadRequestException("Trusted item queue must be safely readable.");
+  }
 }
 function identifier(value:unknown,field:string):string{if(typeof value!=="string"||!IDENTIFIER.test(value)||value.trim()!==value)fail(field+" must be a valid identifier.");return value;}
 function timestamp(value:unknown,field:string):string{if(typeof value!=="string"||value.length>40)fail(field+" must be a canonical UTC ISO timestamp.");const d=new Date(value);if(!Number.isFinite(d.getTime())||d.toISOString()!==value)fail(field+" must be a canonical UTC ISO timestamp.");return value;}
