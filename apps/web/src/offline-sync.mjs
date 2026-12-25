@@ -68,9 +68,10 @@ function validatePayload(type, payload) {
     result[key] = value;
   }
   if (!identifier(result.courseId, 192) || !identifier(result.activityId, 192) ||
+      !identifier(result.version, 192) || !Object.prototype.hasOwnProperty.call(result, "completedAt") ||
       !Number.isInteger(result.progressPercent) ||
       (result.progressPercent === 100) !== (typeof result.completedAt === "string")) {
-    throw new OfflineSyncError("Course progress mutations require valid course, activity, progress and completion values.");
+    throw new OfflineSyncError("Course progress mutations require valid course, activity, version, progress and completion values.");
   }
   const encoded = JSON.stringify(result);
   if (new TextEncoder().encode(encoded).byteLength > MAX_PAYLOAD_BYTES) {
