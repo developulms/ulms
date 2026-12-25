@@ -40,7 +40,7 @@
 | ACA-008 | Timetable and room scheduling | Academic administration | Planned | `academicAdmin` | ACA-005, PPL-004 | Not verified |
 | LRN-001 | Course learning workspace | Learning operations | In progress | `learning` | ACA-005, IAM-003 | Not verified |
 | LRN-002 | Learning content management | Learning operations | In progress | `learning` | LRN-001 | Not verified |
-| LRN-003 | Learning activities and resources | Learning operations | Planned | `learning` | LRN-001 | Not verified |
+| LRN-003 | Learning activities and resources | Learning operations | In progress | `learning` | LRN-001 | Not verified |
 | LRN-004 | Assignment creation and submission | Learning operations | In progress | `learning` | LRN-001, LRN-002 | Not verified |
 | LRN-005 | Assessment and examination management | Learning operations | In progress | `learning` | ACA-005, LRN-001 | Not verified |
 | LRN-006 | Learning gradebook | Learning operations | In progress | `learning` | LRN-004, LRN-005 | Not verified |
@@ -97,13 +97,13 @@
 | OFF-003 | Durable offline synchronization engine | Offline and device capabilities | Planned | `devices` | OFF-002, INT-003 | Not verified |
 | OFF-004 | Synchronization conflict resolution | Offline and device capabilities | Planned | `devices` | OFF-003 | Not verified |
 | OFF-005 | ULMS Device SDK and device registration | Offline and device capabilities | Planned | `devices` | IAM-005, OFF-001 | Not verified |
-| OPS-001 | Background worker and job orchestration | Operations and reliability | Planned | `platformOperations` | INT-003 | Not verified |
+| OPS-001 | Background worker and job orchestration | Operations and reliability | In progress | `platformOperations` | INT-003 | Not verified |
 | OPS-002 | Centralized logs, metrics and traces | Operations and reliability | Planned | `platformOperations` | PLT-003 | Not verified |
 | OPS-003 | Health checks and alert management | Operations and reliability | Planned | `platformOperations` | OPS-002 | Not verified |
 | OPS-004 | Backup and restore operations | Operations and reliability | Planned | `platformOperations` | PLT-001 | Not verified |
 | OPS-005 | Deployment and environment configuration | Operations and reliability | Planned | `platformOperations` | PLT-003 | Not verified |
 | OPS-006 | Incident response and disaster recovery | Operations and reliability | Planned | `platformOperations` | OPS-002, OPS-004 | Not verified |
-| ANA-001 | Institutional reporting framework | Reporting, search and data insights | Planned | `reporting` | PLT-001, IAM-004 | Not verified |
+| ANA-001 | Institutional reporting framework | Reporting, search and data insights | In progress | `reporting` | PLT-001, IAM-004 | Not verified |
 | ANA-002 | Operational and academic analytics | Reporting, search and data insights | Planned | `reporting` | ANA-001, MAD-001 | Not verified |
 | ANA-003 | Secure export and scheduled report delivery | Reporting, search and data insights | Planned | `reporting` | ANA-001, COM-003 | Not verified |
 | ANA-004 | Cross-domain search and discovery | Reporting, search and data insights | Planned | `reporting` | IAM-004, PLT-001 | Not verified |
