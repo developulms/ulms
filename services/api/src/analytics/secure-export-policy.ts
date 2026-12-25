@@ -11,18 +11,24 @@ function fail(message: string): never { throw new TypeError(message); }
 
 function strictRecord(value: unknown, allowed: readonly string[], required: readonly string[], field: string): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) fail(field + " must be a plain object.");
-  const prototype = Object.getPrototypeOf(value);
-  if (prototype !== Object.prototype && prototype !== null) fail(field + " must be a plain object.");
-  const keys = Reflect.ownKeys(value);
-  if (keys.some(key => typeof key !== "string" || !allowed.includes(key))) fail(field + " contains unsupported properties.");
-  for (const key of keys as string[]) {
-    const descriptor = Object.getOwnPropertyDescriptor(value, key);
-    if (!descriptor || descriptor.enumerable !== true || !("value" in descriptor)) fail(field + " must contain only enumerable data properties.");
+  try {
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) fail(field + " must be a plain object.");
+    const snapshot: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+    const keys = Reflect.ownKeys(value);
+    if (keys.some(key => typeof key !== "string" || !allowed.includes(key))) fail(field + " contains unsupported properties.");
+    for (const key of keys as string[]) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || descriptor.enumerable !== true || !("value" in descriptor)) fail(field + " must contain only enumerable data properties.");
+      snapshot[key] = descriptor.value;
+    }
+    for (const key of required) if (!Object.prototype.hasOwnProperty.call(snapshot, key)) fail(field + " is missing " + key + ".");
+    return snapshot;
+  } catch (error) {
+    if (error instanceof TypeError) throw error;
+    fail(field + " could not be safely inspected.");
   }
-  for (const key of required) if (!Object.prototype.hasOwnProperty.call(value, key)) fail(field + " is missing " + key + ".");
-  return value as Record<string, unknown>;
 }
-
 function boundedString(value: unknown, field: string, min: number, max: number): string {
   if (typeof value !== "string" || value.trim().length < min || value.trim().length > max || CONTROL.test(value)) fail(field + " must be bounded plain text.");
   return value.trim();
