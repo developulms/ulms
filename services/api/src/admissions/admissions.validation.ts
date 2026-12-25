@@ -86,7 +86,7 @@ export function validateApplicationLifecycle(input: AdmissionApplicationLifecycl
 }
 
 export function validateApplicationWithdrawal(input: AdmissionApplicationWithdrawalInput): void {
-  const value = strictInput<AdmissionApplicationWithdrawalInput>(input, ["expectedUpdatedAt","reason"], ["expectedUpdatedAt","reason"], "Application withdrawal");
+  const value = strictInput<AdmissionApplicationWithdrawalInput>(input, ["expectedUpdatedAt","reason"], ["expectedUpdatedAt"], "Application withdrawal");
   validateApplicationLifecycle({ expectedUpdatedAt: value.expectedUpdatedAt });
   if (typeof value.reason !== "string" || value.reason.trim().length < 5 || value.reason.trim().length > 500) throw new Error("A withdrawal reason of 5–500 characters is required.");
 }
