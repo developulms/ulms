@@ -227,9 +227,10 @@ export class AttendanceService {
   async recordAttendance(sessionId: string, input: unknown) {
     if (!UUID.test(sessionId)) throw new BadRequestException("A valid attendance session identifier is required.");
     const value = strictInput(input, ["enrollmentId", "status", "expectedRevision", "reason"], "Attendance record input");
-    if (!Object.prototype.hasOwnProperty.call(value, "enrollmentId") || !Object.prototype.hasOwnProperty.call(value, "status")) throw new BadRequestException("Attendance record input must include enrollmentId and status.");
-    if (typeof value.enrollmentId !== "string" || !ID.test(value.enrollmentId) ||
-      typeof value.status !== "string" || !STATUSES.includes(value.status as AttendanceStatus) ||
+    const enrollmentId = value.enrollmentId;
+    const requestedStatus = value.status;
+    if (typeof enrollmentId !== "string" || !ID.test(enrollmentId) ||
+      typeof requestedStatus !== "string" || !STATUSES.includes(requestedStatus as AttendanceStatus) ||
       (value.expectedRevision !== undefined && (typeof value.expectedRevision !== "number" || !Number.isSafeInteger(value.expectedRevision) || value.expectedRevision < 0)) ||
       (value.reason !== undefined && typeof value.reason !== "string")) {
       throw new BadRequestException("A valid enrollment and attendance status are required.");
@@ -238,16 +239,16 @@ export class AttendanceService {
     return this.mongo.withTransaction(async session => {
       const current = await this.sessions.findOne({ _id: sessionId }, session);
       if (!current) throw new NotFoundException("Attendance session was not found.");
-      const enrollment = await this.resources.findOne({ resourceType: "enrollment", resourceId: value.enrollmentId,
+      const enrollment = await this.resources.findOne({ resourceType: "enrollment", resourceId: enrollmentId,
         parentResourceId: current.courseOfferingId, status: "active" }, session);
       if (!enrollment || typeof enrollment.studentResourceId !== "string" || !ID.test(enrollment.studentResourceId)) {
         throw new NotFoundException("An active enrollment in this course offering is required.");
       }
-      const existing = await this.records.findOne({ sessionId, enrollmentId: value.enrollmentId }, session);
+      const existing = await this.records.findOne({ sessionId, enrollmentId }, session);
       const principal = this.tenant.require().principal;
       const decision = evaluateAttendanceRecording({
         sessionState: current.status, sessionStartsAt: current.startsAt, sessionEndsAt: current.endsAt,
-        now: new Date(), requestedStatus: value.status as AttendanceStatus,
+        now: new Date(), requestedStatus: requestedStatus as AttendanceStatus,
         ...(existing ? { existingStatus: existing.status, actualRevision: existing.revision } : {}),
         ...(value.expectedRevision === undefined ? {} : { expectedRevision: value.expectedRevision as number }),
         actorPermissions: principal?.permissions ?? [],
@@ -264,13 +265,13 @@ export class AttendanceService {
       if (!existing) {
         const document: AttendanceRecordDocument = {
           _id: randomUUID(), tenantId: context.tenantId, sessionId, courseOfferingId: current.courseOfferingId,
-          enrollmentId: value.enrollmentId, studentResourceId: enrollment.studentResourceId,
+          enrollmentId, studentResourceId: enrollment.studentResourceId,
           status: decision.status, revision: 1, recordedBy: context.subjectId, recordedAt: now, updatedAt: now
         };
         await this.records.insertOne(document, session);
         await this.outbox.append({ eventType: "learning.attendance.recorded", schemaVersion: 1,
           aggregateType: "attendance-record", aggregateId: document._id,
-          payload: { sessionId, courseOfferingId: current.courseOfferingId, enrollmentId: value.enrollmentId, status: decision.status } }, session);
+          payload: { sessionId, courseOfferingId: current.courseOfferingId, enrollmentId, status: decision.status } }, session);
         return this.safeRecord(document);
       }
       if (typeof value.expectedRevision !== "number" || value.expectedRevision !== existing.revision) {
