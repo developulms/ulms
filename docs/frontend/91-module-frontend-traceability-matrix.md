@@ -65,8 +65,8 @@
 | FIN-007 | Finance reconciliation and reporting | Finance and payments | Planned | `finance` | FIN-002, FIN-003, FIN-006 | Not verified |
 | LIB-001 | Library catalog and holdings | Library services | In progress | `library` | PLT-001 | Not verified |
 | LIB-002 | Digital library resources | Library services | In progress | `library` | LIB-001, IAM-003 | Not verified — tenant-keyed digital resources workspace mounted; authenticated APIs and server response validation covered by focused tests; live browser/replica-set acceptance outstanding |
-| LIB-003 | Circulation and loan management | Library services | Planned | `library` | LIB-001, PPL-001 | Not verified |
-| LIB-004 | Reservations and holds | Library services | Planned | `library` | LIB-001, LIB-003 | Not verified |
+| LIB-003 | Circulation and loan management | Library services | In progress | `library` | LIB-001, PPL-001 | Not verified |
+| LIB-004 | Reservations and holds | Library services | In progress | `library` | LIB-001, LIB-003 | Not verified |
 | LIB-005 | Library fines and charges | Library services | Planned | `library` | LIB-003, FIN-002 | Not verified |
 | COM-001 | Notice and announcement publishing | Communication and notices | In progress | `communications` | IAM-003 | Not verified — tenant-scoped authoring/lifecycle API, strict schema migration and communications workspace mounted; scheduler, audience delivery and acceptance remain open |
 | COM-002 | Audience targeting and segmentation | Communication and notices | In progress | `communications` | PLT-001, IAM-004 | Not verified |
@@ -93,7 +93,7 @@
 | DEV-003 | ULMS SDK distribution and compatibility | Developer ecosystem | Planned | `developer` | DEV-001 | Not verified |
 | DEV-004 | Extension registry and lifecycle | Developer ecosystem | Planned | `developer` | DEV-001, DEV-003 | Not verified |
 | OFF-001 | Progressive Web App shell and installability | Offline and device capabilities | In progress | `devices` | PLT-003 | Not verified — installable manifest/icons, prompt-based install and update flows, app-shell caching and API cache exclusion are implemented; device data sync and offline record policies remain separate modules |
-| OFF-002 | IndexedDB local persistence | Offline and device capabilities | Planned | `devices` | OFF-001, IAM-001 | Not verified |
+| OFF-002 | IndexedDB local persistence | Offline and device capabilities | In progress | `devices` | OFF-001, IAM-001 | Not verified |
 | OFF-003 | Durable offline synchronization engine | Offline and device capabilities | Planned | `devices` | OFF-002, INT-003 | Not verified |
 | OFF-004 | Synchronization conflict resolution | Offline and device capabilities | Planned | `devices` | OFF-003 | Not verified |
 | OFF-005 | ULMS Device SDK and device registration | Offline and device capabilities | Planned | `devices` | IAM-005, OFF-001 | Not verified |

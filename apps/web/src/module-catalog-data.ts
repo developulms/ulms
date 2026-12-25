@@ -525,8 +525,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "LIB-001",
       "PPL-001"
     ],
-    "status": "Planned",
-    "acceptance": "Check-out, return, renewal and loan rules update item availability correctly."
+    "status": "In progress",
+    "acceptance": "Tenant-scoped self-service checkout, borrower history, renew and return APIs are transactional and permission-checked; checkout links only to active physical catalog items, a strict partial unique index prevents concurrent duplicate active loans, renewal uses optimistic concurrency with a two-renewal ceiling and blocks overdue loans, return is borrower- or librarian-grant-authorized, and all lifecycle changes append transactional outbox events. Responsive Library circulation workspace and migration 0063 are wired. Remaining: institutional loan-policy/eligibility versions, librarian issue-to-borrower workflows with verified membership, holds/queue integration with LIB-004, replica-set concurrency HTTP acceptance, browser E2E and permission provisioning evidence."
   },
   {
     "id": "LIB-004",
@@ -536,8 +536,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "LIB-001",
       "LIB-003"
     ],
-    "status": "Planned",
-    "acceptance": "Eligible users can place, queue and cancel holds consistently."
+    "status": "In progress",
+    "acceptance": "Tenant-scoped hold placement, borrower history and cancellation APIs are transactional and permission-checked; active physical items enter ready state with a 72-hour pickup window when available or queue behind a loan/ready hold; deterministic FIFO promotion, expiry, cancellation and checkout fulfillment are integrated with LIB-003 loan transactions and transactional outbox events; strict migration 0064 enforces one active hold per borrower/item and one ready hold per item; responsive Library reservations workspace is mounted. Remaining: scheduled expiry worker/notifications, institutional reservation limits and staff overrides, replica-set concurrency/race acceptance, browser E2E and accessibility review."
   },
   {
     "id": "LIB-005",

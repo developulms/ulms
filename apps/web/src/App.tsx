@@ -42,6 +42,8 @@ import CommunicationsNoticeWorkspace from "./CommunicationsNoticeWorkspace";
 import CommunicationsTemplateWorkspace from "./CommunicationsTemplateWorkspace";
 import LibraryCatalogWorkspace from "./LibraryCatalogWorkspace";
 import LibraryDigitalResourcesWorkspace from "./LibraryDigitalResourcesWorkspace";
+import LibraryCirculationWorkspace from "./LibraryCirculationWorkspace";
+import LibraryHoldsWorkspace from "./LibraryHoldsWorkspace";
 import InstitutionalReportsWorkspace from "./InstitutionalReportsWorkspace";
 import ChatAgentWorkspace from "./ChatAgentWorkspace";
 import { classifyAuthFailure } from "./auth-http-response.mjs";
@@ -699,7 +701,7 @@ export default function App(){
  <section id="ulms-app-panel-workspace" role="tabpanel" aria-labelledby="ulms-app-tab-workspace" tabIndex={0} hidden={tab!=="workspace"}>{tab==="workspace"&&<>{view==="overview"?<Overview go={go} authenticated={authenticated} activeTenant={activeTenant} oidcConfigured={Boolean((import.meta.env.VITE_OIDC_ISSUER as string|undefined)?.trim()&&(import.meta.env.VITE_OIDC_CLIENT_ID as string|undefined)?.trim())}/>:view==="catalog"?<ModuleCatalog onNavigate={next=>go(next as View)}/>:
  view==="communications"?<><Heading view={view}/><CommunicationsNoticeWorkspace key={activeTenant||"no-active-tenant"} request={request}/></>:
  view==="communicationTemplates"?<><Heading view={view}/><CommunicationsTemplateWorkspace key={activeTenant||"no-active-tenant"} request={request}/></>:
- view==="library"?<><Heading view={view}/><LibraryCatalogWorkspace key={activeTenant||"no-active-tenant"} request={request}/><LibraryDigitalResourcesWorkspace key={(activeTenant||"no-active-tenant")+":digital"} request={request}/></>:
+ view==="library"?<><Heading view={view}/><LibraryCatalogWorkspace key={activeTenant||"no-active-tenant"} request={request}/><LibraryDigitalResourcesWorkspace key={(activeTenant||"no-active-tenant")+":digital"} request={request}/><LibraryCirculationWorkspace key={(activeTenant||"no-active-tenant")+":circulation"} request={request}/><LibraryHoldsWorkspace key={(activeTenant||"no-active-tenant")+":holds"} request={request}/></>:
  view==="notifications"?<><Heading view={view}/><AuthenticatedNotificationsWorkspace key={activeTenant||"no-active-tenant"} request={request}/></>:
  view==="agents"?<><Heading view={view}/><ChatAgentWorkspace key={activeTenant||"no-active-tenant"} request={request} stream={streamAgentEvents}/></>:
  view==="calendarPolicies"?<><Heading view={view}/><AcademicCalendarPolicyWorkspace key={activeTenant||"no-active-tenant"} request={request}/></>:
