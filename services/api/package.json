@@ -2,7 +2,9 @@
   "name": "@ulms/api",
   "version": "0.1.0",
   "private": true,
-  "engines": { "node": ">=20.19.0" },
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "scripts": {
     "build": "nest build",
     "start": "node dist/main.js",
@@ -10,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.cjs",
     "migrate": "nest build && node dist/database/migrations/run.js",
-    "start:worker": "nest build && node dist/system-workers/outbox-worker.main.js"
+    "start:worker": "nest build && node dist/system-workers/outbox-worker.main.js",
+    "start:worker:daemon": "nest build && node dist/system-workers/outbox-worker-daemon.main.js"
   },
   "dependencies": {
     "@nestjs/common": "11.2.12",

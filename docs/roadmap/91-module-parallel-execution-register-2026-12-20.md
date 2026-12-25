@@ -2,7 +2,7 @@
 
 **Programme scope:** 91 atomic modules across 16 workstreams.
 **Original kickoff baseline:** 12 In progress / 79 Planned.
-**Current delivery-branch snapshot:** 32 In progress / 59 Planned / 0 fully implemented and verified.
+**Current delivery-branch snapshot:** 34 In progress / 57 Planned / 0 fully implemented and verified.
 **Source of truth:** `docs/ULMS-91-Module-Catalog.md`; this register is a scheduling view only.
 
 ## Parallel execution rules
@@ -50,6 +50,8 @@
 | OFF-001 | Offline and device capabilities | Progressive Web App shell and installability | In progress |
 | IAM-008 | Identity and access management | Secret and credential management | In progress |
 | LIB-001 | Library services | Library catalog and holdings | In progress |
+| ANA-001 | Reporting, search and data insights | Institutional reporting framework | In progress |
+| OPS-001 | Operations and reliability | Background worker and job orchestration | In progress |
 
 ## LRN-001 — Course learning workspace (active increment)
 
@@ -118,11 +120,27 @@
 - Added strict MongoDB validators and tenant-scoped indexes in migration `0061`, registered in the migration chain, plus a responsive instructor/learner workspace in the application navigation.
 - Remaining: student replica-set cross-tenant acceptance, authenticated browser E2E, content-specific access windows, analytics/progress rollups and accessibility review. LRN-003 remains In Progress, not complete.
 
+## ANA-001 — Institutional reporting framework (active increment)
+
+- Branch: `feature/ana-001-institutional-reporting`, opened in parallel from the active learning delivery chain; dependencies PLT-001 and IAM-004 remain In Progress with stable tenant/ABAC contracts.
+- Added tenant-scoped operational resource summaries and active-enrollment counts by course offering, protected by `analytics.report.read`, the tenant-owned MongoDB collection boundary and bounded aggregation pipelines.
+- Added the responsive reporting workspace, report validation, focused service tests and API/frontend wiring tests.
+- Remaining: report definitions/metadata, date-range filters, CSV/PDF exports, scheduled delivery, live replica-set tenant-isolation acceptance and browser E2E. ANA-001 remains In Progress, not complete.
+
+## OPS-001 — Background worker and job orchestration (active increment)
+
+- Branch: `feature/ops-001-durable-job-orchestration`, stacked after the active ANA-001 reporting branch to keep shared catalogue and roadmap changes consistent while implementation remains parallel.
+- Added a continuously running outbox worker daemon that dispatches bounded batches, idles with bounded polling, retries transient failures with capped exponential backoff and exits after a configurable consecutive-failure threshold.
+- The daemon reads a short-lived signed system-worker credential from an absolute secret-manager file on every batch, rejects symlinks, non-regular files, group/world-readable permissions and oversized credentials, and supports rotation without restarting the process.
+- Added bounded operational controls, graceful SIGTERM/SIGINT cancellation, Nest/database cleanup, structured redacted lifecycle output and focused daemon tests.
+- Reuses the existing MongoDB transactional outbox, lease recovery, retry/dead-letter transitions, dedicated system-worker/agent-worker MongoDB identities and append-only worker audit. No second queue or duplicated outbox was introduced.
+- Remaining: production signed tenant-job producer/consumer adapter establishing verified TenantContext through the existing envelope primitive, cancellation/replay/idempotency controls, queue-level metrics/alerts, replica-set acceptance and authenticated deployment verification. OPS-001 remains In Progress, not complete.
+
 ## Planned module dependency waves
 
 Dependencies are copied from the canonical module catalogue. Modules within each wave can proceed in parallel subject to shared-service contracts and code ownership.
 
-### Wave 1 — 5 modules
+### Wave 1 — 4 modules
 
 | Module ID | Workstream | Planned module | Prerequisites | Acceptance gate |
 |---|---|---|---|---|
@@ -133,9 +151,8 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 | LRN-006 | Learning operations | Learning gradebook | LRN-004, LRN-005 | Assessment outcomes are aggregated using documented grading rules. |
 
 
-| OPS-001 | Operations and reliability | Background worker and job orchestration | INT-003 | Jobs are durable, retry-safe, observable and tenant-context aware. |
 | OPS-004 | Operations and reliability | Backup and restore operations | PLT-001 | Backups are protected and restore procedures are regularly tested. |
-| ANA-001 | Reporting, search and data insights | Institutional reporting framework | PLT-001, IAM-004 | Reports enforce tenant and role scope and expose documented definitions. |
+
 | ANA-004 | Reporting, search and data insights | Cross-domain search and discovery | IAM-004, PLT-001 | Search results respect tenant boundaries and record-level permissions. |
 
 ### Wave 2 — 9 modules
@@ -241,10 +258,10 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 
 ## Scheduling integrity
 
-- Planned modules in source catalogue: 59.
-- Planned modules scheduled in waves: 59.
+- Planned modules in source catalogue: 57.
+- Planned modules scheduled in waves: 57.
 - Unscheduled planned modules: 0.
-- Active modules retained separately: 27.
+- Active modules retained separately: 34.
 - Fully implemented and verified modules at this snapshot: 0.
 
 All currently planned modules are assigned to a dependency wave.
