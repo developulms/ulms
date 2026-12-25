@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { resolveCourseProgressConflict, offlineConflictPolicy, OfflineConflictError } from "./offline-conflict-resolution.mjs";
+import { normalizeCourseProgressSnapshot, resolveCourseProgressConflict, offlineConflictPolicy, OfflineConflictError } from "./offline-conflict-resolution.mjs";
 const local = { courseId: "course-1", activityId: "activity-1", version: "v1", progressPercent: 70, completedAt: null, mutationId: "mutation-1" };
 const server = { courseId: "course-1", activityId: "activity-1", version: "v1", progressPercent: 40, completedAt: null };
 
@@ -36,4 +36,15 @@ test("malformed, accessor-backed and inconsistent snapshots fail closed", () => 
   assert.throws(() => resolveCourseProgressConflict(local, accessor), OfflineConflictError);
   assert.equal(offlineConflictPolicy.automaticLastWriteWins, false);
   assert.equal(offlineConflictPolicy.neverDecrementProgress, true);
+});
+
+test("normalized conflict snapshots are detached, immutable, and reject hidden or accessor fields", () => {
+  const source = { ...local };
+  const normalized = normalizeCourseProgressSnapshot(source);
+  source.progressPercent = 1;
+  assert.equal(normalized.progressPercent, 70);
+  assert.equal(Object.isFrozen(normalized), true);
+  const hidden = { ...local };
+  Object.defineProperty(hidden, "mutationId", { value: "hidden", enumerable: false });
+  assert.throws(() => normalizeCourseProgressSnapshot(hidden), OfflineConflictError);
 });
