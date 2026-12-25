@@ -33,8 +33,13 @@ function validUtcInstant(value: unknown): value is string {
   if (typeof value !== "string" ||
       !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)) return false;
   const time = Date.parse(value);
-  return Number.isFinite(time) &&
-    new Date(time).toISOString().replace(/\.000Z$/, "Z") === value.replace(/\.000Z$/, "Z");
+  if (!Number.isFinite(time)) return false;
+  // Date.parse accepts one- and two-digit fractional seconds, but toISOString
+  // always emits three digits. Normalize equivalent instants before comparing.
+  const normalized = value
+    .replace(/\.(\d{1,2})Z$/, (_match, fraction: string) => `.${fraction.padEnd(3, "0")}Z`)
+    .replace(/\.000Z$/, "Z");
+  return new Date(time).toISOString().replace(/\.000Z$/, "Z") === normalized;
 }
 
 /**
