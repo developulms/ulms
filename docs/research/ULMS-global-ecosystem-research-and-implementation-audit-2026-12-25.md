@@ -357,3 +357,203 @@ The primary module catalogue contains 91 atomic module rows. All are currently l
 - Add WCAG 2.2 AA checks to component-level tests, workflows, PDFs and mobile/offline states; separately record current legal standard status per jurisdiction.
 - Add AI system inventory, risk classification, transparency, human oversight, literacy and audit evidence to MAC governance. Do not treat every AI feature as the same risk category.
 - For MongoDB, test retry/idempotency and transaction/outbox atomicity against a real replica set; do not rely on standalone MongoDB tests for these guarantees.
+
+
+## Live repository execution refresh — 2026-12-25, later checkpoint
+
+### Canonical module and repository status
+- Re-read the primary canonical catalogue at `docs/modules/catalog.md`: **91 atomic modules; 91 In progress; 0 Planned; 0 fully implemented and verified; 0 production accepted**. Every row remains in progress because the catalogue records active/partial implementation, not whole-module acceptance.
+- A fresh open-PR search returned 70 primary-repository results and 12 companion-repository results (search snapshot; counts are not module counts). All are review/merge workflow inventory, not completion evidence.
+- The companion canonical catalogue is `DOCS/ULMS-91-Module-Catalog.md`; it reports the same 91/91 programme label snapshot but has separate source-code, test, merge and acceptance evidence. Never treat mirrored catalogue text as code parity.
+
+### Current parallel PR evidence — primary repository
+- **LIB-004 — PR #1144**: strict immutable snapshots for hold requests and every tenant-scoped queue row, duplicate hold/idempotency rejection, hostile reflection/accessor/hidden/sparse-array regression tests. All five observed exact-head workflows passed (ULMS CI, CodeQL, API container, dependency review, repository governance). It remains a draft and unmerged; durable queue sequencing, transactional copy/loan assignment, APIs, audit/outbox, notices, workspaces and replica-set/browser acceptance remain open.
+- **ACA-006 — PR #1145**: strict admissions request snapshots and dense bounded qualification-code arrays, with hostile reflection/accessor/hidden/unknown/symbol-field tests. All five observed exact-head workflows passed. It remains a draft and unmerged; applicant-to-student provisioning, prerequisite/capacity/waitlist/fee/timetable coordination and full lifecycle acceptance remain open.
+- **PPL-005 — PR #1147**: descriptor-based document metadata snapshots and explicit Proxy rejection across create/release/revocation/persisted records. All five observed exact-head workflows passed. It remains a draft and unmerged; encrypted object storage, scanning, persistence, authorization, retention and full workflows remain open.
+- **OFF-004 — PR #1143**: local queue integration for versioned course-progress conflicts, convergence, monotonic retry with fresh idempotency keys and tenant/subject-scoped manual review. Four observed exact-head workflows passed (ULMS CI, CodeQL, dependency review, repository governance); no API-container run was present in the returned run set. It remains a draft stacked on OFF-003/OFF-002; authenticated server version/ETag contract, audit events, review UI and browser/API acceptance remain open.
+- **ANA-003 — PR #1146**: strict secure-export metadata snapshots. Initial exact-head CI failed two tests because tests expected proxy records to be accepted while implementation deliberately rejects proxies, and a nested report-column array lacked an explicit Proxy rejection. Corrective commit `61c0a770abe12f0b5adc38410794862cb3c7593e` aligns the tests with fail-closed Proxy rejection and rejects proxied report-column arrays. New exact-head workflow runs had not yet appeared at this checkpoint; validation is pending, not passed.
+- PRs remain drafts unless explicitly changed by their owners/review workflow. Do not mark draft PRs merge-ready or merge them merely because checks pass; preserve dependency-stack and scope review.
+
+### Corrective work performed during this refresh
+- On branch `feature/ana-export-record-snapshot`, updated `services/api/src/analytics/secure-export-policy.ts` to reject Proxy-backed report-column arrays before reflection.
+- Updated `services/api/test/secure-export-policy.test.cjs` so proxy-backed request and trusted-context records are expected to fail closed, matching the strictRecord boundary.
+- The changes are committed at `61c0a770abe12f0b5adc38410794862cb3c7593e`; exact-head CI/security validation is pending.
+- No module status was promoted, no production deployment was performed, and no credentials or provider settings were changed.
+
+### Research coverage crosswalk — all 16 programme workstreams
+1. Application shell/design system: React/TypeScript/Vite/Tailwind, responsive workspaces, design tokens, WCAG 2.2.
+2. Authentication/identity: OIDC/OAuth security BCP, MFA/step-up, session revocation, least privilege and tenant membership.
+3. MAC: control-plane design, privileged approvals, secrets/vault references, tenant provisioning and provider-neutral deployment.
+4. MAD: OpenTelemetry, SLI/SLO, health/readiness, resource and financial telemetry, alert lifecycle.
+5. Admissions: applicant lifecycle, eligibility, reviewer decisions, identity provisioning and interoperable SIS data.
+6. Academic administration: academic calendars, programme/curriculum versioning, course catalogue, enrolment, timetable and room/staff/cohort conflicts.
+7. Gradebook/results: assessment governance, moderation, immutable result snapshots, appeals, transcript and credential portability.
+8. Learning/assessment: learning design, content/resource lifecycle, assignments, assessment, QTI and LTI compatibility.
+9. Finance: double-entry ledger, fee schedules, payment security, settlement, refunds, scholarships and reconciliation.
+10. Library: catalogue/holdings, circulation, reservations, NCIP and RFID metadata compatibility.
+11. Student services: advising, case management, service requests and purpose-limited sensitive access.
+12. Staff/faculty: profiles, appointment lifecycle, responsibility assignment, workload and availability.
+13. Communication: consent/preferences, audience resolution, durable delivery, retries and receipts.
+14. Reporting/analytics: governed metrics, data lineage, privacy-preserving cohorts, search and secure exports.
+15. PWA/offline: installability, local data classification, tenant/subject partitioning, durable sync and conflict resolution.
+16. Device SDK/integrations: device identity/revocation, webhooks, event contracts, provider adapters, developer APIs and extension lifecycle.
+
+Cross-cutting research remains: GDPR and EU data protection; EU AI Act risk classification for relevant education use cases; WCAG 2.2; OWASP ASVS and multi-tenant threat modelling; MongoDB replica-set transaction/outbox semantics; OpenTelemetry; 1EdTech Edu-API/LTI/QTI/CASE/Caliper/CLR/Open Badges; Open edX/Moodle/Sakai architecture lessons; UCISA/EDUCAUSE higher-education reference models; NISO library interoperability; and independent hosting, backup/restore and disaster recovery. These are research targets and design inputs, not claims of ULMS certification or compliance.
+
+### Next execution order
+Continue independent parallel work in academic, admissions, finance, library, analytics, communications, offline/device and MAC/MAD while keeping shared prerequisites strict: immutable tenant context; route/worker/cache/search/export authorization; MongoDB replica-set integrity and least-privilege roles; audit/outbox; provider secret isolation; exact-head CI; browser/device acceptance; synchronized 91-module evidence. Fix failing checks at their source, re-run exact-head workflows, and only promote a module when its complete acceptance criteria are met.
+
+
+## 8. Official-source verification refresh — 2026-12-25
+
+This refresh rechecked primary standards and vendor documentation. It adds no certification or compliance claim.
+
+- 1EdTech Edu-API v1.0 specifies higher-education enterprise data exchange, including persons, organizations, academic sessions, course offerings and enrolments; retain canonical ULMS entities and implement versioned REST/JSON adapters. https://standards.1edtech.org/edu-api/specifications/standards/v1p0/ and https://www.1edtech.org/standards/edu-api
+- 1EdTech LTI supports secure learning-tool integration, trusted user/role context and assignment/grade exchange; isolate external-tool launch and grade passback behind tenant-authorized adapters. https://www.1edtech.org/standards/lti
+- 1EdTech's standards portal distinguishes integration, content and analytics standards; select standards by actual domain need rather than implementing every specification indiscriminately. https://standards.1edtech.org/
+- OWASP Multi-Tenant Security highlights tenant-context injection, cross-tenant leakage, asynchronous-work isolation, tenant-aware rate/resource controls and onboarding/offboarding risks. Turn these into explicit threat scenarios and negative tests across HTTP, workers, queues, caches and storage. https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html
+- OWASP ASVS 5.0.0 is the current stable release identified by the official project page (published 2025-05-30); use its machine-readable requirements as traceable security acceptance criteria. https://asvs.owasp.org/
+- MongoDB documents multi-document ACID transactions and their configured read/write concern semantics; Change Streams are available on replica sets and sharded clusters. ULMS must test its exact deployment topology, transaction retry behavior, resume-token handling and idempotent downstream effects. https://www.mongodb.com/docs/manual/core/transactions/ and https://www.mongodb.com/docs/manual/changestreams/
+- WCAG 2.2 is a W3C Recommendation; use it as the accessibility verification target for web and mobile interfaces, with criterion-level tests and manual assistive-technology review. https://www.w3.org/TR/WCAG22/
+- UCISA HERM provides higher-education business/data reference models for whole-institution capability mapping. Use it as a completeness cross-check, not as a prescriptive ULMS data model. https://www.ucisa.ac.uk/Communities/Enterprise-Architecture/HERM
+
+### Implementation consequences from this refresh
+1. Add explicit tenant-context threat cases for asynchronous work, tenant quotas, offboarding and resource isolation.
+2. Maintain a standards-adapter conformance matrix, including specification version, supported profile, data mapping, provenance, test fixtures and unsupported fields.
+3. Test MongoDB behavior against the actual replica-set deployment, not a standalone database substitute.
+4. Tie accessibility acceptance to WCAG 2.2 success criteria and observable user journeys.
+5. Cross-check all institutional lifecycle capabilities against HERM while retaining ULMS's independent domain model.
+
+
+## 9. Live implementation and pull-request checkpoint — 2026-12-25 (refresh)
+
+### Canonical 91-module register
+The current primary default-branch `docs/modules/catalog.md` was re-read for this checkpoint. It contains **91 unique module IDs: 91 In Progress, 0 Planned, 0 fully implemented and verified, and 0 production accepted**. “In Progress” includes policy-only, test-only, UI-only and partial vertical slices. It does not mean all 91 modules have complete working lifecycles. This snapshot supersedes older programme counts in historical PR descriptions and earlier research notes.
+
+### Exact-head workflow observations
+The following checks were fetched against the listed current PR head commits; these are CI observations, not whole-module acceptance:
+
+| Work item | Repository PR | Exact-head observed checks | State |
+|---|---|---|---|
+| LRN-007 catalogue delimiter repair | primary #1161 | Repository governance, dependency review, CodeQL and ULMS CI: all passed | Draft, unmerged |
+| LRN-007 catalogue parity | companion #392 | Repository governance, dependency vulnerability audit, CodeQL and ULMS CI: all passed | Draft, unmerged |
+| LIB-004 hold queue input hardening | primary #1144 | Five observed workflows passed, including API container | Draft, unmerged |
+| ACA-006 admissions input hardening | primary #1145 | Five observed workflows passed, including API container | Draft, unmerged |
+| ANA-003 secure-export policy hardening | primary #1146 | Five observed workflows passed, including API container | Draft, unmerged |
+| OFF-004 synchronization conflict increment | primary #1143 | Four observed workflows passed; API-container workflow was not present in the returned run set | Draft, unmerged |
+| FIN-006 refund input hardening | primary #1091 | No workflow runs returned in the latest exact-head poll; validation status not established by that poll | Draft, unmerged |
+
+Research-document PRs primary #1160 and companion #391 were updated with this audit refresh. Their latest heads did not return pull-request workflow runs in the check lookup; do not infer passing CI from an empty run list. All listed PRs remain drafts and none was merged in this checkpoint.
+
+### Parallel implementation focus and remaining acceptance
+1. **Tenant and identity foundation:** prove immutable tenant context across HTTP, workers, queue messages, caches, integration callbacks and exports; finish production IdP provisioning, refresh/revocation lifecycle, MFA enrollment/recovery, privileged worker identity and complete audit coverage.
+2. **MongoDB and event infrastructure:** run migrations and cross-tenant negative tests against the intended replica-set topology; test transaction rollback, concurrent updates, outbox leases, retry/dead-letter handling, Change Stream resume and idempotent consumers.
+3. **Academic and learning lifecycle:** connect admissions to student provisioning, course offering to registration and capacity, attendance correction history, assessment to moderation/results, transcript issuance and credential revocation.
+4. **Finance:** complete invoice/receivable, payment provider, settlement, refund posting, ledger reconciliation and financial approval/audit lifecycles.
+5. **Library and people:** finish durable queue/loan assignment, staff document storage/scanning/retention, authorization and complete self-service journeys.
+6. **Communications and analytics:** persist/version/publish templates, safely render by channel, connect notice dispatch, durable secure exports, artifact storage and scheduled delivery.
+7. **MAC/MAD and operations:** connect persistent configuration revisions, secret broker, provider adapters, Vercel drift/sync, worker orchestration, fleet telemetry, alerts, backup/restore drills and disaster recovery evidence.
+8. **Offline and devices:** connect encrypted local storage, server inbox/outbox, replay, conflict-review UI, device registration/revocation and browser/device acceptance.
+9. **Cross-cutting acceptance:** responsive authenticated browser E2E, WCAG 2.2 verification, load/failure tests, threat-model regression, data retention and operational runbooks.
+
+### Evidence and promotion rules
+- Keep policy foundations, API slices, UI slices and merged increments explicitly labelled as partial until full acceptance evidence exists.
+- Update module status only from the canonical register and verified evidence; do not revive historical planned counts from old branch snapshots.
+- Promote a PR out of draft only after the change is reviewable and its exact-head required checks pass. Merge only when repository protections permit.
+- No production deployment, external standards certification, regulatory compliance, or measured recovery objective is claimed by this checkpoint.
+
+
+## 10. COM-004 security increment and standards-source refresh — 2026-12-25
+
+### New primary-repository code increment
+Primary PR #1162 (`fix/com004-render-input-snapshot-2026-12-25`) adds a defensive snapshot boundary to COM-004 plain-text template interpolation. It rejects Proxy-backed values, non-plain prototypes, symbol keys, non-enumerable properties and accessor properties; it renders from a fresh null-prototype snapshot rather than reading caller-owned values repeatedly. Regression tests cover getters, symbols, hidden fields, inherited records and hostile proxies. The PR is draft and its latest workflow poll returned no runs; code execution, typecheck, build and CI are therefore **not yet verified**. This is a focused security increment, not COM-004 completion. The companion repository has no matching policy file; this code was intentionally not copied into an unrelated location.
+
+### Official standards and engineering-source refresh
+- 1EdTech Edu-API v1.0 specifies higher-education exchange of people, organizations, academic sessions, course offerings and enrolments. ULMS should use it as an interoperability mapping at institutional boundaries while retaining ULMS's canonical model. https://standards.1edtech.org/edu-api/specifications/standards/v1p0/
+- 1EdTech's standards portal describes LTI, OneRoster, QTI and Open Badges/CLR use cases; conformance certification requires the organization's membership and certification process. ULMS must not claim certification merely because it implements an API mapping. https://standards.1edtech.org/ and https://www.1edtech.org/specifications
+- OWASP's multi-tenant guidance explicitly includes tenant-context injection, data leakage, async work, shared-resource poisoning, noisy-neighbor controls, onboarding/offboarding and tenant-scoped audit. Add tests for queue consumers, cache keys, storage boundaries, rate limits, credential scope and tenant deletion. https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html
+- OWASP ASVS 5.0.0 is the published stable release; map its requirements to versioned ULMS security acceptance evidence. https://asvs.owasp.org/
+- MongoDB documents multi-document atomic transactions for replica sets and Change Streams for replica sets/sharded clusters. Verify retry, rollback, resume-token and idempotent consumer behavior in the target topology. https://www.mongodb.com/docs/manual/core/transactions/ and https://www.mongodb.com/docs/manual/changestreams/
+- WCAG 2.2 is a W3C Recommendation with testable success criteria. Use it for keyboard, focus, touch target, form, error and assistive-technology acceptance across the authenticated app. https://www.w3.org/TR/wcag/
+- Open Badges and Comprehensive Learner Records provide portable, verifiable achievement/credential models; map them to ULMS credential issuance and revocation without surrendering the institutional source of truth. https://www.1edtech.org/standards/open-badges
+
+### Immediate consequence
+The COM-004 interpolation boundary now has explicit hostile-object regression coverage in code, but the draft must pass exact-head CI and runtime tests before promotion. Its output remains plain text; HTML/email/SMS/push rendering must use channel-specific contextual escaping and delivery-specific acceptance rather than treating plain-text substitution as universally safe.
+
+
+## 11. Additional official-source verification — 2026-12-25
+
+This refresh adds current official references and clarifies architecture consequences:
+
+- 1EdTech Edu-API v1.0 is a final higher-education interoperability specification for persons, organizations, academic sessions, course offerings and enrolments. It is an appropriate mapping at ULMS integration boundaries, not a reason to make a third-party system the ULMS source of truth. https://standards.1edtech.org/edu-api/specifications/standards/v1p0/ and https://www.1edtech.org/standards/edu-api
+- 1EdTech LTI provides secure launch and exchange of user, role and course context with external learning tools; QTI covers assessment content and results exchange; CASE represents competencies and academic standards; Open Badges/CLR support portable achievement records. Use adapter contracts and validate each relevant specification version before implementation. https://www.1edtech.org/standards/lti https://www.1edtech.org/specifications https://www.1edtech.org/standards/case/about
+- 1EdTech explicitly distinguishes open specifications from certification: an organization must meet membership and certification requirements to claim conformance. ULMS must not state certified/conformant without evidence. https://www.1edtech.org/specifications
+- OWASP Multi-Tenant Security guidance reinforces server-verified tenant context, tenant-aware async work, cache/storage isolation, least-privilege service identities, scoped idempotency, onboarding/offboarding controls and tenant-aware audit. This directly supports the priority for immutable tenant context across the entire integration and worker path. https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html
+- OWASP ASVS 5.0.0 is the stable published verification baseline. Maintain a versioned requirements-to-tests mapping rather than a generic "secure" label. https://asvs.owasp.org/
+- MongoDB multi-document ACID transactions are supported on replica sets and sharded clusters; transactions have performance costs and should complement sound document modeling. Change Streams are available on replica sets and sharded clusters. ULMS acceptance must test retry/rollback, majority durability policy, resume behavior and idempotent downstream effects against the actual replica-set deployment. https://www.mongodb.com/docs/manual/core/transactions/ https://www.mongodb.com/docs/manual/changestreams/
+- WCAG 2.2 is the W3C recommended current target for accessible UI engineering; test keyboard/focus, touch target, forms, error handling, contrast and assistive-technology journeys. https://www.w3.org/TR/wcag/
+- OpenTelemetry is vendor-neutral instrumentation for traces, metrics and logs, enabling observability backend choice without coupling application code to one vendor. https://opentelemetry.io/docs/what-is-opentelemetry/ https://opentelemetry.io/docs/concepts/signals/
+- GDPR applies to personal-data processing within its scope; privacy controls must be designed into data classification, purpose limitation, access, retention, rights workflows and processor governance. https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/
+- The EU AI Act (Regulation (EU) 2024/1689) is in force; EUR-Lex exposes a consolidated version dated 27 July 2026. ULMS AI features require role/use-case classification, risk assessment, human oversight and transparency controls according to the actual system and applicable obligations; do not make blanket compliance claims. https://eur-lex.europa.eu/eli/reg/2024/1689
+
+These are research inputs and engineering baselines, not evidence that ULMS is certified, compliant, or production-ready.
+
+
+## 12. Official-source research and CI correction checkpoint — 2026-12-25
+
+### Refreshed authoritative sources
+- 1EdTech Edu-API is intended to standardize exchange between higher-education transactional systems and teaching/learning tools. Its v1.0 specification includes persons, organizations, academic sessions, course offerings, class sections, education components and enrolments. ULMS should map these at adapter boundaries while keeping its own canonical records. https://www.1edtech.org/standards/edu-api and https://standards.1edtech.org/edu-api/specifications/standards/v1p0/
+- 1EdTech's standards catalogue covers Edu-API, LTI, OneRoster, QTI and Open Badges; its conformance policy requires membership and completion of the applicable certification process before a product claims conformance. https://standards.1edtech.org/ and https://www.1edtech.org/specifications
+- OWASP Multi-Tenant Security calls out tenant-context injection, cross-tenant leakage, cache/storage/queue isolation, asynchronous work, tenant-aware resource controls, offboarding and audit. In particular, derive tenant context from a server-verified principal and authorized membership; propagate it to async consumers without accepting an untrusted replacement. https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html
+- MongoDB documents Change Streams as available for replica sets and sharded clusters; replica-set transaction behavior must be tested on the actual topology, including rollback and consumer idempotency. https://www.mongodb.com/docs/manual/changestreams/ and https://www.mongodb.com/docs/manual/replication/
+- WCAG 2.2 is a W3C Recommendation; use its testable success criteria for keyboard, focus, touch, forms, errors and assistive-technology journeys. https://www.w3.org/TR/wcag/
+- The EU AI Act consolidated EUR-Lex text is dated 27 July 2026. Assess actual ULMS AI use cases and roles against applicable obligations; do not claim blanket compliance. https://eur-lex.europa.eu/legal-content/EN/ALL/?uri=CELEX%3A32024R1689
+
+### COM-004 exact-head CI correction
+The first COM-004 security implementation commit had an escaped placeholder regular expression that left template tokens unreplaced; the failing test output exposed the issue. The expression was corrected in commit `0ef152d6586c31e76113fb5428ff8c4a8efa935c`. At the latest exact-head poll, repository governance, dependency review and API container image checks were successful; CodeQL and ULMS continuous integration were still in progress. Do not mark the PR green until both finish successfully. PR #1162 remains draft and COM-004 remains In Progress.
+
+
+## 13. Exact-head COM-004 security verification and parallel-branch reconciliation — 2026-12-25
+
+### Corrected security increment CI result
+The corrected COM-004 render-input snapshot commit `0ef152d6586c31e76113fb5428ff8c4a8efa935c` was polled again. All five associated pull-request workflows completed successfully: ULMS continuous integration, CodeQL, dependency review, repository governance and ULMS API container image. This is evidence for the focused security change only; it is not acceptance of the COM-004 module or its end-to-end dispatch lifecycle. PR #1162 remains draft pending integration/review and broader acceptance.
+
+### Duplicate-work prevention and reconciliation findings
+The open COM-004 branches are not interchangeable duplicates. PR #693 includes a wider localized-template API, migration, module wiring and frontend workspace change set. PR #720 contains a separate communications workspace, module-catalogue/docs changes and the template policy file. PR #1162 is a narrowly scoped security hardening change to that same policy file and its tests. The branches therefore overlap in parts but have different scopes and changed-file sets. Do not merge or close any of these branches based solely on title similarity. Reconcile their base/head ancestry and overlapping file diffs; preserve the strongest policy implementation and tests, then integrate the security fix into the canonical COM-004 delivery branch. Keep all module status In Progress until end-to-end persistence, publishing, variable escaping, dispatch/delivery, authorization, audit/outbox, tenant-isolation and browser/API acceptance are demonstrated.
+
+
+## Exact-head verification note — research checkpoint PR #1160
+
+At the 2026-12-25 repository recheck, pull request #1160 targeted `main` at base commit `1bc02580d8dd28329f687d09dfdbe7499c7ad011` and its observed head was `66644276566bcad099c3a9622e156f66938cd615`. The pull request remained open and draft. At the time of inspection, the exact-head checks showed CodeQL, required governance documents, TypeScript/JavaScript analysis and dependency review completed successfully; workspace install, typecheck and build remained in progress. This is a point-in-time check snapshot, not an all-green or merge-readiness claim. Recheck the pull request's current head and checks before review or merge. The repository's main branch remains unchanged by this research addendum until the pull request is reviewed and merged.
+
+
+## 14. Global research refresh and live delivery recheck — 2026-12-25 (later poll)
+
+### New/confirmed official research observations
+
+- The 1EdTech standards portal currently identifies Edu-API as the higher-education enterprise data exchange standard for organizations, courses, enrolments and outcomes across SIS, LMS and campus applications; LTI covers secure tool launch and exchange; OneRoster is the K–12 counterpart. ULMS should use Edu-API for higher-education domain exchange and LTI 1.3 for tool integration rather than incorrectly applying OneRoster as the primary university SIS contract. https://standards.1edtech.org/
+- 1EdTech's roadmap lists Edu-API early-adopter implementations and certification-suite work, including a planned higher-education Gradebook Service. Treat this as a standards-evolution signal: keep the ULMS gradebook adapter versioned and avoid hard-coupling to an unstable draft/service profile. https://www.1edtech.org/standards/roadmap
+- QTI 3.0.1 provides a public interchange specification for assessment items, tests, usage data and results reporting, including accessibility-related delivery support. Map QTI packages through a validation/scanning adapter; never execute imported content as trusted application code. https://www.imsglobal.org/spec/qti/v3p0/impl/
+- CASE 1.1 and Caliper can link machine-readable outcomes/frameworks to learning activities and analytics. Preserve framework/item identifiers and versioned provenance, and keep analytics events distinct from authoritative grade or transcript records. https://www.imsglobal.org/spec/case/v1p1/impl/
+- OWASP's current multi-tenant guidance explicitly extends isolation beyond HTTP and database queries to asynchronous work, queues, storage, caches, audit and tenant-aware resource controls. Classify each job as global, tenant-scoped or explicitly cross-tenant; authenticate its producer; re-establish and reauthorize scope at consumption; scope idempotency and dead-letter access. https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html
+- OWASP Secure by Design guidance reinforces idempotent handlers, local ACID transactions, saga orchestration and compensating actions for multi-service workflows. This supports ULMS transactional outbox/inbox plus explicit reconciliation rather than pretending cross-service delivery is exactly once. https://owasp.github.io/www-project-secure-by-design-framework/
+- OWASP's MCP security testing guidance is a relevant design input for ULMS agent/tool execution: authenticate and authorize each operation, isolate tenant context in model/tool state, and do not treat a generic approval as permission for a later unrelated high-impact action. https://github.com/OWASP/MCP-Security-Testing-Guide/blob/main/04.%20Secure%20MCP%20Development.md
+
+### Primary repository state recheck
+
+- `developulms/ulms` main remains at `1bc02580d8dd28329f687d09dfdbe7499c7ad011`; no change to main is claimed by this checkpoint.
+- The open pull request collection returned 73 PRs. This is a point-in-time count and must be refreshed before future integration decisions.
+- PR #1162 (COM-004 render-input hardening) exact head `0ef152d6586c31e76113fb5428ff8c4a8efa935c`: all six checks completed successfully (CodeQL, workspace install/typecheck/build, TypeScript/JavaScript analysis, dependency review, API container image and required governance documents). It remains a draft and is not module acceptance.
+- PR #1143 (offline conflict persistence/review) exact head `a790f6ff15b49acb45ada81d1339c706dde9bf4d`: all eight reported checks completed successfully; it remains a draft and targets the dependency branch `feature/off-004-sync-conflict-resolution`, not main. Its dependency chain must be reconciled before integration.
+- PR #1161 is a one-line catalogue row-integrity correction and its exact-head checks were all successful. It remains a draft; review the row and table structure before promoting it.
+- PRs #1144–#1147 are separate library, admissions, analytics and people security-hardening increments. Their changes overlap shared strict-record patterns but must be integrated against the relevant domain branch and tests, not cherry-picked blindly.
+- PR #1160's latest observed head is `92c41e8b21340ddbb1b8a4d43c4b4f6438b9254b`. On that exact head, repository governance and dependency review passed; CodeQL and ULMS CI were still running at the last poll. Do not mark the research PR ready/merged until all required checks are green and the content is reviewed.
+
+### Workstream-wide implementation implications
+
+1. Standardize a versioned interoperability boundary for Edu-API, LTI 1.3, QTI 3, CASE, Caliper, credentials, library and finance formats; store source/version/provenance and validate every import/export.
+2. Enforce immutable server-derived tenant context at HTTP, worker, queue, event, cache, storage and agent/tool boundaries; reauthorize delayed work and make idempotency/deduplication tenant-aware.
+3. Use bounded local transactions and outbox/inbox within services; orchestrate long-running provisioning, payment, integration and deployment as sagas with explicit compensation and reconciliation.
+4. Keep official academic outcomes and finance ledger records separate from analytics/telemetry and offline optimistic state.
+5. For autonomous agents, use per-action capability grants, resource-bound approvals, expiry, actor identity, audit and policy checks at execution time; do not allow broad conversational intent to become unrestricted platform authority.
+6. Treat standards mapping, OWASP controls and documented architecture as requirements; do not claim certification, legal compliance, security assurance or production readiness without corresponding evidence.
