@@ -1,5 +1,5 @@
 import { TenantOwnedDocument } from "../tenancy/tenant-mongo-collection";
-import { AttendanceSessionState, AttendanceStatus } from "./attendance-policy";
+import type { AttendanceSessionState, AttendanceStatus } from "./attendance-policy";
 
 export interface AttendanceSessionDocument extends TenantOwnedDocument {
   _id: string;
