@@ -819,3 +819,17 @@ No research reference above independently establishes ULMS compliance, certifica
 - Its post-merge mainline workflows were still queued at the time of this note.
 - Do not promote or merge other drafts solely because a prior head passed. Re-fetch the exact head, complete check suite, dependencies, reviews and mergeability immediately before promotion.
 - No source-code module status is changed by this checkpoint.
+
+
+
+## Source implementation advances after the parity checkpoint — 2026-12-25
+
+Three source-code increments have since merged into the primary repository:
+
+- [PPL-005 PR #1147](https://github.com/developulms/ulms/pull/1147), merge commit `eceea522167a251cb5b26c2267881a32a6b75eec`: hardened people-document metadata creation, release, revocation and persisted-record validation using descriptor-based null-prototype snapshots; rejects Proxy inputs before reflection and adds adversarial regression tests. This remains a policy-boundary increment, not encrypted storage, malware scanning, durable persistence or full document workflow acceptance.
+- [COM-005 PR #714](https://github.com/developulms/ulms/pull/714), merge commit `ee6d01ba1bdefbfc3226f9165be03475fdf89e1c`: adds category/channel defaults, validated partial preference updates, immutable normalized preferences and mandatory in-app security/system notice handling. Persistence, authenticated self-service API, trusted tenant/subject binding, audit/outbox, provider delivery and UI acceptance remain outstanding.
+- [PLT-004 PR #713](https://github.com/developulms/ulms/pull/713), merge commit `aadc769233336cccc521732ce515f8ffa9cd64a3`: adds fail-closed platform/tenant feature-flag scope evaluation, rollout validation and deterministic SHA-256 percentage bucketing. MongoDB persistence, MAC administration, RBAC/ABAC, audit/outbox, cache consistency and replica-set acceptance remain outstanding.
+
+For #714 and #713, all five required exact-head PR workflow groups were green before merge: ULMS CI, repository governance, CodeQL, dependency review and API container image. Post-merge mainline workflows were still in progress or cancelled/queued when checked; do not report those post-merge runs as passed. PR #1147 was previously merged after its required exact-head checks passed.
+
+These merges are implementation increments only. The canonical 91-module register remains 91 In Progress, 0 Planned, 0 fully accepted and 0 production accepted until each module satisfies its full acceptance contract. The 16 workstreams continue in parallel; the catalogue status is not automatically advanced merely because a policy increment merges.
