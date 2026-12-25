@@ -210,7 +210,7 @@ export class AttendanceService {
       if (!current) throw new NotFoundException("Attendance session was not found.");
       if (current.status !== "scheduled") throw new ConflictException("Only a scheduled attendance session without recorded attendance can be cancelled.");
       if (current.updatedAt.getTime() !== expected.getTime()) throw new ConflictException("Attendance session changed; reload and retry.");
-      if (await this.records.countDocuments({ sessionId }) > 0) throw new ConflictException("A session with attendance records cannot be cancelled.");
+      if (await this.records.countDocuments({ sessionId }, session) > 0) throw new ConflictException("A session with attendance records cannot be cancelled.");
       const now = new Date();
       const updatedAt = new Date(Math.max(now.getTime(), current.updatedAt.getTime() + 1));
       const result = await this.sessions.updateOne({ _id: sessionId, status: "scheduled", updatedAt: current.updatedAt },
