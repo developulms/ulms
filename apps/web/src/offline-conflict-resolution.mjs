@@ -11,7 +11,7 @@ function timestamp(value) {
   return value === null || (typeof value === "string" &&
     Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value);
 }
-function snapshot(value) {
+export function normalizeCourseProgressSnapshot(value) {
   if (!value || typeof value !== "object" || Array.isArray(value) ||
       (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null)) {
     throw new OfflineConflictError("Conflict snapshots must be plain data objects.");
@@ -38,11 +38,11 @@ function snapshot(value) {
   if ((result.progressPercent === 100) !== (result.completedAt !== null)) {
     throw new OfflineConflictError("Completion timestamps must agree with 100-percent completion.");
   }
-  return result;
+  return Object.freeze(result);
 }
 export function resolveCourseProgressConflict(localValue, serverValue) {
-  const local = snapshot(localValue);
-  const server = snapshot(serverValue);
+  const local = normalizeCourseProgressSnapshot(localValue);
+  const server = normalizeCourseProgressSnapshot(serverValue);
   if (local.courseId !== server.courseId || local.activityId !== server.activityId) {
     return Object.freeze({ decision: "manual-review", reason: "resource-identity-mismatch" });
   }
