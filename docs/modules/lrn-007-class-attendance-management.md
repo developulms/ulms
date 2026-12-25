@@ -21,7 +21,16 @@ The pure evaluateAttendanceRecording policy establishes a deterministic decision
 
 The evaluator is not an authentication, tenant-isolation or persistence boundary. Callers must obtain permissions from the trusted authorization layer and must persist accepted changes through tenant-scoped repositories with transactional audit/outbox evidence.
 
-## API foundation prepared in the current implementation increment\n\n- Added authenticated tenant-guarded endpoints to create/list attendance sessions, open/close/cancel scheduled sessions, record/correct attendance, and list session records.\n- Added strict MongoDB migration `0059` for tenant-owned session and attendance-record collections, with bounded query indexes and a unique session/enrollment record key.\n- Session creation validates an active course offering and its canonical `calendarId:termCode` reference, then registers an `attendance` term dependency in the same transaction as the session and outbox event.\n- Attendance capture resolves an active enrollment from the tenant resource registry rather than trusting a caller-supplied student ID. It applies the existing mark/correction/absence policy and optimistic record revisions.\n- Session and record mutations use tenant-scoped collections and transaction-bound outbox/activity events. This increment does not yet provide a separate immutable before/after correction ledger or full security-audit evidence.\n- Focused migration and service tests have been added alongside the existing attendance policy tests. CI has not yet run on this branch.\n\n## Remaining implementation
+## API foundation prepared in the current implementation increment
+
+- Added authenticated tenant-guarded endpoints to create/list attendance sessions, open/close/cancel scheduled sessions, record/correct attendance, and list session records.
+- Added strict MongoDB migration `0059` for tenant-owned session and attendance-record collections, with bounded query indexes and a unique session/enrollment record key.
+- Session creation validates an active course offering and its canonical `calendarId:termCode` reference, then registers an `attendance` term dependency in the same transaction as the session and outbox event.
+- Attendance capture resolves an active enrollment from the tenant resource registry rather than trusting a caller-supplied student ID. It applies the existing mark/correction/absence policy and optimistic record revisions.
+- Session and record mutations use tenant-scoped collections and transaction-bound outbox/activity events. This increment does not yet provide a separate immutable before/after correction ledger or full security-audit evidence.
+- Focused migration and service tests have been added alongside the existing attendance policy tests. CI has not yet run on this branch.
+
+## Remaining implementation
 
 1. Timezone-safe recurrence, calendar/DST exception handling, attendance sessions for every occurrence and bulk scheduling.
 2. Roster derivation from active course offering enrolments; never accept arbitrary student IDs as proof of roster membership.
