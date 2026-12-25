@@ -44,3 +44,11 @@ test("assignment snapshots and validates every queue entry before FIFO compariso
   assert.throws(()=>assignment(current,[hidden]),BadRequestException);
   assert.throws(()=>assignment(current,[current,{...current,holdId:"hold-002"}]),BadRequestException);
 });
+
+test("assignment rejects sparse and hostile queue arrays instead of skipping entries",()=>{
+  const current=hold();
+  const sparse=[];sparse.length=2;sparse[1]=current;
+  assert.throws(()=>assignment(current,sparse),BadRequestException);
+  const hostileArray=new Proxy([current],{getOwnPropertyDescriptor(){throw new Error("array reflection trap");}});
+  assert.throws(()=>assignment(current,hostileArray),BadRequestException);
+});
