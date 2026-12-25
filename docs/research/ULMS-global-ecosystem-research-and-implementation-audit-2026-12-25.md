@@ -786,3 +786,36 @@ Source: https://pages.nist.gov/zero-trust-architecture/
 - W3C advises using WCAG 2.2 for current accessibility work: https://www.w3.org/TR/WCAG22/
 
 No research reference above independently establishes ULMS compliance, certification, production readiness or module acceptance. Those claims require implementation-specific evidence and appropriately scoped testing.
+
+
+
+## Dual-repository parity and exact-head verification checkpoint — 2026-12-25 (later session)
+
+### Companion research synchronization completed
+
+- Companion repository PR [#395](https://github.com/helloinnovators4/ulms/pull/395) merged into `helloinnovators4/ulms` main at merge commit `8b57d35be52dcc6ec5e8e0c2f5d93ee53a07431e`.
+- The merged change adds the 25 December comparative platform and zero-trust research refresh to the companion research audit and links it from the companion README.
+- The final PR head `32a3788ec9be1de54b671ad818250da10b7c7168` passed exact-head ULMS CI, CodeQL, dependency vulnerability audit and repository governance. The post-merge push workflows for merge commit `8b57d35be52dcc6ec5e8e0c2f5d93ee53a07431e` were queued at the time of this checkpoint; they are not recorded as passed.
+- This is a research/documentation parity improvement only. It does not reconcile source code, tests, migrations, runtime behavior, deployments or module acceptance.
+
+### Repository tree comparison and reconciliation guard
+
+- Primary main tree at `06d004ee73a11fbc9606f04b6bbe26182062eff5`: 1,292 entries, non-truncated recursive tree.
+- Companion main tree at `50251c6d68df67a40b3ec696a14015bcbc8238aa`: 567 entries, non-truncated recursive tree.
+- A prior comparison snapshot recorded 115 shared paths, 1,177 primary-only paths and 452 companion-only paths. Recompute the path-level diff before any bulk reconciliation; directory-layout and casing differences may affect path matching.
+- Preserve both histories and reconcile file/subsystem changes through reviewed, conflict-aware PRs. Never bulk-copy one repository over the other.
+
+### Current programme interpretation
+
+- Primary canonical catalogue: 91 unique atomic module IDs, all labelled In Progress; 0 Planned; 0 fully implemented and verified; 0 production accepted.
+- The 91 In Progress labels represent partial or active delivery, including policy-only, test-only, API-only and UI-only increments. They do not mean 91 complete operational modules.
+- The historical 12 In Progress / 79 Planned snapshot is superseded and must not be reused as the current baseline.
+- Continue all 16 workstreams in parallel, respecting immutable tenant context, identity, authorization, transactional persistence, audit/outbox and exact-head test dependencies.
+- Keep acceptance evidence separate from CI evidence. Passing checks prove only the commit and tests actually exercised.
+
+### Exact-head promotion discipline
+
+- Companion PR #395 was promoted from draft only after the final head was inspected and all four required workflow groups passed; it was merged with an expected-head SHA guard.
+- Its post-merge mainline workflows were still queued at the time of this note.
+- Do not promote or merge other drafts solely because a prior head passed. Re-fetch the exact head, complete check suite, dependencies, reviews and mergeability immediately before promotion.
+- No source-code module status is changed by this checkpoint.
