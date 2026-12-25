@@ -171,6 +171,35 @@ export function createScopedOfflineCache({ storage, now = () => Date.now() }) {
       return assertSafePayload(entry.payload);
     },
 
+    async delete({ tenantId, subjectId, kind, recordId }) {
+      const scope = scopeKey(tenantId, subjectId);
+      const key = recordKey(scope, kind, recordId);
+      const existing = await storage.get(key);
+      if (!existing) return false;
+      await storage.delete(key);
+      return true;
+    },
+
+    async list({ tenantId, subjectId, kind }) {
+      const scope = scopeKey(tenantId, subjectId);
+      if (!ALLOWED_KINDS.has(kind)) throw new TypeError("OFFLINE_RECORD_ID_OR_KIND_INVALID");
+      await this.purgeExpired();
+      const timestamp = now();
+      const entries = await storage.listAll();
+      const records = [];
+      for (const rawEntry of entries) {
+        const entry = snapshotOwnDataRecord(rawEntry, ["key", "scope", "tenantId", "subjectId", "kind", "recordId", "createdAt", "expiresAt", "payload"]);
+        if (!entry || !isValidStoredEntry(entry, timestamp) || entry.scope !== scope ||
+            entry.tenantId !== tenantId || entry.subjectId !== subjectId || entry.kind !== kind) continue;
+        records.push({
+          recordId: entry.recordId,
+          payload: assertSafePayload(entry.payload),
+          expiresAt: entry.expiresAt
+        });
+      }
+      return records.sort((left, right) => left.recordId.localeCompare(right.recordId));
+    },
+
     async clearScope({ tenantId, subjectId }) {
       return storage.deleteScope(scopeKey(tenantId, subjectId));
     },

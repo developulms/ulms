@@ -237,3 +237,22 @@ test("stored-entry getters are rejected without invocation during read and maint
   assert.equal(await cache.purgeExpired(), 1);
   assert.equal(getterCalls, 0);
 });
+
+
+test("lists and deletes only records in the verified tenant, subject and approved content kind", async () => {
+  const storage = memoryStorage();
+  const cache = createScopedOfflineCache({ storage, now: () => 1000 });
+  await cache.put({ ...base, recordId: "course-b", payload: { title: "B" } });
+  await cache.put({ ...base, recordId: "course-a", payload: { title: "A" } });
+  await cache.put({ ...base, subjectId: "user-2", recordId: "other-user", payload: { title: "Other" } });
+  await cache.put({ ...base, kind: "published-academic-calendar", recordId: "calendar", payload: { title: "Calendar" } });
+
+  assert.deepEqual(await cache.list({ tenantId: "tenant-a", subjectId: "user-1", kind: base.kind }), [
+    { recordId: "course-a", payload: { title: "A" }, expiresAt: 3_601_000 },
+    { recordId: "course-b", payload: { title: "B" }, expiresAt: 3_601_000 }
+  ]);
+  assert.equal(await cache.delete({ ...base, recordId: "course-a" }), true);
+  assert.equal(await cache.delete({ ...base, recordId: "missing" }), false);
+  assert.deepEqual((await cache.list({ tenantId: "tenant-a", subjectId: "user-1", kind: base.kind })).map(row => row.recordId), ["course-b"]);
+  assert.deepEqual(await cache.get({ ...base, subjectId: "user-2", recordId: "other-user" }), { title: "Other" });
+});
