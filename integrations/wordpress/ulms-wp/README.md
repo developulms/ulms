@@ -20,7 +20,7 @@ The standalone module registers four WordPress-native public content types, mana
 - **Departments** — faculty/department profile content.
 - **University events** — event descriptions with start/end date and time plus venue metadata.
 
-Dynamic Gutenberg blocks are also registered: University Announcements, Academic Programmes, University Departments and University Events. They use the same published-only queries and bounded item limits as the shortcodes.\n\nShortcodes for public pages:
+Dynamic Gutenberg blocks are also registered: University Announcements, Academic Programmes, University Departments and University Events. They use the same published-only queries and bounded item limits as the shortcodes, with an editor-side item-count control and server-side preview.\n\nShortcodes for public pages:
 
 - [ulms_announcements limit="10"]
 - [ulms_programs limit="10"]
