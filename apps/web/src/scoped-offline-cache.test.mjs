@@ -260,19 +260,30 @@ test("lists and deletes only records in the verified tenant, subject and approve
 test("public cache methods snapshot trusted scope inputs and reject accessors without invoking them", async () => {
   const cache = createScopedOfflineCache({ storage: memoryStorage(), now: () => 1000 });
   let getterCalls = 0;
-  const hostile = extra => {
-    const value = { ...base, ...extra };
+  const hostileScope = input => {
+    const value = { ...input };
     Object.defineProperty(value, "tenantId", {
       enumerable: true,
       get() { getterCalls += 1; throw new Error("scope getter must not execute"); }
     });
     return value;
   };
-  await assert.rejects(cache.put({ ...hostile(), payload: { title: "x" } }), /OFFLINE_INPUT_INVALID/);
-  await assert.rejects(cache.get(hostile()), /OFFLINE_INPUT_INVALID/);
-  await assert.rejects(cache.delete(hostile()), /OFFLINE_INPUT_INVALID/);
-  await assert.rejects(cache.list({ ...hostile(), kind: base.kind }), /OFFLINE_INPUT_INVALID/);
-  await assert.rejects(cache.clearScope({ tenantId: hostile().tenantId, subjectId: base.subjectId }), /OFFLINE_INPUT_INVALID/);
+  await assert.rejects(cache.put(hostileScope({
+    tenantId: base.tenantId, subjectId: base.subjectId, kind: base.kind,
+    recordId: base.recordId, payload: { title: "x" }
+  })), /OFFLINE_INPUT_INVALID/);
+  await assert.rejects(cache.get(hostileScope({
+    tenantId: base.tenantId, subjectId: base.subjectId, kind: base.kind, recordId: base.recordId
+  })), /OFFLINE_INPUT_INVALID/);
+  await assert.rejects(cache.delete(hostileScope({
+    tenantId: base.tenantId, subjectId: base.subjectId, kind: base.kind, recordId: base.recordId
+  })), /OFFLINE_INPUT_INVALID/);
+  await assert.rejects(cache.list(hostileScope({
+    tenantId: base.tenantId, subjectId: base.subjectId, kind: base.kind
+  })), /OFFLINE_INPUT_INVALID/);
+  await assert.rejects(cache.clearScope(hostileScope({
+    tenantId: base.tenantId, subjectId: base.subjectId
+  })), /OFFLINE_INPUT_INVALID/);
   assert.equal(getterCalls, 0);
 });
 
