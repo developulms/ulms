@@ -1127,7 +1127,7 @@ final class ULMS_WP_Plugin
         }
         check_admin_referer('ulms_wp_save_notification_preferences');
         $submitted = isset($_POST['preferences']) && is_array($_POST['preferences'])
-            ? wp_unslash($_POST['preferences'])
+            ? map_deep(wp_unslash($_POST['preferences']), 'sanitize_text_field')
             : [];
         $categories = ['academic', 'finance', 'service', 'system'];
         $channels = ['inApp', 'email', 'push'];
