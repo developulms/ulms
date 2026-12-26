@@ -23,11 +23,12 @@ $plugin = new ULMS_WP_Plugin();
 $clean = $plugin->sanitize_settings([
     'api_base_url' => 'https://example.com',
     'institution_name' => 'Example University',
+    'institution_tagline' => 'One Connected University Ecosystem',
     'oidc_issuer' => 'http://127.0.0.1/issuer',
     'oidc_client_id' => 'public-client',
     'oidc_api_audience' => 'https://example.com',
 ]);
-if ($clean['oidc_issuer'] !== '' || $clean['oidc_client_id'] !== 'public-client') {
+if ($clean['oidc_issuer'] !== '' || $clean['oidc_client_id'] !== 'public-client' || $clean['institution_tagline'] !== 'One Connected University Ecosystem') {
     throw new RuntimeException('OIDC settings validation did not reject an unsafe issuer.');
 }
 
@@ -136,6 +137,9 @@ foreach (['ulms_faculty', 'ulms_program_level', 'ulms_event_category'] as $taxon
 if (!wp_script_is('ulms-wp-blocks-editor', 'registered')) {
     throw new RuntimeException('Standalone Gutenberg editor script was not registered.');
 }
+if (!WP_Block_Type_Registry::get_instance()->is_registered('ulms/university-identity')) {
+    throw new RuntimeException('University identity Gutenberg block was not registered.');
+}
 foreach (['ulms/university-announcements', 'ulms/academic-programmes', 'ulms/university-departments', 'ulms/university-events'] as $block_name) {
     if (!WP_Block_Type_Registry::get_instance()->is_registered($block_name)) {
         throw new RuntimeException('Standalone university Gutenberg block was not registered: ' . $block_name);
@@ -175,6 +179,11 @@ $event_id = wp_insert_post([
 ]);
 if (is_wp_error($announcement_id) || is_wp_error($program_id) || is_wp_error($department_id) || is_wp_error($event_id)) {
     throw new RuntimeException('Standalone content fixtures could not be created.');
+}
+update_option('ulms_wp_settings', $clean);
+$identity_html = do_shortcode('[ulms_university]');
+if (strpos($identity_html, 'Example University') === false || strpos($identity_html, 'One Connected University Ecosystem') === false) {
+    throw new RuntimeException('Configured public university identity did not render correctly.');
 }
 update_post_meta($event_id, '_ulms_wp_event_start', '2099-01-01T10:00');
 update_post_meta($event_id, '_ulms_wp_event_end', '2099-01-01T12:00');
