@@ -21,7 +21,7 @@ Initial standalone modules:
 | Departments | ulms_department | [ulms_departments] |
 | University events | ulms_event | [ulms_events] |
 
-All four types are public, support the block editor/REST API, use WordPress publishing status and revisions, and are managed in the ordinary WordPress dashboard. Shortcode list limits are clamped to 1–25. Public output is escaped and includes only published records.
+All four types are public, support the block editor/REST API, use WordPress publishing status and revisions, and are managed in the ordinary WordPress dashboard. Shared Faculty taxonomy organizes departments and programmes; Programme Level classifies programmes; Event Category organizes events. All taxonomies are hierarchical, public and REST-enabled. Shortcode list limits are clamped to 1–25. Public output is escaped and includes only published records.
 
 Events add start/end date-time and venue fields. Saving requires a valid WordPress nonce and the user's edit_post capability. Dates are checked for valid calendar values and end dates cannot precede start dates.
 
