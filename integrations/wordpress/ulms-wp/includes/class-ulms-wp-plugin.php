@@ -1010,7 +1010,13 @@ final class ULMS_WP_Plugin
                 '</p>' . $this->render_tenant_selector($tenant_ids, '') . '</div>';
         }
         $result = $api->get_v1($base_url, '/notifications/me', $token, $tenant_id, ['limit' => 20]);
-        return $this->render_notifications_section($result);
+        $html = $this->render_notifications_section($result);
+        $notice = get_transient('ulms_wp_notification_update_' . $user_id);
+        delete_transient('ulms_wp_notification_update_' . $user_id);
+        if (is_array($notice) && isset($notice['message']) && is_string($notice['message'])) {
+            $html = '<div class="ulms-wp-notification-notice" role="status">' . esc_html($notice['message']) . '</div>' . $html;
+        }
+        return $html;
     }
 
     /**
@@ -1049,6 +1055,14 @@ final class ULMS_WP_Plugin
             }
             if (($item['readAt'] ?? null) === null) {
                 $html .= '<span class="ulms-wp-notification-unread">' . esc_html__('Unread', 'ulms-university-gateway') . '</span>';
+                $notification_id = is_string($item['notificationId'] ?? null) ? $item['notificationId'] : '';
+                if (preg_match('/^[0-9a-f-]{36}$/iD', $notification_id)) {
+                    $html .= '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+                    $html .= '<input type="hidden" name="action" value="ulms_wp_mark_notification_read" />';
+                    $html .= '<input type="hidden" name="notification_id" value="' . esc_attr($notification_id) . '" />';
+                    $html .= wp_nonce_field('ulms_wp_mark_notification_read_' . $notification_id, '_wpnonce', true, false);
+                    $html .= '<button type="submit">' . esc_html__('Mark as read', 'ulms-university-gateway') . '</button></form>';
+                }
             }
             $html .= '</article></li>';
         }
