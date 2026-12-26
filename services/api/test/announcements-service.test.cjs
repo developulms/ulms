@@ -40,6 +40,35 @@ function fixture(existing = null) {
 }
 const base = { title: "Registration opens", body: "Registration begins Monday.", audience: [{ kind: "ROLE", tenantId: "tenant-a", targetId: "STUDENT" }] };
 
+test("public feed returns only published tenant-wide public announcements and a minimal response", async () => {
+  const f = fixture();
+  const internal = await f.service.create(base);
+  const publicDraft = await f.service.create({
+    ...base,
+    visibility: "PUBLIC",
+    audience: [{ kind: "TENANT", tenantId: "tenant-a" }]
+  });
+  await f.service.transition(publicDraft.id, "publish", 1);
+  const page = await f.service.listPublic("10", "0");
+  assert.equal(page.items.length, 1);
+  assert.equal(page.items[0].id, publicDraft.id);
+  assert.deepEqual(Object.keys(page.items[0]).sort(), ["body", "id", "publishedAt", "title"]);
+  assert.equal(page.items[0].status, undefined);
+  assert.equal(page.page.total, 1);
+  assert.notEqual(page.items[0].id, internal.id);
+  assert.deepEqual(await f.service.getPublic(publicDraft.id), page.items[0]);
+  await assert.rejects(f.service.getPublic(internal.id), /not found/);
+  await f.service.transition(publicDraft.id, "withdraw", 2);
+  await assert.rejects(f.service.getPublic(publicDraft.id), /not found/);
+  assert.equal((await f.service.listPublic()).items.length, 0);
+});
+
+test("public announcement feed validates bounded pagination", async () => {
+  const f = fixture();
+  await assert.rejects(f.service.listPublic("0"), /page size/);
+  await assert.rejects(f.service.listPublic("10", "10001"), /page offset/);
+});
+
 test("creates tenant-scoped drafts with transactional outbox evidence", async () => {
   const f = fixture();
   const result = await f.service.create(base);
