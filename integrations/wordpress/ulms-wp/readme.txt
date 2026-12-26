@@ -8,37 +8,42 @@ Stable tag: 0.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-The WordPress gateway to the ULMS University Ecosystem.
+Connect WordPress institutional websites to the ULMS University Ecosystem.
 
 == Description ==
 
-ULMS University Gateway provides HTTPS API configuration, an administrator-triggered liveness check, a public institution-name shortcode and a server-side read-only API v1 transport for authorized academic course, calendar and admissions intake requests. The protected transport accepts bearer credentials and tenant IDs per call and does not persist credentials.
-
-The current settings screen does not yet provide OIDC sign-in or user-facing screens for the protected v1 routes. Student/lecturer personal records, admissions applications, grades, attendance and production workflows are not included in this development package.
+ULMS University Gateway provides an institutional OIDC Authorization Code + PKCE sign-in flow, verified issuer and token signatures, secure user linking, tenant-selected read-only academic catalogue/calendar/admissions-intake views and a public institution-name shortcode. ULMS remains authoritative for identity, tenant membership and permissions.
 
 == Installation ==
 
 1. Upload the packaged ZIP through Plugins > Add New > Upload Plugin.
-2. Activate ULMS University Gateway in the Plugins screen.
-3. Open Settings > ULMS University Gateway.
-4. Enter an HTTPS ULMS API base URL if a compatible API is available.
-5. Optionally enter the public institution name.
-6. Use the connection check to test the fixed /api/health/live endpoint.
+2. Activate ULMS University Gateway.
+3. Open Settings > ULMS University Gateway and configure the HTTPS ULMS API URL, OIDC issuer, public client ID and ULMS API audience.
+4. Register a public OIDC client with Authorization Code + PKCE S256 and the exact redirect URI shown in the settings page.
+5. Configure the ULMS API verifier with the matching issuer, audience and provider JWKS URI.
+6. Add [ulms_portal] to a WordPress page restricted to signed-in users.
 
-== Shortcode ==
+== Shortcodes ==
 
 [ulms_university]
 
-Displays the locally configured public institution name. It is not synchronized with the ULMS API.
+Displays the locally configured public institution name.
+
+[ulms_portal]
+
+Allows a signed-in WordPress user to link an institutional identity and view authorized academic catalogue, calendar and admissions intake metadata. ULMS verifies tenant membership and permissions for each API request.
 
 == Security ==
 
-The liveness check sends no credentials. Protected v1 transport is GET-only, route-allowlisted, tenant-scoped, uses TLS verification, disables redirects and sends bearer credentials only in request headers. This release does not implement OIDC sign-in, token refresh, user session management or personal-data workflows. A successful liveness response is not a readiness or end-to-end test.
+The plugin is a public OIDC client and does not accept a client secret or request a refresh token. It uses PKCE S256, state and nonce, validates RS256 signatures and binds the access-token subject to the verified ID-token subject. Access tokens are encrypted at rest using AES-256-GCM and sent only in server-side API request headers. No WordPress role grants ULMS access.
+
+The portal currently exposes read-only catalogue, calendar and admissions intake metadata only. It does not expose applicant records, student/lecturer personal records, grades or write operations. Production use requires a live institutional identity-provider and ULMS API configuration plus security and privacy review.
 
 == Changelog ==
 
 = 0.1.0 =
 * Initial independently testable plugin foundation.
-* HTTPS API URL configuration and liveness check.
+* Institutional OIDC Authorization Code + PKCE and signed-token verification.
+* Secure WordPress user-to-institutional-subject linking.
+* Tenant-selected read-only catalogue, calendar and admissions intake portal.
 * Public institution-name shortcode.
-* Server-side read-only v1 API transport foundation.
