@@ -218,6 +218,51 @@ final class ULMS_WP_API_Client
     }
 
     /**
+     * Mark only the authenticated subject's own notification as read.
+     *
+     * @return array{ok: bool, message: string, data?: array<string, mixed>, status?: int}
+     */
+    public function patch_notification_read(string $base_url, string $notification_id, string $access_token, string $tenant_id): array
+    {
+        $normalized = $this->normalize_base_url($base_url);
+        if ($normalized === false ||
+            !preg_match('/^[0-9a-f-]{36}$/iD', $notification_id) ||
+            $access_token === '' || strlen($access_token) > 8192 ||
+            !preg_match('/^[A-Za-z0-9._~+\\/-]+=*$/D', $access_token) ||
+            !preg_match('/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/D', $tenant_id)) {
+            return ['ok' => false, 'message' => __('The notification update request is invalid.', 'ulms-university-gateway')];
+        }
+        $response = wp_safe_remote_request($normalized . '/api/v1/notifications/me/' . rawurlencode($notification_id) . '/read', [
+            'method' => 'PATCH',
+            'timeout' => 8,
+            'redirection' => 0,
+            'sslverify' => true,
+            'reject_unsafe_urls' => true,
+            'limit_response_size' => 16384,
+            'headers' => [
+                'Accept' => 'application/json',
+                'Authorization' => 'Bearer ' . $access_token,
+                'X-Tenant-ID' => $tenant_id,
+            ],
+        ]);
+        if (is_wp_error($response)) {
+            return ['ok' => false, 'message' => __('The notification could not be updated.', 'ulms-university-gateway')];
+        }
+        $status = (int) wp_remote_retrieve_response_code($response);
+        if ($status < 200 || $status >= 300) {
+            return ['ok' => false, 'message' => __('ULMS did not accept the notification update.', 'ulms-university-gateway'), 'status' => $status];
+        }
+        try {
+            $data = json_decode(wp_remote_retrieve_body($response), true, 32, JSON_THROW_ON_ERROR);
+        } catch (JsonException $exception) {
+            return ['ok' => false, 'message' => __('ULMS returned an invalid notification update response.', 'ulms-university-gateway'), 'status' => $status];
+        }
+        return is_array($data)
+            ? ['ok' => true, 'message' => __('Notification marked as read.', 'ulms-university-gateway'), 'data' => $data, 'status' => $status]
+            : ['ok' => false, 'message' => __('ULMS returned an unsupported notification update response.', 'ulms-university-gateway'), 'status' => $status];
+    }
+
+    /**
      * Ask ULMS for the authenticated subject's verified tenant memberships.
      * This route is explicitly allowed without selecting a tenant.
      *
