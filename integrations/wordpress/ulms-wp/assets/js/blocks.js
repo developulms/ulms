@@ -15,6 +15,12 @@
 
     var definitions = [
         {
+            name: 'university-identity',
+            title: wp.i18n.__('University Identity', 'ulms-university-gateway'),
+            description: wp.i18n.__('Display the configured institution name and tagline.', 'ulms-university-gateway'),
+            shortcode: 'ulms_university'
+        },
+        {
             name: 'university-announcements',
             title: wp.i18n.__('University Announcements', 'ulms-university-gateway'),
             description: wp.i18n.__('Display published university announcements.', 'ulms-university-gateway'),
