@@ -15,11 +15,29 @@ function validatePart(value, label) {
 }
 
 function identityScope(identity) {
-  if (!identity || typeof identity !== "object" || Array.isArray(identity)) {
+  if (!identity || typeof identity !== "object" || Array.isArray(identity) ||
+      (Object.getPrototypeOf(identity) !== Object.prototype && Object.getPrototypeOf(identity) !== null)) {
     throw new TypeError("An authenticated tenant and subject identity is required.");
   }
-  return validatePart(identity.tenantId, "tenant identifier") + "\u0000" +
-    validatePart(identity.subjectId, "subject identifier");
+  const keys = Reflect.ownKeys(identity);
+  if (keys.length !== 2 || !keys.includes("tenantId") || !keys.includes("subjectId")) {
+    throw new TypeError("Offline identity must contain only tenant and subject data properties.");
+  }
+  const tenantDescriptor = Object.getOwnPropertyDescriptor(identity, "tenantId");
+  const subjectDescriptor = Object.getOwnPropertyDescriptor(identity, "subjectId");
+  if (!tenantDescriptor || !tenantDescriptor.enumerable ||
+      !Object.prototype.hasOwnProperty.call(tenantDescriptor, "value") ||
+      !subjectDescriptor || !subjectDescriptor.enumerable ||
+      !Object.prototype.hasOwnProperty.call(subjectDescriptor, "value")) {
+    throw new TypeError("Offline identity must contain own enumerable data properties only.");
+  }
+  const tenantId = validatePart(tenantDescriptor.value, "tenant identifier");
+  const subjectId = validatePart(subjectDescriptor.value, "subject identifier");
+  return Object.freeze({
+    tenantId,
+    subjectId,
+    scope: tenantId + "\u0000" + subjectId
+  });
 }
 
 function validatePayload(payload) {
@@ -114,7 +132,7 @@ function recordId(scope, category, key) {
 }
 
 export function createOfflineDataStore(identity, options = {}) {
-  const scope = identityScope(identity);
+  const identitySnapshot = identityScope(identity);\n  const scope = identitySnapshot.scope;
   const factory = options.indexedDB ?? globalThis.indexedDB;
   const now = options.now ?? (() => Date.now());
   let databasePromise;
