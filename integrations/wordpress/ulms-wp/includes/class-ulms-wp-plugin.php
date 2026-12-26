@@ -122,6 +122,10 @@ final class ULMS_WP_Plugin
         $state = $this->random_token(32);
         $nonce = $this->random_token(32);
         $verifier = $this->random_token(48);
+        $encrypted_verifier = $this->encrypt_token($verifier);
+        if ($encrypted_verifier === '') {
+            wp_die(esc_html__('Secure institutional sign-in could not be initialized on this server.', 'ulms-university-gateway'));
+        }
         $challenge = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
         $redirect_uri = $this->callback_url();
         $url = (new ULMS_WP_OIDC_Client())->authorization_url($settings, $state, $nonce, $challenge, $redirect_uri);
@@ -132,7 +136,7 @@ final class ULMS_WP_Plugin
         $return_url = wp_validate_redirect(wp_get_referer() ?: home_url('/'), home_url('/'));
         set_transient('ulms_wp_oidc_state_' . hash('sha256', $state), [
             'nonce' => $nonce,
-            'verifier' => $verifier,
+            'verifier' => $encrypted_verifier,
             'user_id' => get_current_user_id(),
             'redirect_uri' => $redirect_uri,
             'return_url' => $return_url,
@@ -174,7 +178,7 @@ final class ULMS_WP_Plugin
         $tokens = (new ULMS_WP_OIDC_Client())->exchange_code(
             $this->settings(),
             $code,
-            (string) ($record['verifier'] ?? ''),
+            $this->decrypt_token((string) ($record['verifier'] ?? '')) ?: '',
             (string) ($record['redirect_uri'] ?? ''),
             (string) ($record['nonce'] ?? '')
         );
@@ -206,9 +210,13 @@ final class ULMS_WP_Plugin
             }
         }
 
+        $encrypted_access_token = $this->encrypt_token($tokens['access_token']);
+        if ($encrypted_access_token === '') {
+            wp_die(esc_html__('The institutional session could not be stored securely. No account was linked.', 'ulms-university-gateway'));
+        }
         update_user_meta($user_id, self::SUBJECT_META, $tokens['sub']);
         update_user_meta($user_id, self::ISSUER_META, $issuer);
-        update_user_meta($user_id, self::TOKEN_META, $this->encrypt_token($tokens['access_token']));
+        update_user_meta($user_id, self::TOKEN_META, $encrypted_access_token);
         update_user_meta($user_id, self::TOKEN_EXPIRY_META, (int) $tokens['expires_at']);
         $return_url = isset($record['return_url']) ? wp_validate_redirect((string) $record['return_url'], home_url('/')) : home_url('/');
         wp_safe_redirect($return_url);
@@ -415,8 +423,11 @@ final class ULMS_WP_Plugin
         $tenant_id = (string) get_user_meta($user_id, self::TENANT_META, true);
         $html = '<div class="ulms-wp-portal">';
         $html .= '<p>' . esc_html__('Institutional account linked. Access is still determined by ULMS permissions and tenant membership.', 'ulms-university-gateway') . '</p>';
-        $unlink_url = wp_nonce_url(admin_url('admin-post.php?action=ulms_wp_oidc_unlink'), 'ulms_wp_oidc_unlink');
-        $html .= '<p><a href="' . esc_url($unlink_url) . '">' . esc_html__('Unlink institutional account', 'ulms-university-gateway') . '</a></p>';
+        $html .= '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+        $html .= '<input type="hidden" name="action" value="ulms_wp_oidc_unlink" />';
+        $html .= wp_nonce_field('ulms_wp_oidc_unlink', '_wpnonce', true, false);
+        $html .= '<button type="submit">' . esc_html__('Unlink institutional account', 'ulms-university-gateway') . '</button>';
+        $html .= '</form>';
 
         if ($tenant_id === '') {
             $html .= '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
@@ -460,6 +471,13 @@ final class ULMS_WP_Plugin
         }
         $html .= '<p>' . esc_html__('Connect your institutional account to view the academic services available to your role.', 'ulms-university-gateway') . '</p>';
         $html .= '<p><a href="' . esc_url($url) . '">' . esc_html__('Connect institutional account', 'ulms-university-gateway') . '</a></p>';
+        if (is_user_logged_in() && get_user_meta(get_current_user_id(), self::SUBJECT_META, true) !== '') {
+            $html .= '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+            $html .= '<input type="hidden" name="action" value="ulms_wp_oidc_unlink" />';
+            $html .= wp_nonce_field('ulms_wp_oidc_unlink', '_wpnonce', true, false);
+            $html .= '<button type="submit">' . esc_html__('Unlink previous institutional account', 'ulms-university-gateway') . '</button>';
+            $html .= '</form>';
+        }
         $html .= '</div>';
         return $html;
     }
@@ -489,7 +507,7 @@ final class ULMS_WP_Plugin
             $parts = [];
             foreach ($fields as $field) {
                 if (isset($record[$field]) && (is_string($record[$field]) || is_int($record[$field]) || is_float($record[$field]))) {
-                    $value = trim((string) $record[$field]);
+                    $value = trim(substr((string) $record[$field], 0, 500));
                     if ($value !== '') {
                         $parts[] = '<span class="ulms-wp-field"><strong>' . esc_html(ucwords(preg_replace('/([a-z])([A-Z])/', '$1 $2', $field))) . ':</strong> ' . esc_html($value) . '</span>';
                     }
