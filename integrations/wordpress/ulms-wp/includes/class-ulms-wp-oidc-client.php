@@ -102,7 +102,8 @@ final class ULMS_WP_OIDC_Client
     ): string|false {
         $issuer = (string) ($settings['oidc_issuer'] ?? '');
         $client_id = (string) ($settings['oidc_client_id'] ?? '');
-        if ($client_id === '' || strlen($client_id) > 512 || !$this->valid_endpoint($redirect_uri)) {
+        $api_audience = trim((string) ($settings['oidc_api_audience'] ?? ''));
+        if ($client_id === '' || strlen($client_id) > 512 || $api_audience === '' || strlen($api_audience) > 512 || !$this->valid_endpoint($redirect_uri)) {
             return false;
         }
         $metadata = $this->discovery($issuer);
@@ -114,6 +115,7 @@ final class ULMS_WP_OIDC_Client
             'redirect_uri' => $redirect_uri,
             'response_type' => 'code',
             'scope' => 'openid profile email',
+            'resource' => $api_audience,
             'state' => $state,
             'nonce' => $nonce,
             'code_challenge' => $challenge,
