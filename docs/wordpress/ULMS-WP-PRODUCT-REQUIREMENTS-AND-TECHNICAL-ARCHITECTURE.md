@@ -164,3 +164,8 @@ This is a liveness probe only. It does not establish readiness. Future API contr
 | Licensing | GPL-2.0-or-later proposed; verify repository license |
 | Distribution | WordPress.org candidate after policy/security review |
 | Production use | Not authorized by this specification |
+
+
+## WordPress.org distribution identity
+
+The internal project codename remains **ULMS WP**. WordPress.org Plugin Check flags the restricted term “WP” in public plugin names and slugs. The compliant directory-facing identity is therefore **ULMS University Gateway**, with slug `ulms-university-gateway`. The source directory may retain its internal repository path `integrations/wordpress/ulms-wp`; the distributable ZIP must contain the plugin under the compliant `ulms-university-gateway/` directory. This is a distribution-compliance distinction, not a change to the wider ULMS brand.
