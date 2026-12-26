@@ -316,12 +316,16 @@ final class ULMS_WP_Plugin
             wp_die(esc_html__('Your institutional identity or selected workspace could not be verified. Reconnect and try again.', 'ulms-university-gateway'));
         }
 
+        $raw_score = isset($_POST['qualification_score']) && is_string($_POST['qualification_score'])
+            ? trim(wp_unslash($_POST['qualification_score']))
+            : '';
+        $score = preg_match('/^(?:[0-9]{1,3})(?:\\.[0-9]{1,2})?$/D', $raw_score) ? (float) $raw_score : -1;
         $input = [
             'intakeId' => isset($_POST['intake_id']) && is_string($_POST['intake_id']) ? sanitize_text_field(wp_unslash($_POST['intake_id'])) : '',
             'applicantName' => isset($_POST['applicant_name']) && is_string($_POST['applicant_name']) ? sanitize_text_field(wp_unslash($_POST['applicant_name'])) : '',
             'contactEmail' => isset($_POST['contact_email']) && is_string($_POST['contact_email']) ? sanitize_email(wp_unslash($_POST['contact_email'])) : '',
             'qualificationCode' => isset($_POST['qualification_code']) && is_string($_POST['qualification_code']) ? strtoupper(sanitize_text_field(wp_unslash($_POST['qualification_code']))) : '',
-            'qualificationScore' => isset($_POST['qualification_score']) && is_scalar($_POST['qualification_score']) ? (float) wp_unslash($_POST['qualification_score']) : -1,
+            'qualificationScore' => $score,
         ];
         $result = (new ULMS_WP_API_Client())->post_v1(
             (string) ($settings['api_base_url'] ?? ''),
