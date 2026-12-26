@@ -70,6 +70,12 @@ export class NoticeAudienceRecipientResolver {
       return audience.matchMode === "all" ? matches.every(Boolean) : roleMatch || userMatch;
     }).map(row => row.subjectId);
 
-    return [...new Set(recipients)].sort();
+    const resolved = [...new Set(recipients)].sort();
+    if (resolved.length === 0) {
+      throw new ServiceUnavailableException(
+        "The explicit notice audience currently resolves to no active tenant members."
+      );
+    }
+    return resolved;
   }
 }
