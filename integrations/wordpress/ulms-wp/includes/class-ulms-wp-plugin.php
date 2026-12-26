@@ -29,10 +29,31 @@ final class ULMS_WP_Plugin
         add_action('admin_post_ulms_wp_set_tenant', [$this, 'handle_set_tenant']);
         add_action('admin_post_ulms_wp_submit_application', [$this, 'handle_admissions_application']);
         add_action('wp_logout', [$this, 'handle_wordpress_logout'], 10, 1);
+        add_action('template_redirect', [$this, 'disable_portal_page_cache'], 0);
         add_shortcode('ulms_university', [$this, 'render_university_shortcode']);
         add_shortcode('ulms_portal', [$this, 'render_portal_shortcode']);
         add_shortcode('ulms_student_portal', [$this, 'render_student_portal_shortcode']);
         add_shortcode('ulms_applicant_portal', [$this, 'render_applicant_portal_shortcode']);
+    }
+
+    public function disable_portal_page_cache(): void
+    {
+        if (!is_singular()) {
+            return;
+        }
+        $post = get_post();
+        if (!$post || !is_string($post->post_content)) {
+            return;
+        }
+        foreach (['ulms_portal', 'ulms_student_portal', 'ulms_applicant_portal'] as $shortcode) {
+            if (has_shortcode($post->post_content, $shortcode)) {
+                if (!defined('DONOTCACHEPAGE')) {
+                    define('DONOTCACHEPAGE', true);
+                }
+                nocache_headers();
+                return;
+            }
+        }
     }
 
     public function register_admin_page(): void
