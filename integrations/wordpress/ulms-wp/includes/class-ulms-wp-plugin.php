@@ -50,6 +50,7 @@ final class ULMS_WP_Plugin
         foreach (['ulms_portal', 'ulms_student_portal', 'ulms_applicant_portal'] as $shortcode) {
             if (has_shortcode($post->post_content, $shortcode)) {
                 if (!defined('DONOTCACHEPAGE')) {
+                    // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Standard opt-out constant recognized by full-page cache plugins.
                     define('DONOTCACHEPAGE', true);
                 }
                 nocache_headers();
@@ -327,8 +328,10 @@ final class ULMS_WP_Plugin
             wp_die(esc_html__('Sign in before submitting an admissions application.', 'ulms-university-gateway'));
         }
         check_admin_referer('ulms_wp_submit_application');
-        $confirmed = isset($_POST['confirm_details']) && is_string($_POST['confirm_details']) &&
-            wp_unslash($_POST['confirm_details']) === '1';
+        $confirmation = isset($_POST['confirm_details']) && is_string($_POST['confirm_details'])
+            ? sanitize_text_field(wp_unslash($_POST['confirm_details']))
+            : '';
+        $confirmed = $confirmation === '1';
         if (!$confirmed) {
             wp_die(esc_html__('Confirm that the application details are accurate before submitting.', 'ulms-university-gateway'));
         }
@@ -347,7 +350,7 @@ final class ULMS_WP_Plugin
         }
 
         $raw_score = isset($_POST['qualification_score']) && is_string($_POST['qualification_score'])
-            ? trim(wp_unslash($_POST['qualification_score']))
+            ? trim(sanitize_text_field(wp_unslash($_POST['qualification_score'])))
             : '';
         $score = preg_match('/^(?:[0-9]{1,3})(?:\\.[0-9]{1,2})?$/D', $raw_score) ? (float) $raw_score : -1;
         $input = [
