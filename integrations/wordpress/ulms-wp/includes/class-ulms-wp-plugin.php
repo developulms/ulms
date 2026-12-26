@@ -558,9 +558,37 @@ final class ULMS_WP_Plugin
             return $this->render_link_prompt(__('Your institutional session expired. Reconnect your account to continue.', 'ulms-university-gateway'));
         }
 
+        $api = new ULMS_WP_API_Client();
+        $base_url = (string) ($settings['api_base_url'] ?? '');
+        $session = $api->get_auth_session($base_url, $token);
+        if (empty($session['ok']) || !is_array($session['data']['tenantIds'] ?? null)) {
+            return $this->render_link_prompt(__('ULMS could not verify your current institutional session. Reconnect or contact your institution administrator.', 'ulms-university-gateway'));
+        }
+        $tenant_ids = $session['data']['tenantIds'];
+        if ($tenant_ids === []) {
+            return '<div class="ulms-wp-portal"><p>' .
+                esc_html__('The verified institutional identity has no active ULMS institution memberships.', 'ulms-university-gateway') .
+                '</p></div>';
+        }
+
         $tenant_id = (string) get_user_meta($user_id, self::TENANT_META, true);
+        if ($tenant_id !== '' && !in_array($tenant_id, $tenant_ids, true)) {
+            delete_user_meta($user_id, self::TENANT_META);
+            $tenant_id = '';
+        }
+        if ($tenant_id === '') {
+            $active_tenant = (string) ($session['data']['activeTenantId'] ?? '');
+            if ($active_tenant !== '' && in_array($active_tenant, $tenant_ids, true)) {
+                $tenant_id = $active_tenant;
+                update_user_meta($user_id, self::TENANT_META, $tenant_id);
+            } elseif (count($tenant_ids) === 1) {
+                $tenant_id = (string) $tenant_ids[0];
+                update_user_meta($user_id, self::TENANT_META, $tenant_id);
+            }
+        }
+
         $html = '<div class="ulms-wp-portal">';
-        $html .= '<p>' . esc_html__('Institutional account linked. Access is still determined by ULMS permissions and tenant membership.', 'ulms-university-gateway') . '</p>';
+        $html .= '<p>' . esc_html__('Institutional account linked. ULMS verifies your membership and permissions for every request.', 'ulms-university-gateway') . '</p>';
         $html .= '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
         $html .= '<input type="hidden" name="action" value="ulms_wp_oidc_unlink" />';
         $html .= wp_nonce_field('ulms_wp_oidc_unlink', '_wpnonce', true, false);
@@ -568,23 +596,17 @@ final class ULMS_WP_Plugin
         $html .= '</form>';
 
         if ($tenant_id === '') {
-            $html .= '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
-            $html .= '<input type="hidden" name="action" value="ulms_wp_set_tenant" />';
-            $html .= wp_nonce_field('ulms_wp_set_tenant', '_wpnonce', true, false);
-            $html .= '<label for="ulms-wp-tenant">' . esc_html__('Institution workspace ID', 'ulms-university-gateway') . '</label> ';
-            $html .= '<input id="ulms-wp-tenant" name="tenant_id" type="text" maxlength="128" required />';
-            $html .= '<button type="submit">' . esc_html__('Select workspace', 'ulms-university-gateway') . '</button>';
-            $html .= '</form></div>';
+            $html .= $this->render_tenant_selector($tenant_ids, '');
+            $html .= '</div>';
             return $html;
         }
 
-        $api = new ULMS_WP_API_Client();
-        $base_url = (string) ($settings['api_base_url'] ?? '');
-        $html .= '<p>' . esc_html__('Selected workspace:', 'ulms-university-gateway') . ' ' . esc_html($tenant_id) . '</p>';
+        $html .= '<p>' . esc_html__('Selected institution workspace:', 'ulms-university-gateway') . ' ' . esc_html($tenant_id) . '</p>';
+        $html .= $this->render_tenant_selector($tenant_ids, $tenant_id);
         $html .= $this->render_api_section(
             __('Academic catalogue', 'ulms-university-gateway'),
             $api->get_v1($base_url, '/academic/courses', $token, $tenant_id, ['status' => 'active', 'limit' => 25]),
-            ['code', 'title', 'description', 'status', 'credits', 'level']
+            ['code', 'title', 'description', 'status', 'credits']
         );
         $html .= $this->render_api_section(
             __('Academic calendars', 'ulms-university-gateway'),
@@ -592,11 +614,36 @@ final class ULMS_WP_Plugin
             ['name', 'academicYearCode', 'startDate', 'endDate', 'status', 'timezone']
         );
         $html .= $this->render_api_section(
-            __('Admissions intakes', 'ulms-university-gateway'),
+            __('Open admissions intakes', 'ulms-university-gateway'),
             $api->get_v1($base_url, '/admissions/intakes', $token, $tenant_id, ['status' => 'open', 'limit' => 25]),
-            ['name', 'title', 'programId', 'status', 'opensAt', 'closesAt', 'applicationStart', 'applicationEnd']
+            ['code', 'name', 'programId', 'status', 'opensAt', 'closesAt']
         );
         $html .= '</div>';
+        return $html;
+    }
+
+    /**
+     * Render a workspace selector populated only from the ULMS-verified session.
+     *
+     * @param string[] $tenant_ids
+     */
+    private function render_tenant_selector(array $tenant_ids, string $selected): string
+    {
+        $html = '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+        $html .= '<input type="hidden" name="action" value="ulms_wp_set_tenant" />';
+        $html .= wp_nonce_field('ulms_wp_set_tenant', '_wpnonce', true, false);
+        $html .= '<label for="ulms-wp-tenant">' . esc_html__('Institution workspace', 'ulms-university-gateway') . '</label> ';
+        $html .= '<select id="ulms-wp-tenant" name="tenant_id" required>';
+        $html .= '<option value="">' . esc_html__('Choose a workspace', 'ulms-university-gateway') . '</option>';
+        foreach ($tenant_ids as $tenant_id) {
+            if (!is_string($tenant_id)) {
+                continue;
+            }
+            $html .= '<option value="' . esc_attr($tenant_id) . '"' . selected($selected, $tenant_id, false) . '>' . esc_html($tenant_id) . '</option>';
+        }
+        $html .= '</select> ';
+        $html .= '<button type="submit">' . esc_html__('Select workspace', 'ulms-university-gateway') . '</button>';
+        $html .= '</form>';
         return $html;
     }
 
