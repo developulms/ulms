@@ -121,6 +121,9 @@ final class ULMS_WP_Plugin
         if (!is_user_logged_in() || !current_user_can('read')) {
             wp_die(esc_html__('Sign in to WordPress before linking an institutional account.', 'ulms-university-gateway'));
         }
+        if (wp_parse_url(home_url(), PHP_URL_SCHEME) !== 'https') {
+            wp_die(esc_html__('Institutional sign-in requires this WordPress website to use HTTPS.', 'ulms-university-gateway'));
+        }
         check_admin_referer('ulms_wp_oidc_start');
 
         $settings = $this->settings();
