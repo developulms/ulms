@@ -133,6 +133,9 @@ foreach (['ulms_faculty', 'ulms_program_level', 'ulms_event_category'] as $taxon
         throw new RuntimeException('Standalone university taxonomy was not registered: ' . $taxonomy);
     }
 }
+if (!wp_script_is('ulms-wp-blocks-editor', 'registered')) {
+    throw new RuntimeException('Standalone Gutenberg editor script was not registered.');
+}
 foreach (['ulms/university-announcements', 'ulms/academic-programmes', 'ulms/university-departments', 'ulms/university-events'] as $block_name) {
     if (!WP_Block_Type_Registry::get_instance()->is_registered($block_name)) {
         throw new RuntimeException('Standalone university Gutenberg block was not registered: ' . $block_name);
