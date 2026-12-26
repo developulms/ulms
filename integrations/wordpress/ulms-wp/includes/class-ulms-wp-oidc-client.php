@@ -221,6 +221,8 @@ final class ULMS_WP_OIDC_Client
         $signature = $this->base64url_decode($encoded_signature);
         if (!is_array($header) || !is_array($claims) || $signature === false ||
             ($header['alg'] ?? null) !== 'RS256' ||
+            (isset($header['typ']) && $header['typ'] !== 'JWT') ||
+            isset($header['crit']) || (isset($header['b64']) && $header['b64'] !== true) ||
             !is_string($header['kid'] ?? null) || $header['kid'] === '') return false;
 
         $response = wp_safe_remote_get((string) $metadata['jwks_uri'], [
@@ -235,7 +237,8 @@ final class ULMS_WP_OIDC_Client
             if (is_array($key) && ($key['kid'] ?? null) === $header['kid'] &&
                 ($key['kty'] ?? null) === 'RSA' &&
                 (!isset($key['use']) || $key['use'] === 'sig') &&
-                (!isset($key['alg']) || $key['alg'] === 'RS256')) {
+                (!isset($key['alg']) || $key['alg'] === 'RS256') &&
+                (!isset($key['key_ops']) || (is_array($key['key_ops']) && in_array('verify', $key['key_ops'], true)))) {
                 $matching = $key;
                 break;
             }
@@ -278,6 +281,8 @@ final class ULMS_WP_OIDC_Client
         $signature = $this->base64url_decode($encoded_signature);
         if (!is_array($header) || !is_array($claims) || $signature === false ||
             ($header['alg'] ?? null) !== 'RS256' ||
+            (isset($header['typ']) && $header['typ'] !== 'JWT') ||
+            isset($header['crit']) || (isset($header['b64']) && $header['b64'] !== true) ||
             !is_string($header['kid'] ?? null) || $header['kid'] === '') {
             return false;
         }
