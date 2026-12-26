@@ -87,7 +87,7 @@ test("creates a tenant-owned draft and outbox event in one transaction", async (
 });
 
 test("schedules a draft with compare-and-set and transactional outbox", async () => {
-  const { calls, service, run, session } = setup();
+  const { calls, service, run, session, setAudience } = setup();
   const draft = await run(() => service.create({ title: "Exam timetable", body: "Read the timetable before exams." }));
   const scheduledAt = new Date(Date.now() + 60_000).toISOString();
   setAudience(draft._id);
@@ -103,7 +103,7 @@ test("schedules a draft with compare-and-set and transactional outbox", async ()
 });
 
 test("publishes drafts and withdraws published notices with explicit lifecycle events", async () => {
-  const { calls, service, run } = setup();
+  const { calls, service, run, setAudience } = setup();
   const draft = await run(() => service.create({ title: "Library hours", body: "Extended library opening hours." }));
   setAudience(draft._id);
   const published = await run(() => service.publish(draft._id, { expectedUpdatedAt: draft.updatedAt.toISOString() }));
