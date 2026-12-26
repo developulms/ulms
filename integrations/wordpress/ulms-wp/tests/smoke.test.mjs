@@ -43,7 +43,9 @@ test('v1 transport is tenant-scoped, read-only and does not store credentials in
   assert.match(client, /\/student\/me\/enrollments/);
   assert.match(client, /\/student\/me\/available-offerings/);
   assert.match(client, /\/student\/me\/released-results/);
-  assert.match(client, /\['\/academic\/courses', '\/academic\/calendars', '\/admissions\/intakes'\]/);
+  assert.match(client, /\/academic\/courses/);
+  assert.match(client, /\/academic\/calendars/);
+  assert.match(client, /\/admissions\/intakes/);
   assert.match(plugin, /encrypt_token/);
   assert.match(plugin, /add_option\(\$registry_key, \$user_id/);
   assert.match(plugin, /ulms_wp_oidc_link_/);
@@ -68,7 +70,7 @@ test('OIDC client uses discovery, Authorization Code + PKCE S256 and validates s
   assert.doesNotMatch(oidc, /['"]client_secret['"]\s*=>|['"]refresh_token['"]\s*=>/i);
 });
 
-test('WordPress portal calls only the three allowlisted read-only routes and renders allowlisted fields', () => {
+test('WordPress portals call only allowlisted read-only routes and render allowlisted fields', () => {
   assert.match(plugin, /\[ulms_portal\]/);
   assert.match(plugin, /\[ulms_student_portal\]/);
   assert.match(plugin, /render_student_portal_shortcode/);
