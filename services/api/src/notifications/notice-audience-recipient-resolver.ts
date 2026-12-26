@@ -61,6 +61,7 @@ export class NoticeAudienceRecipientResolver {
     // Re-check match semantics in application code so mocks, future query
     // adapters and database operator changes cannot broaden the result set.
     const recipients = rows.filter(row => {
+      if (row.tenantId !== audience.tenantId || row.status !== "active") return false;
       const roleMatch = audience.roleCodes.length > 0 &&
         Array.isArray(row.roles) && row.roles.some(role => audience.roleCodes.includes(role));
       const userMatch = audience.userIds.length > 0 && audience.userIds.includes(row.subjectId);
