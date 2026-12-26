@@ -2,6 +2,33 @@
 
 **ULMS WP** is the internal project codename. The WordPress.org-facing distribution identity is **ULMS University Gateway** with slug ulms-university-gateway.
 
+## Product modes
+
+ULMS University Gateway has two complementary modes:
+
+- **Standalone WordPress mode:** university publishing features work on an ordinary WordPress site without a ULMS API connection.
+- **ULMS integration mode:** WordPress presents public-facing content and authenticated portal entry points while ULMS remains authoritative for identity, academic records, admissions and administrative operations.
+
+The plugin does not connect WordPress directly to MongoDB and does not turn WordPress roles into ULMS permissions.
+
+## Standalone university modules
+
+The standalone module registers four WordPress-native public content types, manageable from the WordPress dashboard and exposed through the block editor/REST API:
+
+- **Announcements** — institutional notices and public communications.
+- **Academic programmes** — programme descriptions and public catalogue content.
+- **Departments** — faculty/department profile content.
+- **University events** — event descriptions with start/end date and time plus venue metadata.
+
+Shortcodes for public pages:
+
+- [ulms_announcements limit="10"]
+- [ulms_programs limit="10"]
+- [ulms_departments limit="10"]
+- [ulms_events limit="10"]
+
+The limit is bounded from 1 to 25. Only published content is displayed. Event metadata is validated on save and public output is escaped. These are local WordPress publishing features; they do not create authoritative student, course-enrolment, timetable or results records in ULMS.
+
 ## Implemented development scope
 
 - WordPress-native configuration for the ULMS HTTPS API URL, institutional OIDC issuer, public OIDC client ID and API audience.
