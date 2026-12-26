@@ -40,7 +40,7 @@ The [ulms_portal] shortcode provides:
 - Server-side API calls only; access tokens never enter browser JavaScript or page output. The plugin calls POST /api/auth/logout on unlink and WordPress logout when the API is reachable, then clears the local access token.
 - Allowlisted output fields and no local caching of academic records.
 
-The admissions section is intake metadata only. It is not an application form. Student/lecturer personal records, grades, attendance, timetable, learning activity, staff records, audience-filtered announcements and write operations are not exposed.
+The admissions section is intake metadata only. It is not an application form. A separate [ulms_student_portal] shortcode uses four self-scoped API routes for the authenticated student's own profile, enrollments, eligible offerings and released results. The underlying services resolve the student only from the active subject-to-student identity link and require self-specific permissions. It does not expose another student's records. Lecturer/staff personal and teaching workflows, attendance, timetable, learning activity, applicant records, audience-filtered announcements and write operations are not exposed.
 
 ## WordPress transport behavior
 
