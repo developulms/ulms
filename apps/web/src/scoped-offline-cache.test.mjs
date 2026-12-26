@@ -301,6 +301,19 @@ test("public cache input snapshots reject symbols, hidden fields, extra keys and
   }
 });
 
+test("public cache input snapshots fail closed when proxy reflection traps throw", async () => {
+  const cache = createScopedOfflineCache({ storage: memoryStorage(), now: () => 1000 });
+  const valid = { ...base, payload: { title: "x" } };
+  const hostileProxies = [
+    new Proxy(valid, { getPrototypeOf() { throw new Error("prototype trap"); } }),
+    new Proxy(valid, { ownKeys() { throw new Error("keys trap"); } }),
+    new Proxy(valid, { getOwnPropertyDescriptor() { throw new Error("descriptor trap"); } })
+  ];
+  for (const input of hostileProxies) {
+    await assert.rejects(cache.put(input), /OFFLINE_INPUT_INVALID/);
+  }
+});
+
 test("public cache writes retain the original tenant and subject when caller input mutates after invocation", async () => {
   const cache = createScopedOfflineCache({ storage: memoryStorage(), now: () => 1000 });
   const input = { ...base, payload: { title: "stable scope" } };
