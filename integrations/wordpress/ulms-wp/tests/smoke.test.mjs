@@ -6,6 +6,7 @@ const root = new URL('../', import.meta.url);
 const bootstrap = await readFile(new URL('ulms-wp.php', root), 'utf8');
 const client = await readFile(new URL('includes/class-ulms-wp-api-client.php', root), 'utf8');
 const plugin = await readFile(new URL('includes/class-ulms-wp-plugin.php', root), 'utf8');
+const oidc = await readFile(new URL('includes/class-ulms-wp-oidc-client.php', root), 'utf8');
 
 test('plugin declares expected identity and version', () => {
   assert.match(bootstrap, /Plugin Name:\s*ULMS University Gateway/);
@@ -37,6 +38,29 @@ test('v1 transport is tenant-scoped, read-only and does not persist credentials'
   assert.match(client, /Authorization'\s*=>\s*'Bearer '/);
   assert.match(client, /'X-Tenant-ID'/);
   assert.match(client, /\['\/academic\/courses', '\/academic\/calendars', '\/admissions\/intakes'\]/);
-  assert.doesNotMatch(plugin, /access_token|Authorization/i);
+  assert.match(plugin, /encrypt_token/);
+  assert.match(plugin, /delete_transient\(\$transient_key\)/);
+  assert.match(plugin, /current_user_can\('read'\)/);
+  assert.match(plugin, /wp_nonce_url\(admin_url\('admin-post.php\?action=ulms_wp_oidc_start'\)/);
   assert.doesNotMatch(client + plugin, /MONGODB_URI|password\s*=/i);
+});
+
+
+test('OIDC client uses discovery, Authorization Code + PKCE S256 and validates signed identity tokens', () => {
+  assert.match(oidc, /code_challenge_method' => 'S256'/);
+  assert.match(oidc, /grant_type' => 'authorization_code'/);
+  assert.match(oidc, /openssl_verify/);
+  assert.match(oidc, /hash_equals\(\$expected_nonce/);
+  assert.match(oidc, /verify_access_token_subject/);
+  assert.match(oidc, /hash_equals\(\$subject, \$access_subject\)/);
+  assert.doesNotMatch(oidc, /client_secret|refresh_token/i);
+});
+
+test('WordPress portal calls only the three allowlisted read-only routes and renders allowlisted fields', () => {
+  assert.match(plugin, /\[ulms_portal\]/);
+  assert.match(plugin, /\/academic\/courses/);
+  assert.match(plugin, /\/academic\/calendars/);
+  assert.match(plugin, /\/admissions\/intakes/);
+  assert.match(plugin, /\['code', 'title', 'description'/);
+  assert.match(plugin, /esc_html\(\$value\)/);
 });
