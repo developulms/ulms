@@ -21,7 +21,7 @@ The selected tenant ID is only a request selector. ULMS validates actual members
 - Refresh-token rotation, single logout or provider-initiated logout.
 - Lecturer/staff teaching and personal workflows, student attendance, timetable or learning activity.
 - Lecturer/staff personal or teaching records.
-- Admissions application submission or applicant records/decisions.
+- Admissions reviewer records, application decisions, applicant provisioning and supporting-document workflows. The applicant portal supports only self-submission and self-read.
 - Announcements, audience-filtered communications, write operations, LTI or Edu-API conformance.
 - Live institutional identity-provider validation, production rollout or WordPress.org publication.
 
@@ -47,6 +47,7 @@ Install the CI ZIP artifact. It installs as **ULMS University Gateway**. Configu
 - [ulms_university] — locally configured public institution name.
 - [ulms_portal] — institutional account linking and read-only catalogue/calendar/intake portal. Place on a page that requires WordPress login.
 - [ulms_student_portal] — self-scoped student profile, enrollment, eligible offering and released-result portal. Place on a page that requires WordPress login.
+- [ulms_applicant_portal] — submit an application to an open intake and view only your own applications. Place on a page that requires WordPress login.
 
 ## Tests
 
@@ -64,6 +65,6 @@ CI runs PHP lint/static tests on PHP 8.0, 8.2 and 8.4; activates the plugin in a
 - AES-256-GCM encrypted access-token storage in user metadata; no refresh token or client secret.
 - Tokens sent only in server-side Authorization headers; never in browser JavaScript, URLs, shortcode output or logs.
 - Every protected request includes a tenant selector, which ULMS independently validates against the trusted identity directory and route permission.
-- Only allowlisted GET routes and output fields; student personal information and released results are restricted to self-scoped API endpoints. No lecturer/staff personal records or direct database access.
+- Only allowlisted GET routes and one constrained applicant POST route are exposed; student personal information, released results and admissions applications are restricted to self-scoped API endpoints. No lecturer/staff personal records or direct database access.
 
 See the product requirements and the versioned API integration contract in docs/wordpress.
