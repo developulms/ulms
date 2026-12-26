@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.2"
@@ -39,7 +39,9 @@ jobs:
         with:
           node-version: 22
       - name: Install WordPress test environment
-        run: npm install --no-save @wordpress/env@10
+        run: |
+          npm install --global npm@latest
+          npm install --no-save @wordpress/env@10
       - name: Configure isolated WordPress environment
         run: |
           cat > .wp-env.json <<'JSON'
@@ -73,7 +75,7 @@ jobs:
           '
       - name: Stop WordPress
         if: always()
-        run: npx wp-env stop
+        run: npx wp-env stop || true
 
   package:
     runs-on: ubuntu-latest
