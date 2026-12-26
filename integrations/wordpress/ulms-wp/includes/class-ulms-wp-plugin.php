@@ -536,7 +536,7 @@ final class ULMS_WP_Plugin
         $html .= $this->render_api_section(
             __('Academic calendars', 'ulms-university-gateway'),
             $api->get_v1($base_url, '/academic/calendars', $token, $tenant_id, ['limit' => 25]),
-            ['name', 'title', 'academicYear', 'startDate', 'endDate', 'status', 'timezone']
+            ['name', 'academicYearCode', 'startDate', 'endDate', 'status', 'timezone']
         );
         $html .= $this->render_api_section(
             __('Admissions intakes', 'ulms-university-gateway'),
@@ -576,16 +576,26 @@ final class ULMS_WP_Plugin
     private function render_api_section(string $title, array $result, array $fields): string
     {
         $html = '<section class="ulms-wp-section"><h2>' . esc_html($title) . '</h2>';
-        if (empty($result['ok']) || !isset($result['data']['items']) || !is_array($result['data']['items'])) {
+        if (empty($result['ok']) || !isset($result['data']) || !is_array($result['data'])) {
             $html .= '<p>' . esc_html__('This information is unavailable to the current institutional account or the ULMS API could not be reached.', 'ulms-university-gateway') . '</p></section>';
             return $html;
         }
-        if ($result['data']['items'] === []) {
+        $data = $result['data'];
+        if (isset($data['items']) && is_array($data['items'])) {
+            $records = $data['items'];
+        } elseif ($data === [] || array_keys($data) === range(0, count($data) - 1)) {
+            // The calendar API returns a bounded array; course and intake APIs return an items envelope.
+            $records = $data;
+        } else {
+            $html .= '<p>' . esc_html__('The ULMS API returned an unsupported response format.', 'ulms-university-gateway') . '</p></section>';
+            return $html;
+        }
+        if ($records === []) {
             $html .= '<p>' . esc_html__('No records are currently available.', 'ulms-university-gateway') . '</p></section>';
             return $html;
         }
         $html .= '<ul>';
-        foreach (array_slice($result['data']['items'], 0, 25) as $record) {
+        foreach (array_slice($records, 0, 25) as $record) {
             if (!is_array($record)) {
                 continue;
             }
