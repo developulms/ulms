@@ -167,6 +167,9 @@ $program_id = wp_insert_post([
     'post_title' => 'Bachelor of Test Studies',
     'post_content' => 'Programme description.',
 ]);
+update_post_meta($program_id, '_ulms_wp_program_award', 'Bachelor of Science');
+update_post_meta($program_id, '_ulms_wp_program_duration', '4 years');
+update_post_meta($program_id, '_ulms_wp_program_mode', 'full_time');
 $department_id = wp_insert_post([
     'post_type' => 'ulms_department',
     'post_status' => 'publish',
@@ -194,6 +197,9 @@ $departments_html = do_shortcode('[ulms_departments]');
 $events_html = do_shortcode('[ulms_events]');
 if (strpos($announcements_html, 'Standalone announcement test') === false ||
     strpos($programs_html, 'Bachelor of Test Studies') === false ||
+    strpos($programs_html, 'Bachelor of Science') === false ||
+    strpos($programs_html, '4 years') === false ||
+    strpos($programs_html, 'Full time') === false ||
     strpos($departments_html, 'Department of Testing') === false ||
     strpos($events_html, 'Future University Open Day') === false ||
     strpos($events_html, 'Main Campus') === false) {
