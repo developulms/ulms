@@ -27,6 +27,7 @@ final class ULMS_WP_Plugin
         add_action('admin_post_ulms_wp_oidc_callback', [$this, 'handle_oidc_callback']);
         add_action('admin_post_ulms_wp_oidc_unlink', [$this, 'handle_oidc_unlink']);
         add_action('admin_post_ulms_wp_set_tenant', [$this, 'handle_set_tenant']);
+        add_action('wp_logout', [$this, 'handle_wordpress_logout'], 10, 1);
         add_shortcode('ulms_university', [$this, 'render_university_shortcode']);
         add_shortcode('ulms_portal', [$this, 'render_portal_shortcode']);
     }
@@ -230,6 +231,7 @@ final class ULMS_WP_Plugin
             wp_die(esc_html__('This institutional identity is already linked to another WordPress account.', 'ulms-university-gateway'));
         }
         update_user_meta($user_id, self::LINK_REGISTRY_META, $registry_key);
+        $this->revoke_user_token($user_id);
         update_user_meta($user_id, self::SUBJECT_META, $tokens['sub']);
         update_user_meta($user_id, self::ISSUER_META, $issuer);
         update_user_meta($user_id, self::TOKEN_META, $encrypted_access_token);
@@ -246,6 +248,7 @@ final class ULMS_WP_Plugin
         }
         check_admin_referer('ulms_wp_oidc_unlink');
         $user_id = get_current_user_id();
+        $this->revoke_user_token($user_id);
         $registry_key = (string) get_user_meta($user_id, self::LINK_REGISTRY_META, true);
         if ($registry_key !== '' && (int) get_option($registry_key, 0) === $user_id) {
             delete_option($registry_key);
@@ -266,16 +269,23 @@ final class ULMS_WP_Plugin
             wp_die(esc_html__('Sign in to select your institutional workspace.', 'ulms-university-gateway'));
         }
         check_admin_referer('ulms_wp_set_tenant');
-        if (!$this->get_access_token(get_current_user_id())) {
+        $user_id = get_current_user_id();
+        $token = $this->get_access_token($user_id);
+        if ($token === false) {
             wp_die(esc_html__('Link a valid institutional account before selecting a workspace.', 'ulms-university-gateway'));
         }
         $tenant_id = isset($_POST['tenant_id']) && is_string($_POST['tenant_id'])
             ? trim(sanitize_text_field(wp_unslash($_POST['tenant_id'])))
             : '';
         if (!preg_match('/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/D', $tenant_id)) {
-            wp_die(esc_html__('Enter a valid institution workspace identifier.', 'ulms-university-gateway'));
+            wp_die(esc_html__('Select a valid institution workspace.', 'ulms-university-gateway'));
         }
-        update_user_meta(get_current_user_id(), self::TENANT_META, $tenant_id);
+        $settings = $this->settings();
+        $session = (new ULMS_WP_API_Client())->get_auth_session((string) ($settings['api_base_url'] ?? ''), $token);
+        if (empty($session['ok']) || !in_array($tenant_id, $session['data']['tenantIds'] ?? [], true)) {
+            wp_die(esc_html__('The selected workspace is not in your verified ULMS membership list.', 'ulms-university-gateway'));
+        }
+        update_user_meta($user_id, self::TENANT_META, $tenant_id);
         wp_safe_redirect(wp_validate_redirect(wp_get_referer() ?: home_url('/'), home_url('/')));
         exit;
     }
@@ -357,6 +367,28 @@ final class ULMS_WP_Plugin
             delete_user_meta($user_id, $meta_key);
         }
         return ['items_removed' => true, 'items_retained' => false, 'messages' => [], 'done' => true];
+    }
+
+    /**
+     * Revoke the current ULMS access token when possible, then clear the local
+     * token. WordPress logout keeps the issuer/subject link for later re-login.
+     */
+    private function revoke_user_token(int $user_id): void
+    {
+        $token = $this->get_access_token($user_id);
+        if ($token !== false) {
+            $settings = $this->settings();
+            (new ULMS_WP_API_Client())->revoke_session((string) ($settings['api_base_url'] ?? ''), $token);
+        }
+        delete_user_meta($user_id, self::TOKEN_META);
+        delete_user_meta($user_id, self::TOKEN_EXPIRY_META);
+    }
+
+    public function handle_wordpress_logout(int $user_id): void
+    {
+        if ($user_id > 0) {
+            $this->revoke_user_token($user_id);
+        }
     }
 
     private function random_token(int $bytes): string
