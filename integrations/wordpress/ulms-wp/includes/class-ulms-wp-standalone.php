@@ -149,6 +149,11 @@ final class ULMS_WP_Standalone
         );
 
         $blocks = [
+            'university-identity' => [
+                'title' => __('University Identity', 'ulms-university-gateway'),
+                'description' => __('Display the configured institution name and tagline.', 'ulms-university-gateway'),
+                'callback' => 'render_identity_block',
+            ],
             'university-announcements' => [
                 'title' => __('University Announcements', 'ulms-university-gateway'),
                 'description' => __('Display published university announcements.', 'ulms-university-gateway'),
@@ -190,6 +195,27 @@ final class ULMS_WP_Standalone
                 'render_callback' => [$this, $block['callback']],
             ]);
         }
+    }
+
+    /**
+     * Render the institution's configured public identity without exposing settings.
+     *
+     * @param array<string, mixed> $attributes
+     */
+    public function render_identity_block($attributes = []): string
+    {
+        $settings = get_option('ulms_wp_settings', []);
+        if (!is_array($settings) || empty($settings['institution_name']) || !is_string($settings['institution_name'])) {
+            return '<section class="ulms-wp-university" aria-label="' . esc_attr__('University identity', 'ulms-university-gateway') . '"><p>' .
+                esc_html__('Set the public institution name in ULMS University Gateway settings.', 'ulms-university-gateway') .
+                '</p></section>';
+        }
+        $name = $settings['institution_name'];
+        $tagline = isset($settings['institution_tagline']) && is_string($settings['institution_tagline'])
+            ? $settings['institution_tagline']
+            : '';
+        return '<section class="ulms-wp-university" aria-label="' . esc_attr__('University identity', 'ulms-university-gateway') . '"><h2>' .
+            esc_html($name) . '</h2>' . ($tagline !== '' ? '<p>' . esc_html($tagline) . '</p>' : '') . '</section>';
     }
 
     public function register_event_meta_box(): void
