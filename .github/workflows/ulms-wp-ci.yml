@@ -99,6 +99,8 @@ jobs:
           '
           npx wp-env run cli wp eval-file /var/www/html/wp-content/plugins/ulms-university-gateway/tests/oidc-runtime.php
           npx wp-env run cli wp eval-file /var/www/html/wp-content/plugins/ulms-university-gateway/tests/plugin-runtime.php
+      - name: Remove test-only files from Plugin Check scan
+        run: rm -rf integrations/wordpress/ulms-university-gateway/tests
       - name: Run WordPress Plugin Check
         run: |
           npx wp-env run cli wp plugin install plugin-check --activate
