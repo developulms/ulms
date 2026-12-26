@@ -8,7 +8,7 @@ const client = await readFile(new URL('includes/class-ulms-wp-api-client.php', r
 const plugin = await readFile(new URL('includes/class-ulms-wp-plugin.php', root), 'utf8');
 
 test('plugin declares expected identity and version', () => {
-  assert.match(bootstrap, /Plugin Name:\s*ULMS WP/);
+  assert.match(bootstrap, /Plugin Name:\s*ULMS University Gateway/);
   assert.match(bootstrap, /Version:\s*0\.1\.0/);
   assert.match(bootstrap, /if \(!defined\('ABSPATH'\)\)/);
 });
