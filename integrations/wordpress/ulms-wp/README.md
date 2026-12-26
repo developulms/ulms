@@ -1,6 +1,6 @@
-# ULMS WP
+# ULMS WP — ULMS University Gateway
 
-The official WordPress gateway to the ULMS University Ecosystem.
+**ULMS WP** remains the internal project codename. The WordPress.org distribution name is **ULMS University Gateway**, because WordPress.org restricts using “WP” in public plugin names and slugs.
 
 ## Current scope (0.1.0 development package)
 
@@ -17,11 +17,11 @@ A successful liveness response is not proof of API readiness or end-to-end integ
 
 ## Installation
 
-Copy this directory to `wp-content/plugins/ulms-wp`, then activate **ULMS WP** from the WordPress Plugins screen. Configure it under **Settings > ULMS WP**.
+Install the packaged ZIP. It installs as **ULMS University Gateway** in the WordPress Plugins screen. Configure it under **Settings > ULMS WP**.
 
 ## Tests
 
-Run the static safety smoke tests from this directory:
+Run the static safety smoke tests from the internal source directory:
 
 ```sh
 node --test tests/smoke.test.mjs
@@ -33,7 +33,7 @@ Lint PHP files when PHP CLI is available:
 find . -name '*.php' -print0 | xargs -0 -n1 php -l
 ```
 
-CI also activates the plugin in an isolated WordPress 6.8 environment and checks shortcode rendering, output escaping and settings sanitization.
+CI activates the plugin in an isolated WordPress 7.2 environment and checks shortcode rendering, output escaping, settings sanitization and the tenant-scoped API transport. PHP syntax and static tests run on PHP 8.0, 8.2 and 8.4.
 
 ## Security boundaries
 
