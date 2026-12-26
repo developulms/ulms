@@ -15,11 +15,11 @@ if (strpos($login_prompt, 'Sign in') === false) {
 
 $plugin = new ULMS_WP_Plugin();
 $clean = $plugin->sanitize_settings([
-    'api_base_url' => 'https://api.example.edu',
+    'api_base_url' => 'https://example.com',
     'institution_name' => 'Example University',
     'oidc_issuer' => 'http://127.0.0.1/issuer',
     'oidc_client_id' => 'public-client',
-    'oidc_api_audience' => 'https://api.example.edu',
+    'oidc_api_audience' => 'https://example.com',
 ]);
 if ($clean['oidc_issuer'] !== '' || $clean['oidc_client_id'] !== 'public-client') {
     throw new RuntimeException('OIDC settings validation did not reject an unsafe issuer.');
@@ -64,11 +64,11 @@ $session_mock = static function ($pre, $args, $url) use (&$captured_logout) {
 };
 add_filter('pre_http_request', $session_mock, 10, 3);
 $api = new ULMS_WP_API_Client();
-$session = $api->get_auth_session('https://api.example.edu', 'synthetic-access-token');
+$session = $api->get_auth_session('https://example.com', 'synthetic-access-token');
 if (empty($session['ok']) || ($session['data']['tenantIds'] ?? []) !== ['tenant-A', 'tenant-B']) {
     throw new RuntimeException('ULMS verified tenant memberships were not retrieved.');
 }
-if (!$api->revoke_session('https://api.example.edu', 'synthetic-access-token')) {
+if (!$api->revoke_session('https://example.com', 'synthetic-access-token')) {
     throw new RuntimeException('ULMS logout endpoint did not revoke the session.');
 }
 $logout_headers = array_change_key_case($captured_logout['headers'] ?? [], CASE_LOWER);
