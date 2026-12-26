@@ -493,7 +493,7 @@ final class ULMS_WP_Plugin
         return base64_encode($iv . $tag . $ciphertext);
     }
 
-    private function decrypt_token(string $encrypted): string|false
+    private function decrypt_token(string $encrypted): string|bool
     {
         if (!function_exists('openssl_decrypt')) {
             return false;
@@ -509,7 +509,7 @@ final class ULMS_WP_Plugin
         return is_string($token) && $token !== '' ? $token : false;
     }
 
-    private function get_access_token(int $user_id): string|false
+    private function get_access_token(int $user_id): string|bool
     {
         $expiry = (int) get_user_meta($user_id, self::TOKEN_EXPIRY_META, true);
         if ($expiry <= time() + 60) {
