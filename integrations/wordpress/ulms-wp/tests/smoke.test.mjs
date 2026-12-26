@@ -8,6 +8,7 @@ const client = await readFile(new URL('includes/class-ulms-wp-api-client.php', r
 const plugin = await readFile(new URL('includes/class-ulms-wp-plugin.php', root), 'utf8');
 const oidc = await readFile(new URL('includes/class-ulms-wp-oidc-client.php', root), 'utf8');
 const standalone = await readFile(new URL('includes/class-ulms-wp-standalone.php', root), 'utf8');
+const publicAnnouncements = await readFile(new URL('includes/class-ulms-wp-public-announcements.php', root), 'utf8');
 const blocks = await readFile(new URL('assets/js/blocks.js', root), 'utf8');
 
 test('plugin declares expected identity and version', () => {
@@ -138,16 +139,13 @@ test('standalone university publishing modules register native content types and
 });
 
 test('public announcements adapter is registered and uses server-side credentials', async () => {
-  const plugin = read('integrations/wordpress/ulms-wp/includes/class-ulms-wp-public-announcements.php');
-  const api = read('integrations/wordpress/ulms-wp/includes/class-ulms-wp-api-client.php');
-  const bootstrap = read('integrations/wordpress/ulms-wp/ulms-wp.php');
-  assert.match(plugin, /ulms_public_announcements/);
-  assert.match(plugin, /ulms_wp_public_api_credentials/);
-  assert.match(plugin, /get_transient/);
-  assert.match(plugin, /set_transient/);
-  assert.match(plugin, /esc_html/);
-  assert.match(plugin, /esc_attr/);
-  assert.doesNotMatch(plugin, /localize_script|wp_add_inline_script/);
-  assert.ok(api.includes("'/communications/announcements'"));
+  assert.match(publicAnnouncements, /ulms_public_announcements/);
+  assert.match(publicAnnouncements, /ulms_wp_public_api_credentials/);
+  assert.match(publicAnnouncements, /get_transient/);
+  assert.match(publicAnnouncements, /set_transient/);
+  assert.match(publicAnnouncements, /esc_html/);
+  assert.match(publicAnnouncements, /esc_attr/);
+  assert.doesNotMatch(publicAnnouncements, /localize_script|wp_add_inline_script/);
+  assert.ok(client.includes("'/communications/announcements'"));
   assert.match(bootstrap, /class-ulms-wp-public-announcements.php/);
 });
