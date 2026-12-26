@@ -914,6 +914,7 @@ final class ULMS_WP_Plugin
 
         $html .= '<p>' . esc_html__('Selected institution workspace:', 'ulms-university-gateway') . ' ' . esc_html($tenant_id) . '</p>';
         $html .= $this->render_tenant_selector($tenant_ids, $tenant_id);
+        $html .= '<p>' . esc_html__('Application details are submitted to your institution and processed under its admissions rules. ULMS checks intake status, application dates, qualification requirements and duplicate submissions.', 'ulms-university-gateway') . '</p>';
         $intakes = $api->get_v1($base_url, '/admissions/intakes', $token, $tenant_id, ['status' => 'open', 'limit' => 25]);
         $html .= $this->render_admissions_intake_forms($intakes, $user_id);
         $applications = $api->get_v1($base_url, '/admissions/me/applications', $token, $tenant_id, ['limit' => 50]);
@@ -948,6 +949,18 @@ final class ULMS_WP_Plugin
             $html .= '<article class="ulms-wp-intake"><h3>' .
                 esc_html((string) ($intake['code'] ?? '')) . ' — ' .
                 esc_html((string) ($intake['name'] ?? '')) . '</h3>';
+            $opens_at = isset($intake['opensAt']) && is_string($intake['opensAt']) ? strtotime($intake['opensAt']) : false;
+            $closes_at = isset($intake['closesAt']) && is_string($intake['closesAt']) ? strtotime($intake['closesAt']) : false;
+            if ($opens_at === false || $closes_at === false) {
+                $html .= '<p>' . esc_html__('The application window is not available for this intake.', 'ulms-university-gateway') . '</p></article>';
+                continue;
+            }
+            $html .= '<p>' . esc_html__('Application window:', 'ulms-university-gateway') . ' ' .
+                esc_html((string) $intake['opensAt']) . ' – ' . esc_html((string) $intake['closesAt']) . '</p>';
+            if (current_time('timestamp', true) < $opens_at || current_time('timestamp', true) >= $closes_at) {
+                $html .= '<p>' . esc_html__('The application window is not currently open for submissions.', 'ulms-university-gateway') . '</p></article>';
+                continue;
+            }
             if (isset($intake['minimumQualificationScore']) && is_numeric($intake['minimumQualificationScore'])) {
                 $html .= '<p>' . esc_html__('Minimum qualification score:', 'ulms-university-gateway') . ' ' .
                     esc_html((string) $intake['minimumQualificationScore']) . '</p>';
