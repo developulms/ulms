@@ -189,7 +189,8 @@ final class ULMS_WP_API_Client
         if (!is_array($data) || !is_string($data['subjectId'] ?? null) || $data['subjectId'] === '' ||
             strlen($data['subjectId']) > 128 || $data['subjectId'] !== trim($data['subjectId']) ||
             !is_array($data['tenantIds'] ?? null) || count($data['tenantIds']) < 1 ||
-            count($data['tenantIds']) > 100) {
+            count($data['tenantIds']) > 100 ||
+            array_keys($data['tenantIds']) !== range(0, count($data['tenantIds']) - 1)) {
             return ['ok' => false, 'message' => __('The ULMS identity session response was incomplete.', 'ulms-university-gateway'), 'status' => $status];
         }
         $tenant_ids = [];
