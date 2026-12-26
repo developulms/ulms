@@ -27,10 +27,12 @@ final class ULMS_WP_Plugin
         add_action('admin_post_ulms_wp_oidc_callback', [$this, 'handle_oidc_callback']);
         add_action('admin_post_ulms_wp_oidc_unlink', [$this, 'handle_oidc_unlink']);
         add_action('admin_post_ulms_wp_set_tenant', [$this, 'handle_set_tenant']);
+        add_action('admin_post_ulms_wp_submit_application', [$this, 'handle_admissions_application']);
         add_action('wp_logout', [$this, 'handle_wordpress_logout'], 10, 1);
         add_shortcode('ulms_university', [$this, 'render_university_shortcode']);
         add_shortcode('ulms_portal', [$this, 'render_portal_shortcode']);
         add_shortcode('ulms_student_portal', [$this, 'render_student_portal_shortcode']);
+        add_shortcode('ulms_applicant_portal', [$this, 'render_applicant_portal_shortcode']);
     }
 
     public function register_admin_page(): void
@@ -290,6 +292,48 @@ final class ULMS_WP_Plugin
             wp_die(esc_html__('The selected workspace is not in your verified ULMS membership list.', 'ulms-university-gateway'));
         }
         update_user_meta($user_id, self::TENANT_META, $tenant_id);
+        wp_safe_redirect(wp_validate_redirect(wp_get_referer() ?: home_url('/'), home_url('/')));
+        exit;
+    }
+
+    public function handle_admissions_application(): void
+    {
+        if (!is_user_logged_in() || !current_user_can('read')) {
+            wp_die(esc_html__('Sign in before submitting an admissions application.', 'ulms-university-gateway'));
+        }
+        check_admin_referer('ulms_wp_submit_application');
+        $user_id = get_current_user_id();
+        $token = $this->get_access_token($user_id);
+        $settings = $this->settings();
+        $tenant_id = (string) get_user_meta($user_id, self::TENANT_META, true);
+        $session = $token !== false
+            ? (new ULMS_WP_API_Client())->get_auth_session((string) ($settings['api_base_url'] ?? ''), $token)
+            : ['ok' => false];
+        $subject = (string) get_user_meta($user_id, self::SUBJECT_META, true);
+        if ($token === false || empty($session['ok']) ||
+            ($session['data']['subjectId'] ?? '') !== $subject ||
+            !in_array($tenant_id, $session['data']['tenantIds'] ?? [], true)) {
+            wp_die(esc_html__('Your institutional identity or selected workspace could not be verified. Reconnect and try again.', 'ulms-university-gateway'));
+        }
+
+        $input = [
+            'intakeId' => isset($_POST['intake_id']) && is_string($_POST['intake_id']) ? sanitize_text_field(wp_unslash($_POST['intake_id'])) : '',
+            'applicantName' => isset($_POST['applicant_name']) && is_string($_POST['applicant_name']) ? sanitize_text_field(wp_unslash($_POST['applicant_name'])) : '',
+            'contactEmail' => isset($_POST['contact_email']) && is_string($_POST['contact_email']) ? sanitize_email(wp_unslash($_POST['contact_email'])) : '',
+            'qualificationCode' => isset($_POST['qualification_code']) && is_string($_POST['qualification_code']) ? strtoupper(sanitize_text_field(wp_unslash($_POST['qualification_code']))) : '',
+            'qualificationScore' => isset($_POST['qualification_score']) && is_scalar($_POST['qualification_score']) ? (float) wp_unslash($_POST['qualification_score']) : -1,
+        ];
+        $result = (new ULMS_WP_API_Client())->post_v1(
+            (string) ($settings['api_base_url'] ?? ''),
+            '/admissions/applications',
+            $token,
+            $tenant_id,
+            $input
+        );
+        set_transient('ulms_wp_admissions_result_' . $user_id, [
+            'ok' => !empty($result['ok']),
+            'message' => (string) ($result['message'] ?? __('The admissions application could not be submitted.', 'ulms-university-gateway')),
+        ], 90);
         wp_safe_redirect(wp_validate_redirect(wp_get_referer() ?: home_url('/'), home_url('/')));
         exit;
     }
@@ -804,6 +848,128 @@ final class ULMS_WP_Plugin
             $html .= '</ul></li>';
         }
         return $html . '</ul></section>';
+    }
+
+    /**
+     * Applicant portal: submit an application to an open intake and view only
+     * the current institutional subject's own application history.
+     */
+    public function render_applicant_portal_shortcode(): string
+    {
+        if (!is_user_logged_in()) {
+            return '<div class="ulms-wp-applicant-portal"><p>' .
+                esc_html__('Sign in to access admissions services.', 'ulms-university-gateway') .
+                ' <a href="' . esc_url(wp_login_url(get_permalink())) . '">' .
+                esc_html__('Sign in', 'ulms-university-gateway') . '</a></p></div>';
+        }
+        nocache_headers();
+        $user_id = get_current_user_id();
+        $subject = (string) get_user_meta($user_id, self::SUBJECT_META, true);
+        $issuer = (string) get_user_meta($user_id, self::ISSUER_META, true);
+        $settings = $this->settings();
+        if ($subject === '' || $issuer !== (string) ($settings['oidc_issuer'] ?? '')) {
+            return $this->render_link_prompt(__('Link your institutional account before opening admissions services.', 'ulms-university-gateway'));
+        }
+        $token = $this->get_access_token($user_id);
+        if ($token === false) {
+            return $this->render_link_prompt(__('Your institutional session expired. Reconnect your account to continue.', 'ulms-university-gateway'));
+        }
+        $api = new ULMS_WP_API_Client();
+        $base_url = (string) ($settings['api_base_url'] ?? '');
+        $session = $api->get_auth_session($base_url, $token);
+        if (empty($session['ok']) || ($session['data']['subjectId'] ?? '') !== $subject ||
+            !is_array($session['data']['tenantIds'] ?? null) || $session['data']['tenantIds'] === []) {
+            return $this->render_link_prompt(__('ULMS could not verify your admissions identity or institution membership.', 'ulms-university-gateway'));
+        }
+        $tenant_ids = $session['data']['tenantIds'];
+        $tenant_id = (string) get_user_meta($user_id, self::TENANT_META, true);
+        if ($tenant_id !== '' && !in_array($tenant_id, $tenant_ids, true)) {
+            delete_user_meta($user_id, self::TENANT_META);
+            $tenant_id = '';
+        }
+        if ($tenant_id === '') {
+            $active_tenant = (string) ($session['data']['activeTenantId'] ?? '');
+            if ($active_tenant !== '' && in_array($active_tenant, $tenant_ids, true)) {
+                $tenant_id = $active_tenant;
+                update_user_meta($user_id, self::TENANT_META, $tenant_id);
+            } elseif (count($tenant_ids) === 1) {
+                $tenant_id = (string) $tenant_ids[0];
+                update_user_meta($user_id, self::TENANT_META, $tenant_id);
+            }
+        }
+        $html = '<div class="ulms-wp-applicant-portal"><h2>' . esc_html__('Admissions services', 'ulms-university-gateway') . '</h2>';
+        $notice = get_transient('ulms_wp_admissions_result_' . $user_id);
+        delete_transient('ulms_wp_admissions_result_' . $user_id);
+        if (is_array($notice) && isset($notice['message'])) {
+            $html .= '<p class="' . (!empty($notice['ok']) ? 'ulms-wp-success' : 'ulms-wp-notice') . '">' . esc_html((string) $notice['message']) . '</p>';
+        }
+        if ($tenant_id === '') {
+            $html .= '<p>' . esc_html__('Choose an institution in which your verified account has an active membership.', 'ulms-university-gateway') . '</p>';
+            return $html . $this->render_tenant_selector($tenant_ids, '') . '</div>';
+        }
+
+        $html .= '<p>' . esc_html__('Selected institution workspace:', 'ulms-university-gateway') . ' ' . esc_html($tenant_id) . '</p>';
+        $html .= $this->render_tenant_selector($tenant_ids, $tenant_id);
+        $intakes = $api->get_v1($base_url, '/admissions/intakes', $token, $tenant_id, ['status' => 'open', 'limit' => 25]);
+        $html .= $this->render_admissions_intake_forms($intakes, $user_id);
+        $applications = $api->get_v1($base_url, '/admissions/me/applications', $token, $tenant_id, ['limit' => 50]);
+        $html .= $this->render_api_section(
+            __('My submitted applications', 'ulms-university-gateway'),
+            $applications,
+            ['intakeId', 'programId', 'status', 'eligibilityStatus', 'qualificationCode', 'qualificationScore', 'submittedAt']
+        );
+        return $html . '</div>';
+    }
+
+    /**
+     * @param array<string, mixed> $result
+     */
+    private function render_admissions_intake_forms(array $result, int $user_id): string
+    {
+        $html = '<section class="ulms-wp-section"><h2>' . esc_html__('Open admissions intakes', 'ulms-university-gateway') . '</h2>';
+        if (empty($result['ok']) || !is_array($result['data']['items'] ?? null)) {
+            return $html . '<p>' . esc_html__('Open admissions intakes are not available to this institutional identity.', 'ulms-university-gateway') . '</p></section>';
+        }
+        if ($result['data']['items'] === []) {
+            return $html . '<p>' . esc_html__('There are no open admissions intakes at this institution.', 'ulms-university-gateway') . '</p></section>';
+        }
+        $user = get_userdata($user_id);
+        $default_name = $user ? (string) $user->display_name : '';
+        $default_email = $user ? (string) $user->user_email : '';
+        foreach (array_slice($result['data']['items'], 0, 25) as $intake) {
+            if (!is_array($intake) || !is_string($intake['_id'] ?? null) ||
+                !is_array($intake['acceptedQualificationCodes'] ?? null)) {
+                continue;
+            }
+            $html .= '<article class="ulms-wp-intake"><h3>' .
+                esc_html((string) ($intake['code'] ?? '')) . ' — ' .
+                esc_html((string) ($intake['name'] ?? '')) . '</h3>';
+            if (isset($intake['minimumQualificationScore']) && is_numeric($intake['minimumQualificationScore'])) {
+                $html .= '<p>' . esc_html__('Minimum qualification score:', 'ulms-university-gateway') . ' ' .
+                    esc_html((string) $intake['minimumQualificationScore']) . '</p>';
+            }
+            $html .= '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+            $html .= '<input type="hidden" name="action" value="ulms_wp_submit_application" />';
+            $html .= '<input type="hidden" name="intake_id" value="' . esc_attr($intake['_id']) . '" />';
+            $html .= wp_nonce_field('ulms_wp_submit_application', '_wpnonce', true, false);
+            $html .= '<p><label>' . esc_html__('Applicant name', 'ulms-university-gateway') .
+                ' <input name="applicant_name" type="text" maxlength="120" required value="' . esc_attr($default_name) . '" /></label></p>';
+            $html .= '<p><label>' . esc_html__('Contact email', 'ulms-university-gateway') .
+                ' <input name="contact_email" type="email" maxlength="255" required value="' . esc_attr($default_email) . '" /></label></p>';
+            $html .= '<p><label>' . esc_html__('Prior qualification', 'ulms-university-gateway') . ' <select name="qualification_code" required>';
+            $html .= '<option value="">' . esc_html__('Choose a qualification', 'ulms-university-gateway') . '</option>';
+            foreach (array_slice($intake['acceptedQualificationCodes'], 0, 30) as $qualification_code) {
+                if (is_string($qualification_code) && preg_match('/^[A-Z0-9][A-Z0-9._-]{1,31}$/D', $qualification_code)) {
+                    $html .= '<option value="' . esc_attr($qualification_code) . '">' . esc_html($qualification_code) . '</option>';
+                }
+            }
+            $html .= '</select></label></p>';
+            $html .= '<p><label>' . esc_html__('Qualification score (0–100)', 'ulms-university-gateway') .
+                ' <input name="qualification_score" type="number" min="0" max="100" step="0.01" required /></label></p>';
+            $html .= '<button type="submit">' . esc_html__('Submit application', 'ulms-university-gateway') . '</button>';
+            $html .= '</form></article>';
+        }
+        return $html . '</section>';
     }
 
     private function render_link_prompt(string $message = ''): string
