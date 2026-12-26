@@ -37,6 +37,7 @@ test("resolves only active tenant membership matches and returns stable unique s
   ]);
   assert.deepEqual(await resolver.resolve(audience), ["user-2", "user-3"]);
   assert.deepEqual(calls[0], {
+    tenantId: "university-a",
     status: "active",
     $or: [{ roles: { $in: ["student"] } }, { subjectId: { $in: ["user-3"] } }]
   });
