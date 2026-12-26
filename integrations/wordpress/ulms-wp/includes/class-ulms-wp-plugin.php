@@ -58,7 +58,7 @@ final class ULMS_WP_Plugin
 
     /**
      * @param mixed $input
-     * @return array{api_base_url: string, institution_name: string, oidc_issuer: string, oidc_client_id: string}
+     * @return array{api_base_url: string, institution_name: string, oidc_issuer: string, oidc_client_id: string, oidc_api_audience: string}
      */
     public function sanitize_settings($input): array
     {
@@ -376,6 +376,9 @@ final class ULMS_WP_Plugin
 
     private function encrypt_token(string $token): string
     {
+        if (!function_exists('openssl_encrypt')) {
+            return '';
+        }
         $iv = random_bytes(12);
         $tag = '';
         $ciphertext = openssl_encrypt($token, 'aes-256-gcm', $this->encryption_key(), OPENSSL_RAW_DATA, $iv, $tag);
@@ -387,6 +390,9 @@ final class ULMS_WP_Plugin
 
     private function decrypt_token(string $encrypted): string|false
     {
+        if (!function_exists('openssl_decrypt')) {
+            return false;
+        }
         $raw = base64_decode($encrypted, true);
         if ($raw === false || strlen($raw) < 29) {
             return false;
