@@ -2,7 +2,7 @@
 /**
  * Plugin Name: ULMS University Gateway
  * Plugin URI: https://github.com/developulms/ulms
- * Description: Connects WordPress institutional websites to the ULMS University Ecosystem.
+ * Description: Adds standalone university publishing features and connects WordPress institutional websites to the ULMS University Ecosystem.
  * Version: 0.1.0
  * Requires at least: 6.2
  * Requires PHP: 8.0
@@ -25,7 +25,9 @@ define('ULMS_WP_DIR', plugin_dir_path(__FILE__));
 require_once ULMS_WP_DIR . 'includes/class-ulms-wp-api-client.php';
 require_once ULMS_WP_DIR . 'includes/class-ulms-wp-oidc-client.php';
 require_once ULMS_WP_DIR . 'includes/class-ulms-wp-plugin.php';
+require_once ULMS_WP_DIR . 'includes/class-ulms-wp-standalone.php';
 
 add_action('plugins_loaded', static function (): void {
     (new ULMS_WP_Plugin())->register();
+    (new ULMS_WP_Standalone())->register();
 });
