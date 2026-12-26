@@ -20,11 +20,14 @@
 
 | Method and route | Purpose | Permission | Status |
 |---|---|---|---|
-| GET /api/v1/communications/announcements | Public announcements for the selected institution | communications.announcement.public.read | Backend feed implemented; integration UI pending |
-| GET /api/v1/communications/announcements/{announcementId} | One published public announcement | communications.announcement.public.read | Backend detail implemented; integration UI pending |
+| GET /api/v1/communications/announcements | Public announcements for the selected institution | communications.announcement.public.read | Backend and WordPress shortcode adapter implemented; credential-provider provisioning pending |
+| GET /api/v1/communications/announcements/{announcementId} | One published public announcement | communications.announcement.public.read | Backend detail implemented; direct WordPress detail UI not included |
 | GET /api/v1/communications/me/announcements | Audience-targeted announcements for the authenticated subject | communications.announcement.self.read | Planned; not implemented |
 
 The public feed and detail routes are implemented in the WordPress v1 API controller. They derive tenant scope from the verified request context, require the dedicated public-read permission, return only `PUBLIC` + `PUBLISHED` + tenant-wide records, and expose only `id`, `title`, `body` and `publishedAt`. Pagination is bounded offset pagination (limit 1–50; offset 0–10000). The authenticated public-read permission is for the trusted server-side integration, not an anonymous browser credential. The WordPress visitor-facing adapter must wait for a dedicated service-identity/credential design; it must not reuse a visitor's session or expose an integration token in browser code.
+
+
+The WordPress `[ulms_public_announcements]` shortcode is implemented for the feed. It obtains a short-lived server-side bearer token and tenant ID through the `ulms_wp_public_api_credentials` filter, sends the request only from PHP, escapes returned fields and caches only the public feed for 60 seconds. The plugin does not persist the integration credential. Each deployment must supply a provider backed by its secret manager or another approved server-side credential broker; without one, the shortcode fails closed and renders no feed. Provisioning and rotation of that service identity remain deployment work.
 
 The public routes return only records explicitly published for public distribution. The self route derives the subject from the access token and filters by current tenant membership, audience rules, effective dates and withdrawal state.
 
