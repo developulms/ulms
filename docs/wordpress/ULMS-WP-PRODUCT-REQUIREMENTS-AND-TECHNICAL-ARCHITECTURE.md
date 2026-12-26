@@ -147,7 +147,7 @@ This is a liveness probe only. It does not establish readiness. Future API contr
 ## 13. Risks and dependencies
 
 - ULMS API deployment and stable versioned API contracts are prerequisites for real integration.
-- Institutional OIDC and tenant-scoped authorization must be implemented before student/lecturer services.
+- Institutional OIDC and tenant-scoped authorization must be validated against a real institutional provider before student/applicant data workflows are used in production. The development branch includes initial self-scoped student and applicant workflows; lecturer services remain blocked by the missing trusted staff identity mapping and teaching-assignment APIs.
 - WordPress.com plan restrictions may prevent plugin installation on the existing ULMS portal.
 - WordPress.org plugin slug and trademark clearance remain pending.
 - Edu-API/LTI/OneRoster conformance requires separate implementation and testing.
