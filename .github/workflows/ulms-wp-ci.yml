@@ -17,6 +17,10 @@ permissions:
 jobs:
   plugin-smoke:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: ['8.0', '8.2', '8.4']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,7 +28,7 @@ jobs:
           node-version: 24
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.2"
+          php-version: ${{ matrix.php-version }}
       - name: PHP syntax lint
         run: find integrations/wordpress/ulms-wp -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Static safety smoke tests
