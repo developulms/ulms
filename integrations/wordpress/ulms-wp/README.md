@@ -77,6 +77,7 @@ Install the CI ZIP artifact. It installs as **ULMS University Gateway**. Configu
 - [ulms_student_portal] — self-scoped student profile, enrollment, eligible offering and released-result portal. Place on a page that requires WordPress login.
 - [ulms_applicant_portal] — submit an application to an open intake and view only your own applications. Place on a page that requires WordPress login.
 - [ulms_notifications] — display the authenticated user's own ULMS in-app notifications and unread count, with nonce-protected mark-as-read actions. The page is marked non-cacheable; ULMS enforces recipient and tenant scope.
+- [ulms_notification_preferences] — view and update the authenticated user's academic, finance, service and system channel preferences. Saves use a WordPress nonce, verified tenant membership and ULMS optimistic concurrency; essential system in-app notices cannot be disabled.
 
 ## Tests
 
