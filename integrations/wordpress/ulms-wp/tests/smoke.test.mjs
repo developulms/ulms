@@ -90,7 +90,7 @@ test('WordPress portals call only allowlisted read-only routes and render allowl
   assert.match(plugin, /Mark as read/);
   assert.match(plugin, /ulms_notification_preferences/);
   assert.match(plugin, /handle_save_notification_preferences/);
-  assert.match(plugin, /expectedUpdatedAt/);
+  assert.match(client, /expectedUpdatedAt/);
   assert.match(client, /put_notification_preferences/);
   assert.ok(client.includes('/notifications/preferences/me'));
   assert.match(client, /'method' => 'PUT'/);
