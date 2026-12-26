@@ -60,7 +60,7 @@ jobs:
         run: |
           npx wp-env run cli wp plugin activate ulms-wp
           npx wp-env run cli wp eval '
-            if (!is_plugin_active("ulms-wp/ulms-wp.php")) { fwrite(STDERR, "Plugin did not activate\n"); exit(1); }
+            if (!in_array("ulms-wp/ulms-wp.php", get_option("active_plugins", []), true)) { fwrite(STDERR, "Plugin did not activate\n"); exit(1); }
             if (!shortcode_exists("ulms_university")) { fwrite(STDERR, "Shortcode was not registered\n"); exit(1); }
             update_option("ulms_wp_settings", ["api_base_url" => "https://api.example.edu", "institution_name" => "ULMS Test University"]);
             $html = do_shortcode("[ulms_university]");
