@@ -6,6 +6,7 @@ import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { CreateNoticeInput, NoticeConcurrencyInput, NoticeStatus, ScheduleNoticeInput, TenantNotice, UpdateNoticeInput } from "./notices.types";
+import { TenantNoticeAudience } from "./audiences.types";
 import { validateCreateNotice, validateNoticeConcurrency, validateScheduleNotice, validateUpdateNotice } from "./notices.validation";
 
 @Injectable()
@@ -20,6 +21,10 @@ export class NoticesService {
 
   private get notices() {
     return this.collections.forCollection<TenantNotice>("tenant_notices");
+  }
+
+  private get audiences() {
+    return this.collections.forCollection<TenantNoticeAudience>("tenant_notice_audiences");
   }
 
   private assert(action: string, notice?: TenantNotice) {
@@ -101,6 +106,8 @@ export class NoticesService {
       if (!current) throw new NotFoundException("Notice was not found.");
       this.assert("communications.notice.schedule", current);
       if (current.status !== "draft") throw new ConflictException("Only draft notices can be scheduled.");
+      const audience = await this.audiences.findOne({ noticeId }, session);
+      if (!audience) throw new ConflictException("An explicit audience policy is required before scheduling a notice.");
       if (current.updatedAt.toISOString() !== input.expectedUpdatedAt) throw new ConflictException("Notice changed before scheduling; reload and retry.");
       const scheduledAt = new Date(input.scheduledAt);
       const now = new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1));
@@ -113,7 +120,7 @@ export class NoticesService {
       await this.outbox.append({
         eventType: "communications.notice.scheduled", schemaVersion: 1,
         aggregateType: "tenant-notice", aggregateId: noticeId,
-        payload: { scheduledAt: scheduledAt.toISOString() }
+        payload: { scheduledAt: scheduledAt.toISOString(), audiencePolicyId: audience._id }
       }, session);
       return { ...current, status: "scheduled" as const, scheduledAt, updatedAt: now, updatedBy: context.subjectId };
     });
@@ -127,6 +134,8 @@ export class NoticesService {
       if (!current) throw new NotFoundException("Notice was not found.");
       this.assert("communications.notice.publish", current);
       if (current.status !== "draft") throw new ConflictException("Only draft notices can be published immediately.");
+      const audience = await this.audiences.findOne({ noticeId }, session);
+      if (!audience) throw new ConflictException("An explicit audience policy is required before publishing a notice.");
       if (current.updatedAt.toISOString() !== input.expectedUpdatedAt) throw new ConflictException("Notice changed before publication; reload and retry.");
       const now = new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1));
       const result = await this.notices.updateOne(
@@ -137,7 +146,8 @@ export class NoticesService {
       if (result.modifiedCount !== 1) throw new ConflictException("Notice changed before publication; reload and retry.");
       await this.outbox.append({
         eventType: "communications.notice.published", schemaVersion: 1,
-        aggregateType: "tenant-notice", aggregateId: noticeId, payload: { publishedAt: now.toISOString() }
+        aggregateType: "tenant-notice", aggregateId: noticeId,
+        payload: { publishedAt: now.toISOString(), audiencePolicyId: audience._id }
       }, session);
       return { ...current, status: "published" as const, publishedAt: now, updatedAt: now, updatedBy: context.subjectId };
     });
