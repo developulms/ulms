@@ -11,8 +11,10 @@
 - One-to-one mapping of a verified issuer/subject to a WordPress user, reserved atomically; no email-based account linking and no automatic WordPress account creation.
 - Short-lived access token encrypted in user metadata with AES-256-GCM and a key derived from the WordPress auth salt. ULMS token revocation is called on unlink and WordPress logout when the API is reachable. No refresh token or client secret is stored; users reconnect after token expiry.
 - [ulms_portal] user workflow for linking an institutional identity, retrieving verified memberships from the ULMS session endpoint, selecting only a returned tenant ID and reading permitted academic catalogue, published calendar and open admissions intake metadata.
+- [ulms_student_portal] self-service view of the authenticated student's own linked profile, enrollments, eligible course offerings and released result history, using self-specific ULMS permissions.
+- [ulms_applicant_portal] self-service submission to open admissions intakes and read-only access to the authenticated applicant's own application history. ULMS enforces intake windows, qualification eligibility and duplicate prevention.
 - [ulms_university] public institution-name shortcode.
-- Server-side, read-only API v1 transport to the tenant-authorized academic course, academic calendar and admissions intake endpoints.
+- Server-side API v1 transport: allowlisted GET routes for academic and self-service data, plus one constrained POST route for applicant self-submission.
 
 The selected tenant ID is only a request selector. ULMS validates actual membership and permission for every request. WordPress roles never grant ULMS permissions. The portal renders only allowlisted fields and does not cache the returned academic data.
 
@@ -22,10 +24,10 @@ The selected tenant ID is only a request selector. ULMS validates actual members
 - Lecturer/staff teaching and personal workflows, student attendance, timetable or learning activity.
 - Lecturer/staff personal or teaching records.
 - Admissions reviewer records, application decisions, applicant provisioning and supporting-document workflows. The applicant portal supports only self-submission and self-read.
-- Announcements, audience-filtered communications, write operations, LTI or Edu-API conformance.
+- Announcements, audience-filtered communications, other academic write operations, LTI or Edu-API conformance.
 - Live institutional identity-provider validation, production rollout or WordPress.org publication.
 
-The admissions screen displays intake metadata only; it is not an application-submission workflow. The WordPress administrator must register a public OIDC client and configure the matching API audience. The ULMS API must be configured with the same issuer and compatible JWKS and audience settings.
+The general portal displays admissions intake metadata. The separate applicant portal supports self-submission and self-read only; it does not provide reviewer decisions, applicant provisioning or supporting-document uploads. The WordPress administrator must register a public OIDC client and configure the matching API audience. The ULMS API must be configured with the same issuer and compatible JWKS and audience settings.
 
 ## Identity provider registration
 
@@ -64,6 +66,7 @@ CI runs PHP lint/static tests on PHP 8.0, 8.2 and 8.4; activates the plugin in a
 - User/issuer/subject binding; no email-based matching; no WordPress role-to-ULMS permission mapping.
 - AES-256-GCM encrypted access-token storage in user metadata; no refresh token or client secret.
 - Tokens sent only in server-side Authorization headers; never in browser JavaScript, URLs, shortcode output or logs.
+- Authenticated portal shortcodes send no-cache headers. Exclude pages containing these shortcodes from CDN/full-page caching as an additional safeguard.
 - Every protected request includes a tenant selector, which ULMS independently validates against the trusted identity directory and route permission.
 - Only allowlisted GET routes and one constrained applicant POST route are exposed; student personal information, released results and admissions applications are restricted to self-scoped API endpoints. No lecturer/staff personal records or direct database access.
 
