@@ -78,6 +78,7 @@ final class ULMS_WP_Plugin
             'default' => [
                 'api_base_url' => '',
                 'institution_name' => '',
+                'institution_tagline' => '',
                 'oidc_issuer' => '',
                 'oidc_client_id' => '',
                 'oidc_api_audience' => '',
@@ -87,7 +88,7 @@ final class ULMS_WP_Plugin
 
     /**
      * @param mixed $input
-     * @return array{api_base_url: string, institution_name: string, oidc_issuer: string, oidc_client_id: string, oidc_api_audience: string}
+     * @return array{api_base_url: string, institution_name: string, institution_tagline: string, oidc_issuer: string, oidc_client_id: string, oidc_api_audience: string}
      */
     public function sanitize_settings($input): array
     {
@@ -103,7 +104,10 @@ final class ULMS_WP_Plugin
         return [
             'api_base_url' => $client->normalize_base_url($raw_url) ?: '',
             'institution_name' => isset($input['institution_name']) && is_string($input['institution_name'])
-                ? sanitize_text_field($input['institution_name'])
+                ? substr(sanitize_text_field($input['institution_name']), 0, 180)
+                : '',
+            'institution_tagline' => isset($input['institution_tagline']) && is_string($input['institution_tagline'])
+                ? substr(sanitize_text_field($input['institution_tagline']), 0, 240)
                 : '',
             'oidc_issuer' => $oidc->normalize_issuer($raw_issuer) ?: '',
             'oidc_client_id' => strlen($client_id) <= 512 ? $client_id : '',
@@ -592,6 +596,10 @@ final class ULMS_WP_Plugin
                         <td><input id="ulms-wp-institution-name" class="regular-text" type="text" name="<?php echo esc_attr(self::OPTION); ?>[institution_name]" value="<?php echo esc_attr((string) ($settings['institution_name'] ?? '')); ?>" /></td>
                     </tr>
                     <tr>
+                        <th scope="row"><label for="ulms-wp-institution-tagline"><?php echo esc_html__('Public institution tagline', 'ulms-university-gateway'); ?></label></th>
+                        <td><input id="ulms-wp-institution-tagline" class="regular-text" type="text" maxlength="240" name="<?php echo esc_attr(self::OPTION); ?>[institution_tagline]" value="<?php echo esc_attr((string) ($settings['institution_tagline'] ?? '')); ?>" /></td>
+                    </tr>
+                    <tr>
                         <th scope="row"><label for="ulms-wp-oidc-issuer"><?php echo esc_html__('Institutional OIDC issuer', 'ulms-university-gateway'); ?></label></th>
                         <td><input id="ulms-wp-oidc-issuer" class="regular-text code" type="url" name="<?php echo esc_attr(self::OPTION); ?>[oidc_issuer]" value="<?php echo esc_attr((string) ($settings['oidc_issuer'] ?? '')); ?>" placeholder="https://identity.example.edu/realms/university" /></td>
                     </tr>
@@ -631,7 +639,7 @@ final class ULMS_WP_Plugin
         if (empty($settings['institution_name'])) {
             return '';
         }
-        return '<div class="ulms-wp-university">' . esc_html((string) $settings['institution_name']) . '</div>';
+         $tagline = isset($settings['institution_tagline']) && is_string($settings['institution_tagline']) ? $settings['institution_tagline'] : '';\n        return '<section class="ulms-wp-university" aria-label="' . esc_attr__('University identity', 'ulms-university-gateway') . '"><h2>' . esc_html((string) $settings['institution_name']) . '</h2>' . ($tagline !== '' ? '<p>' . esc_html($tagline) . '</p>' : '') . '</section>';
     }
 
     public function render_portal_shortcode(): string
