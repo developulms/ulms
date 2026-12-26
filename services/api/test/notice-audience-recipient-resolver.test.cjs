@@ -1,9 +1,9 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { ServiceUnavailableException } = require("@nestjs/common");
+const { ForbiddenException, ServiceUnavailableException } = require("@nestjs/common");
 const { NoticeAudienceRecipientResolver } = require("../dist/notifications/notice-audience-recipient-resolver");
 
-function setup(rows) {
+function setup(rows, tenantId = "university-a") {
   const calls = [];
   const resolver = new NoticeAudienceRecipientResolver({
     forCollection(name) {
@@ -19,7 +19,7 @@ function setup(rows) {
         }
       };
     }
-  });
+  }, { require: () => ({ tenantId, subjectId: "admin-1" }) });
   return { resolver, calls };
 }
 
@@ -80,4 +80,13 @@ test("fails closed when explicit selectors resolve to no active tenant members",
     error => error instanceof ServiceUnavailableException &&
       /no active tenant members/.test(error.message)
   );
+});
+
+test("rejects an audience policy outside the authenticated tenant before querying memberships", async () => {
+  const { resolver, calls } = setup([], "university-b");
+  await assert.rejects(
+    resolver.resolve(audience),
+    ForbiddenException
+  );
+  assert.equal(calls.length, 0);
 });
