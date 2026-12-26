@@ -128,6 +128,16 @@ foreach (['ulms_announcement', 'ulms_program', 'ulms_department', 'ulms_event'] 
         throw new RuntimeException('Standalone university content type was not registered: ' . $type);
     }
 }
+foreach (['ulms_faculty', 'ulms_program_level', 'ulms_event_category'] as $taxonomy) {
+    if (!taxonomy_exists($taxonomy)) {
+        throw new RuntimeException('Standalone university taxonomy was not registered: ' . $taxonomy);
+    }
+}
+$date_validator = new ReflectionMethod(ULMS_WP_Standalone::class, 'is_valid_event_datetime');
+if (!$date_validator->invoke($standalone, '2028-02-29T10:30', '/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$/D') ||
+    $date_validator->invoke($standalone, '2027-02-29T10:30', '/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$/D')) {
+    throw new RuntimeException('Standalone event date validation accepted or rejected an incorrect calendar date.');
+}
 foreach (['ulms_announcements', 'ulms_programs', 'ulms_departments', 'ulms_events'] as $shortcode) {
     if (!shortcode_exists($shortcode)) {
         throw new RuntimeException('Standalone university shortcode was not registered: ' . $shortcode);
