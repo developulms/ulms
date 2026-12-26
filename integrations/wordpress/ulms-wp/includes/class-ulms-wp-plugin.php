@@ -48,6 +48,7 @@ final class ULMS_WP_Plugin
                 'institution_name' => '',
                 'oidc_issuer' => '',
                 'oidc_client_id' => '',
+                'oidc_api_audience' => '',
             ],
         ]);
     }
@@ -74,6 +75,9 @@ final class ULMS_WP_Plugin
                 : '',
             'oidc_issuer' => $oidc->normalize_issuer($raw_issuer) ?: '',
             'oidc_client_id' => strlen($client_id) <= 512 ? $client_id : '',
+            'oidc_api_audience' => isset($input['oidc_api_audience']) && is_string($input['oidc_api_audience'])
+                ? substr(sanitize_text_field($input['oidc_api_audience']), 0, 512)
+                : '',
         ];
     }
 
@@ -347,12 +351,16 @@ final class ULMS_WP_Plugin
                         <td><input id="ulms-wp-oidc-issuer" class="regular-text code" type="url" name="<?php echo esc_attr(self::OPTION); ?>[oidc_issuer]" value="<?php echo esc_attr((string) ($settings['oidc_issuer'] ?? '')); ?>" placeholder="https://identity.example.edu/realms/university" /></td>
                     </tr>
                     <tr>
+                        <th scope="row"><label for="ulms-wp-oidc-audience"><?php echo esc_html__('ULMS API token audience', 'ulms-university-gateway'); ?></label></th>
+                        <td><input id="ulms-wp-oidc-audience" class="regular-text" type="text" name="<?php echo esc_attr(self::OPTION); ?>[oidc_api_audience]" value="<?php echo esc_attr((string) ($settings['oidc_api_audience'] ?? '')); ?>" placeholder="https://api.example.edu" /></td>
+                    </tr>
+                    <tr>
                         <th scope="row"><label for="ulms-wp-oidc-client"><?php echo esc_html__('OIDC public client ID', 'ulms-university-gateway'); ?></label></th>
                         <td><input id="ulms-wp-oidc-client" class="regular-text" type="text" name="<?php echo esc_attr(self::OPTION); ?>[oidc_client_id]" value="<?php echo esc_attr((string) ($settings['oidc_client_id'] ?? '')); ?>" /></td>
                     </tr>
                 </table>
                 <p><strong><?php echo esc_html__('Required identity-provider registration', 'ulms-university-gateway'); ?></strong></p>
-                <p><?php echo esc_html__('Register this as a public OpenID Connect client with Authorization Code, PKCE S256 and the exact redirect URI below. Configure the ULMS API audience and RS256 signing to match the API server OIDC_ISSUER, OIDC_AUDIENCE and OIDC_JWKS_URI settings.', 'ulms-university-gateway'); ?></p>
+                <p><?php echo esc_html__('Register this as a public OpenID Connect client with Authorization Code, PKCE S256 and the exact redirect URI below. Configure the requested resource/audience above to match the API server OIDC_AUDIENCE. The API server OIDC_ISSUER must match the configured issuer, and OIDC_JWKS_URI must match the provider's published JWKS URI. Access tokens must be RS256 JWTs with sub, jti, exp and iat claims.', 'ulms-university-gateway'); ?></p>
                 <code><?php echo esc_html($this->callback_url()); ?></code>
                 <?php submit_button(); ?>
             </form>
