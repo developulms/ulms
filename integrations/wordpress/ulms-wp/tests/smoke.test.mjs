@@ -106,6 +106,11 @@ test('standalone university publishing modules register native content types and
   assert.match(standalone, /'show_in_rest'\s*=>\s*true/);
   assert.match(standalone, /wp_verify_nonce/);
   assert.match(standalone, /current_user_can\('edit_post'/);
+  assert.match(standalone, /ulms_wp_save_program_details/);
+  assert.match(standalone, /PROGRAM_AWARD_META/);
+  assert.match(standalone, /PROGRAM_DURATION_META/);
+  assert.match(standalone, /PROGRAM_MODE_META/);
+  assert.match(standalone, /in_array\(\$mode, \['full_time', 'part_time', 'online', 'blended'\], true\)/);
   assert.match(standalone, /esc_html\(get_the_title\(\)\)/);
   assert.match(standalone, /esc_url\(get_permalink\(\)\)/);
   assert.match(standalone, /max\(1, min\(25/);
