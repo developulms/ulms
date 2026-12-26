@@ -8,9 +8,9 @@
 - OIDC discovery and Authorization Code + PKCE (S256) for a public client; exact redirect URI is shown in Settings.
 - ID-token RS256/JWKS signature, issuer, audience, nonce, time and subject validation.
 - RS256 access-token signature and subject binding before linking the WordPress user. ULMS independently verifies access-token audience, revocation, tenant membership and permissions.
-- One-to-one mapping of a verified issuer/subject to a WordPress user; no email-based account linking and no automatic WordPress account creation.
-- Short-lived access token encrypted in user metadata with AES-256-GCM and a key derived from the WordPress auth salt. No refresh token or client secret is stored; users reconnect after token expiry.
-- [ulms_portal] user workflow for linking an institutional identity, selecting a tenant ID and reading permitted academic catalogue, calendar and admissions intake metadata.
+- One-to-one mapping of a verified issuer/subject to a WordPress user, reserved atomically; no email-based account linking and no automatic WordPress account creation.
+- Short-lived access token encrypted in user metadata with AES-256-GCM and a key derived from the WordPress auth salt. ULMS token revocation is called on unlink and WordPress logout when the API is reachable. No refresh token or client secret is stored; users reconnect after token expiry.
+- [ulms_portal] user workflow for linking an institutional identity, retrieving verified memberships from the ULMS session endpoint, selecting only a returned tenant ID and reading permitted academic catalogue, published calendar and open admissions intake metadata.
 - [ulms_university] public institution-name shortcode.
 - Server-side, read-only API v1 transport to the tenant-authorized academic course, academic calendar and admissions intake endpoints.
 
