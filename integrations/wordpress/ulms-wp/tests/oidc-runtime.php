@@ -110,6 +110,38 @@ if ($wrong_nonce !== false) {
     throw new RuntimeException('OIDC callback accepted an invalid nonce.');
 }
 
+$original_id = $id_token;
+$id_token = ulms_wp_test_jwt([
+    'iss' => 'https://attacker.example.test/issuer', 'aud' => $client_id, 'sub' => $subject, 'nonce' => $nonce,
+    'iat' => $now, 'exp' => $now + 300,
+], $kid, $key);
+if ($client->exchange_code($settings, 'test-authorization-code', $verifier, $redirect, $nonce) !== false) {
+    throw new RuntimeException('OIDC callback accepted an ID token from the wrong issuer.');
+}
+$id_token = ulms_wp_test_jwt([
+    'iss' => $issuer, 'aud' => 'wrong-client', 'sub' => $subject, 'nonce' => $nonce,
+    'iat' => $now, 'exp' => $now + 300,
+], $kid, $key);
+if ($client->exchange_code($settings, 'test-authorization-code', $verifier, $redirect, $nonce) !== false) {
+    throw new RuntimeException('OIDC callback accepted an ID token for the wrong client audience.');
+}
+$id_token = ulms_wp_test_jwt([
+    'iss' => $issuer, 'aud' => $client_id, 'sub' => $subject, 'nonce' => $nonce,
+    'iat' => $now - 7200, 'exp' => $now - 3600,
+], $kid, $key);
+if ($client->exchange_code($settings, 'test-authorization-code', $verifier, $redirect, $nonce) !== false) {
+    throw new RuntimeException('OIDC callback accepted an expired ID token.');
+}
+$attacker_key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_RSA, 'private_key_bits' => 2048]);
+$id_token = ulms_wp_test_jwt([
+    'iss' => $issuer, 'aud' => $client_id, 'sub' => $subject, 'nonce' => $nonce,
+    'iat' => $now, 'exp' => $now + 300,
+], $kid, $attacker_key);
+if ($client->exchange_code($settings, 'test-authorization-code', $verifier, $redirect, $nonce) !== false) {
+    throw new RuntimeException('OIDC callback accepted an ID token with an invalid JWKS signature.');
+}
+$id_token = $original_id;
+
 $original_access = $access_token;
 $access_token = ulms_wp_test_jwt([
     'iss' => $issuer, 'aud' => $audience, 'sub' => 'different-subject', 'jti' => 'wrong-subject-jti',
