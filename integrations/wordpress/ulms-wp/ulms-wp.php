@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name: ULMS WP
+ * Plugin Name: ULMS University Gateway
  * Plugin URI: https://github.com/developulms/ulms
  * Description: Connects WordPress institutional websites to the ULMS University Ecosystem.
  * Version: 0.1.0
@@ -10,7 +10,7 @@
  * Author URI: https://github.com/developulms/ulms
  * License: GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
- * Text Domain: ulms-wp
+ * Text Domain: ulms-university-gateway
  * Domain Path: /languages
  */
 
