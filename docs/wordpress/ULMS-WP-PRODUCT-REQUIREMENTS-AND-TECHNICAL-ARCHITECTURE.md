@@ -169,3 +169,12 @@ This is a liveness probe only. It does not establish readiness. Future API contr
 ## WordPress.org distribution identity
 
 The internal project codename remains **ULMS WP**. WordPress.org Plugin Check flags the restricted term “WP” in public plugin names and slugs. The compliant directory-facing identity is therefore **ULMS University Gateway**, with slug `ulms-university-gateway`. The source directory may retain its internal repository path `integrations/wordpress/ulms-wp`; the distributable ZIP must contain the plugin under the compliant `ulms-university-gateway/` directory. This is a distribution-compliance distinction, not a change to the wider ULMS brand.
+
+
+## Implementation addendum — authenticated WordPress portal
+
+The feature branch now includes an initial public OIDC client and a user-facing WordPress portal beyond the original connection-only foundation. The plugin implements Authorization Code + PKCE S256, OIDC discovery, RS256/JWKS ID-token validation, access-token signature and subject binding, issuer/subject mapping to an existing WordPress user, and AES-256-GCM encryption of short-lived access tokens in user metadata. The plugin requests a resource/audience matching the ULMS API verifier. The API continues to enforce access-token audience, revocation, trusted identity-directory membership, tenant membership and route permissions.
+
+The [ulms_portal] shortcode offers tenant-selected read-only academic catalogue, published calendar and open admissions-intake metadata. The selected tenant identifier is untrusted input and is validated by the ULMS API on every request. No WordPress role grants ULMS access.
+
+This implementation does not yet provide refresh tokens, single logout, student/lecturer personal or teaching data, admissions applications, applicant records, grades, attendance, write operations or audience-targeted announcements. Live institutional provider configuration and end-to-end validation are release prerequisites.
