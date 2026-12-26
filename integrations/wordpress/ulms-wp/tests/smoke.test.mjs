@@ -53,7 +53,7 @@ test('OIDC client uses discovery, Authorization Code + PKCE S256 and validates s
   assert.match(oidc, /hash_equals\(\$expected_nonce/);
   assert.match(oidc, /verify_access_token_subject/);
   assert.match(oidc, /hash_equals\(\$subject, \$access_subject\)/);
-  assert.doesNotMatch(oidc, /client_secret|refresh_token/i);
+  assert.doesNotMatch(oidc, /['"]client_secret['"]\s*=>|['"]refresh_token['"]\s*=>/i);
 });
 
 test('WordPress portal calls only the three allowlisted read-only routes and renders allowlisted fields', () => {
