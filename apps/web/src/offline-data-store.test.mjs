@@ -63,6 +63,26 @@ test("IndexedDB data is partitioned by both tenant and authenticated subject", a
   await a.close(); await b.close();
 });
 
+test("offline identity is snapshotted from exact own data properties without executing accessors", () => {
+  let getterCalls = 0;
+  const accessorIdentity = { subjectId: "user-1" };
+  Object.defineProperty(accessorIdentity, "tenantId", {
+    enumerable: true,
+    get() { getterCalls += 1; throw new Error("identity getter must not execute"); }
+  });
+  assert.throws(() => createOfflineDataStore(accessorIdentity, { indexedDB: new FakeIndexedDB() }), /data properties/);
+  assert.equal(getterCalls, 0);
+
+  const hiddenIdentity = { tenantId: "university-a" };
+  Object.defineProperty(hiddenIdentity, "subjectId", { value: "user-1", enumerable: false });
+  assert.throws(() => createOfflineDataStore(hiddenIdentity), /data properties/);
+
+  const symbolIdentity = { tenantId: "university-a", subjectId: "user-1", [Symbol("extra")]: "unexpected" };
+  assert.throws(() => createOfflineDataStore(symbolIdentity), /only tenant and subject/);
+
+  assert.throws(() => createOfflineDataStore(Object.assign(Object.create({ tenantId: "university-a" }), { subjectId: "user-1" })), /authenticated tenant and subject/);
+});
+
 test("only approved non-sensitive categories and payload fields can be persisted", async () => {
   const store = createOfflineDataStore(identityA, { indexedDB: new FakeIndexedDB() });
   await assert.rejects(store.put("student-record", "1", { title: "x" }), /not approved/);
