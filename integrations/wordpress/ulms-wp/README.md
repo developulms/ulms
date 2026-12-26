@@ -1,10 +1,10 @@
-# ULMS WP — ULMS University Gateway
+# ULMS University Gateway
 
-**ULMS WP** remains the internal project codename. The WordPress.org distribution name is **ULMS University Gateway**, because WordPress.org restricts using “WP” in public plugin names and slugs.
+**ULMS WP** is the internal project codename. The WordPress.org-compliant distribution name and plugin slug are **ULMS University Gateway** and `ulms-university-gateway`. The source remains in `integrations/wordpress/ulms-wp`; CI packages it under the compliant distribution directory.
 
 ## Current scope (0.1.0 development package)
 
-- Settings > ULMS WP configuration for an HTTPS ULMS API base URL.
+- Settings > ULMS University Gateway configuration for an HTTPS ULMS API base URL.
 - Administrator-triggered GET request to the fixed `/api/health/live` endpoint.
 - Public `[ulms_university]` shortcode for a locally configured institution name.
 - Server-side, read-only API v1 transport for the tenant-authorized academic course, academic calendar and admissions intake routes.
@@ -17,7 +17,7 @@ A successful liveness response is not proof of API readiness or end-to-end integ
 
 ## Installation
 
-Install the packaged ZIP. It installs as **ULMS University Gateway** in the WordPress Plugins screen. Configure it under **Settings > ULMS WP**.
+Install the packaged ZIP. It installs as **ULMS University Gateway** in the WordPress Plugins screen. Configure it under **Settings > ULMS University Gateway**.
 
 ## Tests
 
@@ -33,7 +33,7 @@ Lint PHP files when PHP CLI is available:
 find . -name '*.php' -print0 | xargs -0 -n1 php -l
 ```
 
-CI activates the plugin in an isolated WordPress 7.2 environment and checks shortcode rendering, output escaping, settings sanitization and the tenant-scoped API transport. PHP syntax and static tests run on PHP 8.0, 8.2 and 8.4.
+CI activates the plugin in an isolated WordPress 7.2 environment and checks shortcode rendering, output escaping, settings sanitization and tenant-scoped API transport. PHP syntax and static tests run on PHP 8.0, 8.2 and 8.4.
 
 ## Security boundaries
 
