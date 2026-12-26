@@ -15,6 +15,9 @@ if (strpos($login_prompt, 'Sign in') === false) {
 if (!shortcode_exists('ulms_student_portal') || strpos(do_shortcode('[ulms_student_portal]'), 'Sign in') === false) {
     throw new RuntimeException('Student portal shortcode was not registered or did not require WordPress login.');
 }
+if (!shortcode_exists('ulms_notifications') || strpos(do_shortcode('[ulms_notifications]'), 'Sign in') === false) {
+    throw new RuntimeException('Notifications shortcode was not registered or did not require WordPress login.');
+}
 if (!shortcode_exists('ulms_applicant_portal') || strpos(do_shortcode('[ulms_applicant_portal]'), 'Sign in') === false) {
     throw new RuntimeException('Applicant portal shortcode was not registered or did not require WordPress login.');
 }
@@ -58,6 +61,15 @@ $session_mock = static function ($pre, $args, $url) use (&$captured_logout, &$ca
             'filename' => null,
         ];
     }
+    if (strpos($url, '/api/v1/notifications/me') !== false) {
+        return [
+            'headers' => [],
+            'body' => wp_json_encode(['items' => [['notificationId' => '00000000-0000-4000-8000-000000000001', 'title' => '<script>alert(1)</script>', 'body' => 'Notice body', 'category' => 'academic', 'createdAt' => '2026-12-01T10:00:00.000Z', 'readAt' => null]], 'unreadCount' => 1, 'limit' => 20, 'nextCursor' => null]),
+            'response' => ['code' => 200, 'message' => 'OK'],
+            'cookies' => [],
+            'filename' => null,
+        ];
+    }
     if (strpos($url, '/api/auth/logout') !== false) {
         $captured_logout = $args;
         return [
@@ -83,6 +95,15 @@ $session_mock = static function ($pre, $args, $url) use (&$captured_logout, &$ca
 add_filter('pre_http_request', $session_mock, 10, 3);
 $api = new ULMS_WP_API_Client();
 $session = $api->get_auth_session('https://example.com', 'synthetic-access-token');
+$notifications = $api->get_v1('https://example.com', '/notifications/me', 'synthetic-access-token', 'tenant-A', ['limit' => 20]);
+if (empty($notifications['ok']) || ($notifications['data']['unreadCount'] ?? 0) !== 1 || count($notifications['data']['items'] ?? []) !== 1) {
+    throw new RuntimeException('Self-scoped institutional notifications were not retrieved.');
+}
+$render_notifications = new ReflectionMethod(ULMS_WP_Plugin::class, 'render_notifications_section');
+$notifications_html = $render_notifications->invoke($plugin, $notifications);
+if (strpos($notifications_html, '<script>') !== false || strpos($notifications_html, '&lt;script&gt;') === false || strpos($notifications_html, 'Unread') === false) {
+    throw new RuntimeException('Notification content was not escaped or unread state was not rendered.');
+}
 if (empty($session['ok']) || ($session['data']['tenantIds'] ?? []) !== ['tenant-A', 'tenant-B']) {
     throw new RuntimeException('ULMS verified tenant memberships were not retrieved.');
 }
