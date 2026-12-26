@@ -323,6 +323,11 @@ final class ULMS_WP_Plugin
             wp_die(esc_html__('Sign in before submitting an admissions application.', 'ulms-university-gateway'));
         }
         check_admin_referer('ulms_wp_submit_application');
+        $confirmed = isset($_POST['confirm_details']) && is_string($_POST['confirm_details']) &&
+            wp_unslash($_POST['confirm_details']) === '1';
+        if (!$confirmed) {
+            wp_die(esc_html__('Confirm that the application details are accurate before submitting.', 'ulms-university-gateway'));
+        }
         $user_id = get_current_user_id();
         $token = $this->get_access_token($user_id);
         $settings = $this->settings();
@@ -1004,6 +1009,8 @@ final class ULMS_WP_Plugin
             $html .= '</select></label></p>';
             $html .= '<p><label>' . esc_html__('Qualification score (0–100)', 'ulms-university-gateway') .
                 ' <input name="qualification_score" type="number" min="0" max="100" step="0.01" required /></label></p>';
+            $html .= '<p><label><input name="confirm_details" type="checkbox" value="1" required /> ' .
+                esc_html__('I confirm that the information in this application is accurate.', 'ulms-university-gateway') . '</label></p>';
             $html .= '<button type="submit">' . esc_html__('Submit application', 'ulms-university-gateway') . '</button>';
             $html .= '</form></article>';
         }
