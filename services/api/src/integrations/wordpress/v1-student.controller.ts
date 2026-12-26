@@ -3,7 +3,7 @@ import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { RequireAccess } from "../authorization/require-access.decorator";
 import { GradebookService } from "../academic/gradebook.service";
 import { InstitutionalResourceService } from "../academic/institutional-resource.service";
-import { StudentProfileService } from "./student-profile.service";
+import { StudentProfileService } from "../../people/student-profile.service";
 
 /**
  * Read-only self-service endpoints for the authenticated student identity.
