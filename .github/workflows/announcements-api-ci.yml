@@ -37,6 +37,32 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+      - name: Start MongoDB replica set for transactional API integration tests
+        run: |
+          docker run --detach --name ulms-mongodb --network host mongo:7.0 bash -lc '
+            mkdir -p /data/db1 /data/db2 /data/db3
+            mongod --replSet rs0 --port 27017 --dbpath /data/db1 --bind_ip_all --setParameter enableTestCommands=1 --fork --logpath /tmp/mongo1.log
+            mongod --replSet rs0 --port 27018 --dbpath /data/db2 --bind_ip_all --setParameter enableTestCommands=1 --fork --logpath /tmp/mongo2.log
+            mongod --replSet rs0 --port 27019 --dbpath /data/db3 --bind_ip_all --setParameter enableTestCommands=1 --fork --logpath /tmp/mongo3.log
+            tail -f /dev/null
+          '
+          for port in 27017 27018 27019; do
+            ready=0
+            uri="mongodb://127.0.0.1:${port}/?directConnection=true&serverSelectionTimeoutMS=1000"
+            for attempt in $(seq 1 60); do
+              if docker exec ulms-mongodb mongosh "$uri" --quiet --eval 'db.adminCommand({ ping: 1 }).ok' >/dev/null 2>&1; then ready=1; break; fi
+              sleep 1
+            done
+            if [ "$ready" -ne 1 ]; then docker exec ulms-mongodb bash -lc 'cat /tmp/mongo1.log /tmp/mongo2.log /tmp/mongo3.log' || true; exit 1; fi
+          done
+          uri='mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=1000'
+          docker exec ulms-mongodb mongosh "$uri" --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"},{_id:1,host:"127.0.0.1:27018"},{_id:2,host:"127.0.0.1:27019"}]})'
+          ready=0
+          for attempt in $(seq 1 90); do
+            if docker exec ulms-mongodb mongosh "$uri" --quiet --eval 'const s=rs.status(); print(s.members.length===3 && s.members.every(m=>m.health===1) && s.members.filter(m=>m.stateStr==="PRIMARY").length===1 && s.members.filter(m=>m.stateStr==="SECONDARY").length===2)' 2>/dev/null | grep -q true; then ready=1; break; fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then docker exec ulms-mongodb mongosh "$uri" --quiet --eval 'printjson(rs.status())' || true; exit 1; fi
       - name: Install workspace dependencies
         run: pnpm install --frozen-lockfile
       - name: Typecheck API
@@ -44,4 +70,7 @@ jobs:
       - name: Build API
         run: pnpm --filter @ulms/api build
       - name: Run API tests
+        env:
+          MONGODB_REPLICA_SET_TEST_URI: mongodb://127.0.0.1:27017,127.0.0.1:27018,127.0.0.1:27019/?replicaSet=rs0
+          MONGODB_REPLICA_SET_TEST_DATABASE: ulms_announcements_api_ci
         run: pnpm --filter @ulms/api test
