@@ -549,7 +549,6 @@ final class ULMS_WP_Plugin
         }
 
         nocache_headers();
-        nocache_headers();
         $user_id = get_current_user_id();
         $subject = (string) get_user_meta($user_id, self::SUBJECT_META, true);
         $issuer = (string) get_user_meta($user_id, self::ISSUER_META, true);
@@ -665,6 +664,7 @@ final class ULMS_WP_Plugin
                 ' <a href="' . esc_url(wp_login_url(get_permalink())) . '">' .
                 esc_html__('Sign in', 'ulms-university-gateway') . '</a></p></div>';
         }
+        nocache_headers();
         $user_id = get_current_user_id();
         $subject = (string) get_user_meta($user_id, self::SUBJECT_META, true);
         $issuer = (string) get_user_meta($user_id, self::ISSUER_META, true);
