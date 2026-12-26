@@ -7,21 +7,28 @@ function fixture(existing = null) {
   const rows = new Map(existing ? [[existing._id, structuredClone(existing)]] : []);
   const events = [];
   const session = { id: "session" };
+  const matches = (item, filter) => {
+    if (!item || Object.entries(filter).some(([key, value]) => {
+      if (key === "audience" && value?.$elemMatch) {
+        return !item.audience.some(scope => Object.entries(value.$elemMatch).every(([field, expected]) => scope[field] === expected));
+      }
+      return item[key] !== value;
+    })) return false;
+    return true;
+  };
   const collection = {
     insertOne: async item => { rows.set(item._id, structuredClone(item)); },
     findOne: async filter => {
       const item = rows.get(filter._id);
-      if (!item) return null;
-      if (filter.version !== undefined && item.version !== filter.version) return null;
-      return structuredClone(item);
+      return matches(item, filter) ? structuredClone(item) : null;
     },
     find: filter => ({
       sort() { return this; },
       skip() { return this; },
       limit() { return this; },
-      toArray: async () => [...rows.values()].filter(item => !filter.status || item.status === filter.status).map(item => structuredClone(item))
+      toArray: async () => [...rows.values()].filter(item => matches(item, filter)).map(item => structuredClone(item))
     }),
-    countDocuments: async filter => [...rows.values()].filter(item => !filter.status || item.status === filter.status).length,
+    countDocuments: async filter => [...rows.values()].filter(item => matches(item, filter)).length,
     updateOne: async (filter, update) => {
       const item = rows.get(filter._id);
       if (!item || item.version !== filter.version || item.status !== filter.status) return { modifiedCount: 0 };
