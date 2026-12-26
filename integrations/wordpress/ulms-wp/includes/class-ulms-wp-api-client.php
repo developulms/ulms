@@ -94,7 +94,7 @@ final class ULMS_WP_API_Client
     ): array {
         $normalized = $this->normalize_base_url($base_url);
         if ($normalized === false
-            || !in_array($path, ['/academic/courses', '/academic/calendars', '/admissions/intakes', '/student/me/profile', '/student/me/enrollments', '/student/me/available-offerings', '/student/me/released-results', '/admissions/me/applications'], true)
+            || !in_array($path, ['/academic/courses', '/academic/calendars', '/admissions/intakes', '/student/me/profile', '/student/me/enrollments', '/student/me/available-offerings', '/student/me/released-results', '/admissions/me/applications', '/notifications/me'], true)
             || $access_token === ''
             || strlen($access_token) > 8192
             || !preg_match('/^[A-Za-z0-9._~+\\/-]+=*$/D', $access_token)
