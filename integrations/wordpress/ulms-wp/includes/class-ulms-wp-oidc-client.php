@@ -17,7 +17,7 @@ final class ULMS_WP_OIDC_Client
 
     public function normalize_issuer(string $issuer): string|false
     {
-        $issuer = untrailingslashit(trim($issuer));
+        $issuer = trim($issuer);
         if ($issuer === '' || preg_match('/[\r\n]/', $issuer)) {
             return false;
         }
@@ -60,7 +60,7 @@ final class ULMS_WP_OIDC_Client
             return false;
         }
 
-        $url = $issuer . '/.well-known/openid-configuration';
+        $url = rtrim($issuer, '/') . '/.well-known/openid-configuration';
         $response = wp_safe_remote_get($url, [
             'timeout' => 8,
             'redirection' => 0,
@@ -79,7 +79,7 @@ final class ULMS_WP_OIDC_Client
             }
         }
         $methods = $data['code_challenge_methods_supported'] ?? [];
-        if (!is_array($methods) || !in_array('S256', $methods, true)) {
+        if (!is_array($methods) || (isset($data['code_challenge_methods_supported']) && !in_array('S256', $methods, true))) {
             return false;
         }
         $responses = $data['response_types_supported'] ?? [];
@@ -184,6 +184,10 @@ final class ULMS_WP_OIDC_Client
         if ($subject === false) {
             return false;
         }
+        $access_subject = $this->verify_access_token_subject($tokens['access_token'], $metadata);
+        if ($access_subject === false || !hash_equals($subject, $access_subject)) {
+            return false;
+        }
 
         return [
             'sub' => $subject,
@@ -195,6 +199,61 @@ final class ULMS_WP_OIDC_Client
     /**
      * @param array<string, mixed> $metadata
      */
+    /**
+     * Verify the ULMS API JWT signature and subject. The API independently
+     * checks audience, revocation, tenant membership and permissions.
+     */
+    private function verify_access_token_subject(string $token, array $metadata): string|false
+    {
+        if (!function_exists('openssl_verify')) {
+            return false;
+        }
+        $segments = explode('.', $token);
+        if (count($segments) !== 3) return false;
+        [$encoded_header, $encoded_claims, $encoded_signature] = $segments;
+        $header = $this->decode_jwt_segment($encoded_header);
+        $claims = $this->decode_jwt_segment($encoded_claims);
+        $signature = $this->base64url_decode($encoded_signature);
+        if (!is_array($header) || !is_array($claims) || $signature === false ||
+            ($header['alg'] ?? null) !== 'RS256' ||
+            !is_string($header['kid'] ?? null) || $header['kid'] === '') return false;
+
+        $response = wp_safe_remote_get((string) $metadata['jwks_uri'], [
+            'timeout' => 8, 'redirection' => 0, 'sslverify' => true,
+            'reject_unsafe_urls' => true, 'limit_response_size' => self::MAX_RESPONSE_BYTES,
+            'headers' => ['Accept' => 'application/json'],
+        ]);
+        $jwks = $this->decode_response($response);
+        if (!is_array($jwks) || !isset($jwks['keys']) || !is_array($jwks['keys']) || count($jwks['keys']) > 20) return false;
+        $matching = null;
+        foreach ($jwks['keys'] as $key) {
+            if (is_array($key) && ($key['kid'] ?? null) === $header['kid'] &&
+                ($key['kty'] ?? null) === 'RSA' &&
+                (!isset($key['use']) || $key['use'] === 'sig') &&
+                (!isset($key['alg']) || $key['alg'] === 'RS256')) {
+                $matching = $key;
+                break;
+            }
+        }
+        if (!is_array($matching) || !is_string($matching['n'] ?? null) || !is_string($matching['e'] ?? null)) return false;
+        $pem = $this->rsa_jwk_to_pem($matching['n'], $matching['e']);
+        if ($pem === false || openssl_verify($encoded_header . '.' . $encoded_claims, $signature, $pem, OPENSSL_ALGO_SHA256) !== 1) return false;
+
+        $now = time();
+        $subject = $claims['sub'] ?? null;
+        $issued_at = $claims['iat'] ?? null;
+        $expires = $claims['exp'] ?? null;
+        $token_id = $claims['jti'] ?? null;
+        if (($claims['iss'] ?? null) !== ($metadata['issuer'] ?? null) ||
+            !is_string($subject) || $subject === '' || strlen($subject) > 128 ||
+            !is_string($token_id) || $token_id === '' || strlen($token_id) > 128 ||
+            !is_int($issued_at) || $issued_at > $now + 60 ||
+            !is_int($expires) || $expires <= $now - 60 ||
+            $expires <= $issued_at || $expires - $issued_at > 3600 ||
+            (isset($claims['nbf']) && (!is_int($claims['nbf']) || $claims['nbf'] > $now + 60))) return false;
+        return $subject;
+    }
+
     private function verify_id_token(
         string $token,
         array $metadata,
