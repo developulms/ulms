@@ -176,3 +176,28 @@ The canonical module register now contains **91 modules: 66 In progress, 25 Plan
 The remaining **25 Planned IDs** are: LRN-001, LRN-004, LRN-006, REC-001, REC-002, REC-003, REC-005, PPL-004, PPL-005, FIN-001, FIN-002, FIN-003, FIN-006, LIB-002, LIB-003, LIB-004, LIB-005, COM-001, MAC-001, MAC-003, MAD-001, DEV-002, OFF-003, ANA-003, ANA-004.
 
 All 91 modules remain unverified and none is production-accepted. The row-level canonical catalogue, structured frontend data, traceability matrix and integrity tests must be updated together. Historical snapshots above remain historical; this delta is the latest status authority.
+
+
+## Live mainline correction — 2026-12-26
+
+This section supersedes every earlier dated status count in this register when describing the current primary-repository main branch. The current authoritative source is `docs/ULMS-91-Module-Catalog.md` at blob `4bf37394858916cacd7f053ac6dc3c6a1be1da09`.
+
+- **91 atomic modules / 16 workstreams**
+- **91 In progress / 0 Planned / 0 fully implemented and verified**
+- **0 modules have been reported as fully live-accepted.**
+- The all-In-progress classification means work has started or a partial foundation exists; it does not mean all module requirements are implemented.
+- The register's 2026-12-21 and 2026-12-22 counts are historical snapshots and must not be used as current totals.
+- The current catalog row-level acceptance text remains authoritative for module-specific gaps. A module's status must not be upgraded based on a draft PR, policy-only function, UI route, mock, or passing unit test alone.
+
+### Current parallel increment under verification
+
+- COM-002 audience targeting PR #691 has a tenant-scoped audience-policy API, strict persistence/migration, notice-workspace editor and focused tests. Its acceptance gaps remain recipient resolution, dispatch-time audience enforcement, recipient preview, live cross-tenant delivery tests and authenticated browser E2E.
+- Stacked PR #1169 adds a fail-closed scheduling/publication guard: a notice cannot be scheduled or immediately published without an explicit audience policy, and lifecycle outbox events carry that policy ID. Exact-head governance, dependency-review, API-container, CodeQL and continuous-integration workflows all completed successfully for head `c334db66efe78d2130fb6a7da6547a3187a21592`. CI success is evidence for this increment, not COM-002 completion.
+- Both PRs remain draft because the parent vertical slice still has acceptance work outstanding. Do not merge the stacked child independently or imply that audience delivery is complete.
+
+### Repository and acceptance discipline
+
+- Keep the 91-module register, frontend catalogue mirror, workstream execution register and live-acceptance register synchronized in one reviewed change when shared files are touched.
+- Keep the original repository's implementation and CI evidence separate from the development repository's evidence; shared module IDs do not establish code parity.
+- Continue independent workstreams in parallel, but serialize changes to shared catalogue files, migration numbering, manifests, application route registries and authorization grants.
+- A module can move to verified only after exact-head CI/security checks, authenticated API and browser E2E, MongoDB replica-set and cross-tenant negative tests, accessibility checks, operational recovery evidence and institutional acceptance are recorded as applicable.
