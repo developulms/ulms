@@ -18,6 +18,9 @@ final class ULMS_WP_Plugin
     {
         add_action('admin_menu', [$this, 'register_admin_page']);
         add_action('admin_init', [$this, 'register_settings']);
+        add_action('admin_init', [$this, 'add_privacy_policy_content']);
+        add_filter('wp_privacy_personal_data_exporters', [$this, 'register_privacy_exporter']);
+        add_filter('wp_privacy_personal_data_erasers', [$this, 'register_privacy_eraser']);
         add_action('admin_post_ulms_wp_check_connection', [$this, 'handle_connection_check']);
         add_action('admin_post_ulms_wp_oidc_start', [$this, 'handle_oidc_start']);
         add_action('admin_post_ulms_wp_oidc_callback', [$this, 'handle_oidc_callback']);
@@ -144,7 +147,8 @@ final class ULMS_WP_Plugin
         ], 600);
 
         $this->set_state_cookie($state, time() + 600);
-        wp_redirect($url, 302, 'ULMS University Gateway');
+        // Intentional external redirect to the authorization endpoint from HTTPS-validated OIDC discovery metadata.
+        wp_redirect($url, 302, 'ULMS University Gateway'); // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect
         exit;
     }
 
@@ -257,6 +261,81 @@ final class ULMS_WP_Plugin
         update_user_meta(get_current_user_id(), self::TENANT_META, $tenant_id);
         wp_safe_redirect(wp_validate_redirect(wp_get_referer() ?: home_url('/'), home_url('/')));
         exit;
+    }
+
+    public function add_privacy_policy_content(): void
+    {
+        if (!function_exists('wp_add_privacy_policy_content')) {
+            return;
+        }
+        $content = '<p>' . esc_html__(
+            'When a user links an institutional account, this plugin stores the OIDC issuer and subject identifier, a selected institution workspace identifier, and a short-lived access token encrypted with AES-256-GCM using the WordPress authentication salt. The access token is used only for server-side requests to the configured ULMS API. The plugin does not store a client secret or refresh token and does not cache academic API responses. Users can unlink their institutional account from the portal; uninstalling the plugin removes its user identity and token metadata. Changing WordPress authentication salts requires users to reconnect.',
+            'ulms-university-gateway'
+        ) . '</p>';
+        wp_add_privacy_policy_content('ULMS University Gateway', $content);
+    }
+
+    public function register_privacy_exporter(array $exporters): array
+    {
+        $exporters['ulms-university-gateway'] = [
+            'exporter_friendly_name' => __('ULMS University Gateway institutional link', 'ulms-university-gateway'),
+            'callback' => [$this, 'export_personal_data'],
+        ];
+        return $exporters;
+    }
+
+    public function register_privacy_eraser(array $erasers): array
+    {
+        $erasers['ulms-university-gateway'] = [
+            'eraser_friendly_name' => __('ULMS University Gateway institutional link', 'ulms-university-gateway'),
+            'callback' => [$this, 'erase_personal_data'],
+        ];
+        return $erasers;
+    }
+
+    /**
+     * @return array{data: array<int, array{name: string, value: string}>, done: bool}
+     */
+    public function export_personal_data(string $email_address, int $page = 1): array
+    {
+        $user = get_user_by('email', $email_address);
+        if (!$user || $page > 1) {
+            return ['data' => [], 'done' => true];
+        }
+        $user_id = (int) $user->ID;
+        $data = [];
+        $issuer = (string) get_user_meta($user_id, self::ISSUER_META, true);
+        $subject = (string) get_user_meta($user_id, self::SUBJECT_META, true);
+        $tenant = (string) get_user_meta($user_id, self::TENANT_META, true);
+        if ($issuer !== '') {
+            $data[] = ['name' => __('Institutional identity provider', 'ulms-university-gateway'), 'value' => $issuer];
+        }
+        if ($subject !== '') {
+            $data[] = ['name' => __('Institutional subject identifier', 'ulms-university-gateway'), 'value' => $subject];
+        }
+        if ($tenant !== '') {
+            $data[] = ['name' => __('Selected institution workspace', 'ulms-university-gateway'), 'value' => $tenant];
+        }
+        if (get_user_meta($user_id, self::TOKEN_META, true) !== '') {
+            $data[] = ['name' => __('Encrypted institutional access token', 'ulms-university-gateway'), 'value' => __('A short-lived token is stored encrypted and is not included in this export.', 'ulms-university-gateway')];
+        }
+        return ['data' => $data, 'done' => true];
+    }
+
+    /**
+     * @return array{items_removed: bool, items_retained: bool, messages: array<int, string>, done: bool}
+     */
+    public function erase_personal_data(string $email_address, int $page = 1): array
+    {
+        $user = get_user_by('email', $email_address);
+        if (!$user || $page > 1) {
+            return ['items_removed' => false, 'items_retained' => false, 'messages' => [], 'done' => true];
+        }
+        $user_id = (int) $user->ID;
+        foreach ([self::SUBJECT_META, self::ISSUER_META, self::TOKEN_META, self::TOKEN_EXPIRY_META, self::TENANT_META] as $meta_key) {
+            delete_user_meta($user_id, $meta_key);
+        }
+        return ['items_removed' => true, 'items_retained' => false, 'messages' => [], 'done' => true];
     }
 
     private function random_token(int $bytes): string
