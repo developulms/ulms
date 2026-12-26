@@ -7,13 +7,24 @@ if (!defined('ABSPATH')) {
 final class ULMS_WP_Plugin
 {
     private const OPTION = 'ulms_wp_settings';
+    private const SUBJECT_META = 'ulms_wp_oidc_subject';
+    private const ISSUER_META = 'ulms_wp_oidc_issuer';
+    private const TOKEN_META = 'ulms_wp_oidc_access_token';
+    private const TOKEN_EXPIRY_META = 'ulms_wp_oidc_access_token_expires';
+    private const TENANT_META = 'ulms_wp_tenant_id';
+    private const STATE_COOKIE = 'ulms_wp_oidc_state';
 
     public function register(): void
     {
         add_action('admin_menu', [$this, 'register_admin_page']);
         add_action('admin_init', [$this, 'register_settings']);
         add_action('admin_post_ulms_wp_check_connection', [$this, 'handle_connection_check']);
+        add_action('admin_post_ulms_wp_oidc_start', [$this, 'handle_oidc_start']);
+        add_action('admin_post_ulms_wp_oidc_callback', [$this, 'handle_oidc_callback']);
+        add_action('admin_post_ulms_wp_oidc_unlink', [$this, 'handle_oidc_unlink']);
+        add_action('admin_post_ulms_wp_set_tenant', [$this, 'handle_set_tenant']);
         add_shortcode('ulms_university', [$this, 'render_university_shortcode']);
+        add_shortcode('ulms_portal', [$this, 'render_portal_shortcode']);
     }
 
     public function register_admin_page(): void
@@ -32,27 +43,49 @@ final class ULMS_WP_Plugin
         register_setting('ulms_wp_settings_group', self::OPTION, [
             'type' => 'array',
             'sanitize_callback' => [$this, 'sanitize_settings'],
-            'default' => ['api_base_url' => '', 'institution_name' => ''],
+            'default' => [
+                'api_base_url' => '',
+                'institution_name' => '',
+                'oidc_issuer' => '',
+                'oidc_client_id' => '',
+            ],
         ]);
     }
 
     /**
      * @param mixed $input
-     * @return array{api_base_url: string, institution_name: string}
+     * @return array{api_base_url: string, institution_name: string, oidc_issuer: string, oidc_client_id: string}
      */
     public function sanitize_settings($input): array
     {
         $input = is_array($input) ? $input : [];
         $client = new ULMS_WP_API_Client();
+        $oidc = new ULMS_WP_OIDC_Client();
         $raw_url = isset($input['api_base_url']) && is_string($input['api_base_url']) ? $input['api_base_url'] : '';
-        $normalized = $client->normalize_base_url($raw_url);
+        $raw_issuer = isset($input['oidc_issuer']) && is_string($input['oidc_issuer']) ? $input['oidc_issuer'] : '';
+        $client_id = isset($input['oidc_client_id']) && is_string($input['oidc_client_id'])
+            ? sanitize_text_field($input['oidc_client_id'])
+            : '';
 
         return [
-            'api_base_url' => $normalized !== false ? $normalized : '',
+            'api_base_url' => $client->normalize_base_url($raw_url) ?: '',
             'institution_name' => isset($input['institution_name']) && is_string($input['institution_name'])
                 ? sanitize_text_field($input['institution_name'])
                 : '',
+            'oidc_issuer' => $oidc->normalize_issuer($raw_issuer) ?: '',
+            'oidc_client_id' => strlen($client_id) <= 512 ? $client_id : '',
         ];
+    }
+
+    private function callback_url(): string
+    {
+        return admin_url('admin-post.php?action=ulms_wp_oidc_callback', 'https');
+    }
+
+    private function settings(): array
+    {
+        $settings = get_option(self::OPTION, []);
+        return is_array($settings) ? $settings : [];
     }
 
     public function handle_connection_check(): void
@@ -62,16 +95,227 @@ final class ULMS_WP_Plugin
         }
         check_admin_referer('ulms_wp_check_connection');
 
-        $settings = get_option(self::OPTION, []);
-        $url = is_array($settings) && isset($settings['api_base_url']) ? (string) $settings['api_base_url'] : '';
+        $settings = $this->settings();
+        $url = isset($settings['api_base_url']) ? (string) $settings['api_base_url'] : '';
         $result = (new ULMS_WP_API_Client())->check_liveness($url);
         set_transient('ulms_wp_connection_result', $result, 60);
 
-        wp_safe_redirect(add_query_arg(
-            ['page' => 'ulms-university-gateway'],
-            admin_url('options-general.php')
-        ));
+        wp_safe_redirect(add_query_arg(['page' => 'ulms-university-gateway'], admin_url('options-general.php')));
         exit;
+    }
+
+    /**
+     * Start a user-bound institutional account link using OIDC Authorization Code + PKCE.
+     */
+    public function handle_oidc_start(): void
+    {
+        if (!is_user_logged_in() || !current_user_can('read')) {
+            wp_die(esc_html__('Sign in to WordPress before linking an institutional account.', 'ulms-university-gateway'));
+        }
+        check_admin_referer('ulms_wp_oidc_start');
+
+        $settings = $this->settings();
+        $state = $this->random_token(32);
+        $nonce = $this->random_token(32);
+        $verifier = $this->random_token(48);
+        $challenge = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
+        $redirect_uri = $this->callback_url();
+        $url = (new ULMS_WP_OIDC_Client())->authorization_url($settings, $state, $nonce, $challenge, $redirect_uri);
+        if ($url === false) {
+            wp_die(esc_html__('Institutional sign-in is not configured or the identity provider metadata is invalid.', 'ulms-university-gateway'));
+        }
+
+        $return_url = wp_validate_redirect(wp_get_referer() ?: home_url('/'), home_url('/'));
+        set_transient('ulms_wp_oidc_state_' . hash('sha256', $state), [
+            'nonce' => $nonce,
+            'verifier' => $verifier,
+            'user_id' => get_current_user_id(),
+            'redirect_uri' => $redirect_uri,
+            'return_url' => $return_url,
+            'created_at' => time(),
+        ], 600);
+
+        $this->set_state_cookie($state, time() + 600);
+        wp_redirect($url, 302, 'ULMS University Gateway');
+        exit;
+    }
+
+    /**
+     * Complete the OIDC callback. The callback is accepted only in the same
+     * authenticated WordPress user session that initiated the link.
+     */
+    public function handle_oidc_callback(): void
+    {
+        if (!is_user_logged_in() || !current_user_can('read')) {
+            wp_die(esc_html__('Your WordPress session expired. Sign in again and restart institutional linking.', 'ulms-university-gateway'));
+        }
+
+        $state = isset($_GET['state']) && is_string($_GET['state']) ? sanitize_text_field(wp_unslash($_GET['state'])) : '';
+        $code = isset($_GET['code']) && is_string($_GET['code']) ? wp_unslash($_GET['code']) : '';
+        $cookie_state = isset($_COOKIE[self::STATE_COOKIE]) && is_string($_COOKIE[self::STATE_COOKIE])
+            ? wp_unslash($_COOKIE[self::STATE_COOKIE])
+            : '';
+        $transient_key = 'ulms_wp_oidc_state_' . hash('sha256', $state);
+        $record = $state !== '' ? get_transient($transient_key) : false;
+        delete_transient($transient_key);
+        $this->clear_state_cookie();
+
+        if ($state === '' || $cookie_state === '' || !hash_equals($state, $cookie_state) ||
+            !is_array($record) || (int) ($record['user_id'] ?? 0) !== get_current_user_id() ||
+            time() - (int) ($record['created_at'] ?? 0) > 600 ||
+            isset($_GET['error']) || $code === '') {
+            wp_die(esc_html__('Institutional sign-in could not be verified. Restart the linking process.', 'ulms-university-gateway'));
+        }
+
+        $tokens = (new ULMS_WP_OIDC_Client())->exchange_code(
+            $this->settings(),
+            $code,
+            (string) ($record['verifier'] ?? ''),
+            (string) ($record['redirect_uri'] ?? ''),
+            (string) ($record['nonce'] ?? '')
+        );
+        if ($tokens === false) {
+            wp_die(esc_html__('The identity provider response could not be verified. No account was linked.', 'ulms-university-gateway'));
+        }
+
+        $user_id = get_current_user_id();
+        $settings = $this->settings();
+        $issuer = (string) ($settings['oidc_issuer'] ?? '');
+        $existing_subject = (string) get_user_meta($user_id, self::SUBJECT_META, true);
+        $existing_issuer = (string) get_user_meta($user_id, self::ISSUER_META, true);
+        if ($existing_subject !== '' && ($existing_subject !== $tokens['sub'] || $existing_issuer !== $issuer)) {
+            wp_die(esc_html__('This WordPress account is already linked to another institutional identity. Unlink it first.', 'ulms-university-gateway'));
+        }
+
+        $linked_users = get_users([
+            'fields' => 'ID',
+            'number' => 2,
+            'meta_query' => [
+                'relation' => 'AND',
+                ['key' => self::SUBJECT_META, 'value' => $tokens['sub']],
+                ['key' => self::ISSUER_META, 'value' => $issuer],
+            ],
+        ]);
+        foreach ($linked_users as $linked_user_id) {
+            if ((int) $linked_user_id !== $user_id) {
+                wp_die(esc_html__('This institutional identity is already linked to another WordPress account.', 'ulms-university-gateway'));
+            }
+        }
+
+        update_user_meta($user_id, self::SUBJECT_META, $tokens['sub']);
+        update_user_meta($user_id, self::ISSUER_META, $issuer);
+        update_user_meta($user_id, self::TOKEN_META, $this->encrypt_token($tokens['access_token']));
+        update_user_meta($user_id, self::TOKEN_EXPIRY_META, (int) $tokens['expires_at']);
+        $return_url = isset($record['return_url']) ? wp_validate_redirect((string) $record['return_url'], home_url('/')) : home_url('/');
+        wp_safe_redirect($return_url);
+        exit;
+    }
+
+    public function handle_oidc_unlink(): void
+    {
+        if (!is_user_logged_in() || !current_user_can('read')) {
+            wp_die(esc_html__('Sign in to manage your linked institutional account.', 'ulms-university-gateway'));
+        }
+        check_admin_referer('ulms_wp_oidc_unlink');
+        $user_id = get_current_user_id();
+        delete_user_meta($user_id, self::SUBJECT_META);
+        delete_user_meta($user_id, self::ISSUER_META);
+        delete_user_meta($user_id, self::TOKEN_META);
+        delete_user_meta($user_id, self::TOKEN_EXPIRY_META);
+        delete_user_meta($user_id, self::TENANT_META);
+        wp_safe_redirect(wp_validate_redirect(wp_get_referer() ?: home_url('/'), home_url('/')));
+        exit;
+    }
+
+    public function handle_set_tenant(): void
+    {
+        if (!is_user_logged_in() || !current_user_can('read')) {
+            wp_die(esc_html__('Sign in to select your institutional workspace.', 'ulms-university-gateway'));
+        }
+        check_admin_referer('ulms_wp_set_tenant');
+        if (!$this->get_access_token(get_current_user_id())) {
+            wp_die(esc_html__('Link a valid institutional account before selecting a workspace.', 'ulms-university-gateway'));
+        }
+        $tenant_id = isset($_POST['tenant_id']) && is_string($_POST['tenant_id'])
+            ? trim(sanitize_text_field(wp_unslash($_POST['tenant_id'])))
+            : '';
+        if (!preg_match('/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/D', $tenant_id)) {
+            wp_die(esc_html__('Enter a valid institution workspace identifier.', 'ulms-university-gateway'));
+        }
+        update_user_meta(get_current_user_id(), self::TENANT_META, $tenant_id);
+        wp_safe_redirect(wp_validate_redirect(wp_get_referer() ?: home_url('/'), home_url('/')));
+        exit;
+    }
+
+    private function random_token(int $bytes): string
+    {
+        return rtrim(strtr(base64_encode(random_bytes($bytes)), '+/', '-_'), '=');
+    }
+
+    private function set_state_cookie(string $state, int $expires): void
+    {
+        setcookie(self::STATE_COOKIE, $state, [
+            'expires' => $expires,
+            'path' => COOKIEPATH ?: '/',
+            'domain' => COOKIE_DOMAIN ?: '',
+            'secure' => true,
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+        $_COOKIE[self::STATE_COOKIE] = $state;
+    }
+
+    private function clear_state_cookie(): void
+    {
+        setcookie(self::STATE_COOKIE, '', [
+            'expires' => time() - 3600,
+            'path' => COOKIEPATH ?: '/',
+            'domain' => COOKIE_DOMAIN ?: '',
+            'secure' => true,
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+        unset($_COOKIE[self::STATE_COOKIE]);
+    }
+
+    private function encryption_key(): string
+    {
+        return hash_hmac('sha256', 'ulms-wp-access-token-v1', wp_salt('auth'), true);
+    }
+
+    private function encrypt_token(string $token): string
+    {
+        $iv = random_bytes(12);
+        $tag = '';
+        $ciphertext = openssl_encrypt($token, 'aes-256-gcm', $this->encryption_key(), OPENSSL_RAW_DATA, $iv, $tag);
+        if ($ciphertext === false || strlen($tag) !== 16) {
+            return '';
+        }
+        return base64_encode($iv . $tag . $ciphertext);
+    }
+
+    private function decrypt_token(string $encrypted): string|false
+    {
+        $raw = base64_decode($encrypted, true);
+        if ($raw === false || strlen($raw) < 29) {
+            return false;
+        }
+        $iv = substr($raw, 0, 12);
+        $tag = substr($raw, 12, 16);
+        $ciphertext = substr($raw, 28);
+        $token = openssl_decrypt($ciphertext, 'aes-256-gcm', $this->encryption_key(), OPENSSL_RAW_DATA, $iv, $tag);
+        return is_string($token) && $token !== '' ? $token : false;
+    }
+
+    private function get_access_token(int $user_id): string|false
+    {
+        $expiry = (int) get_user_meta($user_id, self::TOKEN_EXPIRY_META, true);
+        if ($expiry <= time() + 60) {
+            delete_user_meta($user_id, self::TOKEN_META);
+            return false;
+        }
+        $encrypted = (string) get_user_meta($user_id, self::TOKEN_META, true);
+        return $encrypted !== '' ? $this->decrypt_token($encrypted) : false;
     }
 
     public function render_settings_page(): void
@@ -80,14 +324,13 @@ final class ULMS_WP_Plugin
             return;
         }
 
-        $settings = get_option(self::OPTION, []);
-        $settings = is_array($settings) ? $settings : [];
+        $settings = $this->settings();
         $result = get_transient('ulms_wp_connection_result');
         delete_transient('ulms_wp_connection_result');
         ?>
         <div class="wrap">
             <h1><?php echo esc_html__('ULMS University Gateway', 'ulms-university-gateway'); ?></h1>
-            <p><?php echo esc_html__('Connect this WordPress site to an authorized ULMS API. The initial release performs an unauthenticated liveness check only.', 'ulms-university-gateway'); ?></p>
+            <p><?php echo esc_html__('Configure the ULMS API and institutional OpenID Connect public client. No client secret is required or stored.', 'ulms-university-gateway'); ?></p>
             <form method="post" action="options.php">
                 <?php settings_fields('ulms_wp_settings_group'); ?>
                 <table class="form-table" role="presentation">
@@ -99,12 +342,23 @@ final class ULMS_WP_Plugin
                         <th scope="row"><label for="ulms-wp-institution-name"><?php echo esc_html__('Public institution name', 'ulms-university-gateway'); ?></label></th>
                         <td><input id="ulms-wp-institution-name" class="regular-text" type="text" name="<?php echo esc_attr(self::OPTION); ?>[institution_name]" value="<?php echo esc_attr((string) ($settings['institution_name'] ?? '')); ?>" /></td>
                     </tr>
+                    <tr>
+                        <th scope="row"><label for="ulms-wp-oidc-issuer"><?php echo esc_html__('Institutional OIDC issuer', 'ulms-university-gateway'); ?></label></th>
+                        <td><input id="ulms-wp-oidc-issuer" class="regular-text code" type="url" name="<?php echo esc_attr(self::OPTION); ?>[oidc_issuer]" value="<?php echo esc_attr((string) ($settings['oidc_issuer'] ?? '')); ?>" placeholder="https://identity.example.edu/realms/university" /></td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label for="ulms-wp-oidc-client"><?php echo esc_html__('OIDC public client ID', 'ulms-university-gateway'); ?></label></th>
+                        <td><input id="ulms-wp-oidc-client" class="regular-text" type="text" name="<?php echo esc_attr(self::OPTION); ?>[oidc_client_id]" value="<?php echo esc_attr((string) ($settings['oidc_client_id'] ?? '')); ?>" /></td>
+                    </tr>
                 </table>
+                <p><strong><?php echo esc_html__('Required identity-provider registration', 'ulms-university-gateway'); ?></strong></p>
+                <p><?php echo esc_html__('Register this as a public OpenID Connect client with Authorization Code, PKCE S256 and the exact redirect URI below. Configure the ULMS API audience and RS256 signing to match the API server OIDC_ISSUER, OIDC_AUDIENCE and OIDC_JWKS_URI settings.', 'ulms-university-gateway'); ?></p>
+                <code><?php echo esc_html($this->callback_url()); ?></code>
                 <?php submit_button(); ?>
             </form>
             <hr />
             <h2><?php echo esc_html__('Connection check', 'ulms-university-gateway'); ?></h2>
-            <p><?php echo esc_html__('The check calls only /api/health/live. A successful liveness response does not prove database readiness, authentication, tenant access or end-to-end functionality.', 'ulms-university-gateway'); ?></p>
+            <p><?php echo esc_html__('The check calls only /api/health/live and does not verify API readiness or authentication.', 'ulms-university-gateway'); ?></p>
             <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
                 <input type="hidden" name="action" value="ulms_wp_check_connection" />
                 <?php wp_nonce_field('ulms_wp_check_connection'); ?>
@@ -113,18 +367,131 @@ final class ULMS_WP_Plugin
             <?php if (is_array($result)) : ?>
                 <div class="notice <?php echo !empty($result['ok']) ? 'notice-success' : 'notice-warning'; ?> is-dismissible"><p><?php echo esc_html((string) ($result['message'] ?? '')); ?></p></div>
             <?php endif; ?>
-            <p><?php echo esc_html__('Shortcode: [ulms_university] — displays the public institution name configured above. It does not synchronize data from ULMS.', 'ulms-university-gateway'); ?></p>
+            <p><?php echo esc_html__('Shortcodes: [ulms_university] and [ulms_portal]. The portal requires a signed-in WordPress account linked to an institutional identity.', 'ulms-university-gateway'); ?></p>
         </div>
         <?php
     }
 
     public function render_university_shortcode(): string
     {
-        $settings = get_option(self::OPTION, []);
-        if (!is_array($settings) || empty($settings['institution_name'])) {
+        $settings = $this->settings();
+        if (empty($settings['institution_name'])) {
             return '';
         }
-
         return '<div class="ulms-wp-university">' . esc_html((string) $settings['institution_name']) . '</div>';
+    }
+
+    public function render_portal_shortcode(): string
+    {
+        if (!is_user_logged_in()) {
+            return '<div class="ulms-wp-portal"><p>' .
+                esc_html__('Sign in to this website to access your institutional portal.', 'ulms-university-gateway') .
+                ' <a href="' . esc_url(wp_login_url(get_permalink())) . '">' .
+                esc_html__('Sign in', 'ulms-university-gateway') . '</a></p></div>';
+        }
+
+        $user_id = get_current_user_id();
+        $subject = (string) get_user_meta($user_id, self::SUBJECT_META, true);
+        $issuer = (string) get_user_meta($user_id, self::ISSUER_META, true);
+        $settings = $this->settings();
+        $configured_issuer = (string) ($settings['oidc_issuer'] ?? '');
+        if ($subject === '' || $issuer !== $configured_issuer) {
+            return $this->render_link_prompt();
+        }
+
+        $token = $this->get_access_token($user_id);
+        if ($token === false) {
+            return $this->render_link_prompt(__('Your institutional session expired. Reconnect your account to continue.', 'ulms-university-gateway'));
+        }
+
+        $tenant_id = (string) get_user_meta($user_id, self::TENANT_META, true);
+        $html = '<div class="ulms-wp-portal">';
+        $html .= '<p>' . esc_html__('Institutional account linked. Access is still determined by ULMS permissions and tenant membership.', 'ulms-university-gateway') . '</p>';
+        $unlink_url = wp_nonce_url(admin_url('admin-post.php?action=ulms_wp_oidc_unlink'), 'ulms_wp_oidc_unlink');
+        $html .= '<p><a href="' . esc_url($unlink_url) . '">' . esc_html__('Unlink institutional account', 'ulms-university-gateway') . '</a></p>';
+
+        if ($tenant_id === '') {
+            $html .= '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+            $html .= '<input type="hidden" name="action" value="ulms_wp_set_tenant" />';
+            $html .= wp_nonce_field('ulms_wp_set_tenant', '_wpnonce', true, false);
+            $html .= '<label for="ulms-wp-tenant">' . esc_html__('Institution workspace ID', 'ulms-university-gateway') . '</label> ';
+            $html .= '<input id="ulms-wp-tenant" name="tenant_id" type="text" maxlength="128" required />';
+            $html .= '<button type="submit">' . esc_html__('Select workspace', 'ulms-university-gateway') . '</button>';
+            $html .= '</form></div>';
+            return $html;
+        }
+
+        $api = new ULMS_WP_API_Client();
+        $base_url = (string) ($settings['api_base_url'] ?? '');
+        $html .= '<p>' . esc_html__('Selected workspace:', 'ulms-university-gateway') . ' ' . esc_html($tenant_id) . '</p>';
+        $html .= $this->render_api_section(
+            __('Academic catalogue', 'ulms-university-gateway'),
+            $api->get_v1($base_url, '/academic/courses', $token, $tenant_id, ['status' => 'active', 'limit' => 25]),
+            ['code', 'title', 'description', 'status', 'credits', 'level']
+        );
+        $html .= $this->render_api_section(
+            __('Academic calendars', 'ulms-university-gateway'),
+            $api->get_v1($base_url, '/academic/calendars', $token, $tenant_id, ['limit' => 25]),
+            ['name', 'title', 'academicYear', 'startDate', 'endDate', 'status', 'timezone']
+        );
+        $html .= $this->render_api_section(
+            __('Admissions intakes', 'ulms-university-gateway'),
+            $api->get_v1($base_url, '/admissions/intakes', $token, $tenant_id, ['limit' => 25]),
+            ['name', 'title', 'programId', 'status', 'opensAt', 'closesAt', 'applicationStart', 'applicationEnd']
+        );
+        $html .= '</div>';
+        return $html;
+    }
+
+    private function render_link_prompt(string $message = ''): string
+    {
+        $url = wp_nonce_url(admin_url('admin-post.php?action=ulms_wp_oidc_start'), 'ulms_wp_oidc_start');
+        $html = '<div class="ulms-wp-portal">';
+        if ($message !== '') {
+            $html .= '<p>' . esc_html($message) . '</p>';
+        }
+        $html .= '<p>' . esc_html__('Connect your institutional account to view the academic services available to your role.', 'ulms-university-gateway') . '</p>';
+        $html .= '<p><a href="' . esc_url($url) . '">' . esc_html__('Connect institutional account', 'ulms-university-gateway') . '</a></p>';
+        $html .= '</div>';
+        return $html;
+    }
+
+    /**
+     * Render only an explicit allowlist of public catalogue/intake fields.
+     *
+     * @param array<string, mixed> $result
+     * @param string[] $fields
+     */
+    private function render_api_section(string $title, array $result, array $fields): string
+    {
+        $html = '<section class="ulms-wp-section"><h2>' . esc_html($title) . '</h2>';
+        if (empty($result['ok']) || !isset($result['data']['items']) || !is_array($result['data']['items'])) {
+            $html .= '<p>' . esc_html__('This information is unavailable to the current institutional account or the ULMS API could not be reached.', 'ulms-university-gateway') . '</p></section>';
+            return $html;
+        }
+        if ($result['data']['items'] === []) {
+            $html .= '<p>' . esc_html__('No records are currently available.', 'ulms-university-gateway') . '</p></section>';
+            return $html;
+        }
+        $html .= '<ul>';
+        foreach (array_slice($result['data']['items'], 0, 25) as $record) {
+            if (!is_array($record)) {
+                continue;
+            }
+            $parts = [];
+            foreach ($fields as $field) {
+                if (isset($record[$field]) && (is_string($record[$field]) || is_int($record[$field]) || is_float($record[$field]))) {
+                    $value = trim((string) $record[$field]);
+                    if ($value !== '') {
+                        $parts[] = '<span class="ulms-wp-field"><strong>' . esc_html(ucwords(preg_replace('/([a-z])([A-Z])/', '$1 $2', $field))) . ':</strong> ' . esc_html($value) . '</span>';
+                    }
+                }
+            }
+            if ($parts !== []) {
+                $html .= '<li>' . implode(' · ', $parts) . '</li>';
+            }
+        }
+        $html .= '</ul></section>';
+        return $html;
     }
 }
