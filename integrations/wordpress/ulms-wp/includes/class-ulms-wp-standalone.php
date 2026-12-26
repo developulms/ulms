@@ -21,6 +21,7 @@ final class ULMS_WP_Standalone
     public function register(): void
     {
         add_action('init', [$this, 'register_content_types']);
+        add_action('init', [$this, 'register_blocks']);
         add_action('add_meta_boxes', [$this, 'register_event_meta_box']);
         add_action('save_post_ulms_event', [$this, 'save_event_meta'], 10, 2);
         add_shortcode('ulms_announcements', [$this, 'render_announcements']);
@@ -126,6 +127,60 @@ final class ULMS_WP_Standalone
             'show_admin_column' => true,
             'rewrite' => ['slug' => 'university-event-category'],
         ]);
+    }
+
+
+    /**
+     * Register dynamic Gutenberg blocks backed by the same bounded public queries
+     * as the standalone shortcodes.
+     */
+    public function register_blocks(): void
+    {
+        if (!function_exists('register_block_type')) {
+            return;
+        }
+
+        $blocks = [
+            'university-announcements' => [
+                'title' => __('University Announcements', 'ulms-university-gateway'),
+                'description' => __('Display published university announcements.', 'ulms-university-gateway'),
+                'callback' => 'render_announcements',
+            ],
+            'academic-programmes' => [
+                'title' => __('Academic Programmes', 'ulms-university-gateway'),
+                'description' => __('Display the public academic programme catalogue.', 'ulms-university-gateway'),
+                'callback' => 'render_programs',
+            ],
+            'university-departments' => [
+                'title' => __('University Departments', 'ulms-university-gateway'),
+                'description' => __('Display university departments and faculty affiliations.', 'ulms-university-gateway'),
+                'callback' => 'render_departments',
+            ],
+            'university-events' => [
+                'title' => __('University Events', 'ulms-university-gateway'),
+                'description' => __('Display upcoming university events.', 'ulms-university-gateway'),
+                'callback' => 'render_events',
+            ],
+        ];
+
+        foreach ($blocks as $slug => $block) {
+            register_block_type('ulms/' . $slug, [
+                'api_version' => 3,
+                'title' => $block['title'],
+                'description' => $block['description'],
+                'category' => 'widgets',
+                'attributes' => [
+                    'limit' => [
+                        'type' => 'number',
+                        'default' => 10,
+                    ],
+                ],
+                'supports' => [
+                    'html' => false,
+                ],
+                'render_callback' => [$this, $block['callback']],
+            ]);
+        }
     }
 
     public function register_event_meta_box(): void
