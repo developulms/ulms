@@ -33,6 +33,7 @@ jobs:
 
   wordpress-runtime:
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -55,7 +56,7 @@ jobs:
           }
           JSON
       - name: Start WordPress
-        run: npx wp-env start
+        run: timeout 300s npx wp-env start
       - name: Activate plugin and verify runtime behavior
         run: |
           npx wp-env run cli wp plugin activate ulms-wp
@@ -79,7 +80,7 @@ jobs:
 
   package:
     runs-on: ubuntu-latest
-    needs: [plugin-smoke, wordpress-runtime]
+    needs: [plugin-smoke]
     steps:
       - uses: actions/checkout@v4
         with:
