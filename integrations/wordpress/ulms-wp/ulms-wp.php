@@ -26,8 +26,10 @@ require_once ULMS_WP_DIR . 'includes/class-ulms-wp-api-client.php';
 require_once ULMS_WP_DIR . 'includes/class-ulms-wp-oidc-client.php';
 require_once ULMS_WP_DIR . 'includes/class-ulms-wp-plugin.php';
 require_once ULMS_WP_DIR . 'includes/class-ulms-wp-standalone.php';
+require_once ULMS_WP_DIR . 'includes/class-ulms-wp-public-announcements.php';
 
 add_action('plugins_loaded', static function (): void {
     (new ULMS_WP_Plugin())->register();
     (new ULMS_WP_Standalone())->register();
+    (new ULMS_WP_Public_Announcements())->register();
 });
