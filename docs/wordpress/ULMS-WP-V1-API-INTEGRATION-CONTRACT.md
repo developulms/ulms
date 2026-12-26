@@ -40,7 +40,7 @@ The [ulms_portal] shortcode provides:
 - Server-side API calls only; access tokens never enter browser JavaScript or page output. The plugin calls POST /api/auth/logout on unlink and WordPress logout when the API is reachable, then clears the local access token.
 - Allowlisted output fields and no local caching of academic records.
 
-The admissions section is intake metadata only. It is not an application form. A separate [ulms_student_portal] shortcode uses four self-scoped API routes for the authenticated student's own profile, enrollments, eligible offerings and released results. The underlying services resolve the student only from the active subject-to-student identity link and require self-specific permissions. It does not expose another student's records. A separate [ulms_applicant_portal] lists open intake metadata, submits an application using the authenticated subject, and lists only that subject's own applications. ULMS enforces the application window, accepted qualification codes, minimum score and duplicate prevention. Lecturer/staff personal and teaching workflows, attendance, timetable, learning activity, reviewer application records, admissions decisions and audience-filtered announcements are not exposed.
+The general portal's admissions section is intake metadata only. A separate [ulms_applicant_portal] supports authenticated self-submission and self-read of applications. A separate [ulms_student_portal] shortcode uses four self-scoped API routes for the authenticated student's own profile, enrollments, eligible offerings and released results. The underlying services resolve the student only from the active subject-to-student identity link and require self-specific permissions. It does not expose another student's records. A separate [ulms_applicant_portal] lists open intake metadata, submits an application using the authenticated subject, and lists only that subject's own applications. ULMS enforces the application window, accepted qualification codes, minimum score and duplicate prevention. Lecturer/staff personal and teaching workflows, attendance, timetable, learning activity, reviewer application records, admissions decisions and audience-filtered announcements are not exposed.
 
 ## WordPress transport behavior
 
@@ -57,10 +57,10 @@ The admissions section is intake metadata only. It is not an application form. A
 2. Validate against a real institutional OIDC provider configured with the required public client, API resource/audience and signing algorithm.
 3. Verify the production API's OIDC_ISSUER, OIDC_AUDIENCE, OIDC_JWKS_URI, identity-directory mappings and revocation behavior.
 4. Add negative tenant-isolation, permission-denial, revoked-token, expired-token and account-link collision tests.
-5. Implement purpose-built student/lecturer and admissions application APIs only after privacy, role, retention and authorization requirements are defined.
+5. Implement lecturer self-service teaching-assignment APIs only after ULMS adds a trusted subject-to-lecturer mapping, teaching-assignment domain service and explicit permission model. Extend student services only with additional self-scoped APIs and privacy/retention review.
 6. Complete security, privacy, accessibility and supported WordPress/PHP compatibility reviews.
 
-The presence of the initial OIDC flow and portal does not mean live institutional integration, student/lecturer functionality, WordPress.org publication or production release is complete.
+The presence of the initial OIDC account-linking flow and student/applicant portals does not mean live institutional provider integration, lecturer functionality, WordPress.org publication or production release is complete.
 
 
 ## Existing ULMS authentication session endpoints used by the plugin
