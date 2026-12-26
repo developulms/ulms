@@ -8,6 +8,7 @@ const client = await readFile(new URL('includes/class-ulms-wp-api-client.php', r
 const plugin = await readFile(new URL('includes/class-ulms-wp-plugin.php', root), 'utf8');
 const oidc = await readFile(new URL('includes/class-ulms-wp-oidc-client.php', root), 'utf8');
 const standalone = await readFile(new URL('includes/class-ulms-wp-standalone.php', root), 'utf8');
+const blocks = await readFile(new URL('assets/js/blocks.js', root), 'utf8');
 
 test('plugin declares expected identity and version', () => {
   assert.match(bootstrap, /Plugin Name:\s*ULMS University Gateway/);
@@ -108,4 +109,9 @@ test('standalone university publishing modules register native content types and
   assert.match(standalone, /esc_html\(get_the_title\(\)\)/);
   assert.match(standalone, /esc_url\(get_permalink\(\)\)/);
   assert.match(standalone, /max\(1, min\(25/);
+  assert.match(standalone, /editor_script'\s*=>\s*'ulms-wp-blocks-editor'/);
+  assert.match(blocks, /registerBlockType/);
+  assert.match(blocks, /ServerSideRender/);
+  assert.match(blocks, /min:\s*1/);
+  assert.match(blocks, /max:\s*25/);
 });
