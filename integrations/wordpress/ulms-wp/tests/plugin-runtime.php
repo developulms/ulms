@@ -51,7 +51,8 @@ if (get_option('ulms_wp_settings', []) && isset(get_option('ulms_wp_settings', [
 
 $captured_logout = null;
 $captured_application = null;
-$session_mock = static function ($pre, $args, $url) use (&$captured_logout, &$captured_application) {
+$captured_notification_update = null;
+$session_mock = static function ($pre, $args, $url) use (&$captured_logout, &$captured_application, &$captured_notification_update) {
     if (strpos($url, '/api/auth/session') !== false) {
         return [
             'headers' => [],
@@ -65,6 +66,16 @@ $session_mock = static function ($pre, $args, $url) use (&$captured_logout, &$ca
         return [
             'headers' => [],
             'body' => wp_json_encode(['items' => [['notificationId' => '00000000-0000-4000-8000-000000000001', 'title' => '<script>alert(1)</script>', 'body' => 'Notice body', 'category' => 'academic', 'createdAt' => '2026-12-01T10:00:00.000Z', 'readAt' => null]], 'unreadCount' => 1, 'limit' => 20, 'nextCursor' => null]),
+            'response' => ['code' => 200, 'message' => 'OK'],
+            'cookies' => [],
+            'filename' => null,
+        ];
+    }
+    if (strpos($url, '/api/v1/notifications/me/') !== false && strpos($url, '/read') !== false) {
+        $captured_notification_update = ['args' => $args, 'url' => $url];
+        return [
+            'headers' => [],
+            'body' => wp_json_encode(['notificationId' => '00000000-0000-4000-8000-000000000001', 'readAt' => '2026-12-01T10:01:00.000Z', 'alreadyRead' => false]),
             'response' => ['code' => 200, 'message' => 'OK'],
             'cookies' => [],
             'filename' => null,
@@ -98,6 +109,16 @@ $session = $api->get_auth_session('https://example.com', 'synthetic-access-token
 $notifications = $api->get_v1('https://example.com', '/notifications/me', 'synthetic-access-token', 'tenant-A', ['limit' => 20]);
 if (empty($notifications['ok']) || ($notifications['data']['unreadCount'] ?? 0) !== 1 || count($notifications['data']['items'] ?? []) !== 1) {
     throw new RuntimeException('Self-scoped institutional notifications were not retrieved.');
+}
+$marked_notification = $api->patch_notification_read('https://example.com', '00000000-0000-4000-8000-000000000001', 'synthetic-access-token', 'tenant-A');
+if (empty($marked_notification['ok']) || empty($marked_notification['data']['readAt']) ||
+    ($captured_notification_update['args']['method'] ?? '') !== 'PATCH' ||
+    ($captured_notification_update['args']['headers']['X-Tenant-ID'] ?? '') !== 'tenant-A') {
+    throw new RuntimeException('Self-scoped notification mark-as-read request failed or omitted tenant binding.');
+}
+$invalid_notification_update = $api->patch_notification_read('https://example.com', 'not-a-uuid', 'synthetic-access-token', 'tenant-A');
+if (!empty($invalid_notification_update['ok'])) {
+    throw new RuntimeException('Notification update accepted an invalid notification identifier.');
 }
 $render_notifications = new ReflectionMethod(ULMS_WP_Plugin::class, 'render_notifications_section');
 $notifications_html = $render_notifications->invoke($plugin, $notifications);
