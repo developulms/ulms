@@ -21,7 +21,7 @@ ULMS University Gateway provides standalone university announcements, programmes
 3. Open Settings > ULMS University Gateway and configure the HTTPS ULMS API URL, OIDC issuer, public client ID and ULMS API audience.
 4. Register a public OIDC client with Authorization Code + PKCE S256 and the exact redirect URI shown in the settings page.
 5. Configure the ULMS API verifier with the matching issuer, audience and provider JWKS URI.
-6. Add [ulms_portal] to a WordPress page restricted to signed-in users. Add [ulms_student_portal] to a student page to show only the authenticated student's own linked profile, enrollments, eligible offerings and released results. Add [ulms_applicant_portal] to allow an authenticated applicant to submit to an open intake and view only their own applications. Add [ulms_notifications] and [ulms_notification_preferences] for authenticated notification inbox and channel preferences.
+6. Add [ulms_portal] to a WordPress page restricted to signed-in users. Add [ulms_student_portal] to a student page to show only the authenticated student's own linked profile, enrollments, eligible offerings and released results. Add [ulms_applicant_portal] to allow an authenticated applicant to submit to an open intake and view only their own applications. Add [ulms_notifications] and [ulms_notification_preferences] for authenticated notification inbox and channel preferences. For the ULMS public announcement feed, configure a server-side provider for the `ulms_wp_public_api_credentials` filter and add [ulms_public_announcements limit="10"].
 
 == Shortcodes ==
 
@@ -53,6 +53,10 @@ Displays the authenticated user's own ULMS in-app notifications and unread count
 
 Displays and updates the authenticated user's academic, finance, service and system notification channels. Updates are tenant-bound and use ULMS optimistic concurrency. Essential system in-app notices cannot be disabled.
 
+[ulms_public_announcements]
+
+Displays published tenant-wide public announcements from ULMS. Requires a trusted server-side credential provider registered through the `ulms_wp_public_api_credentials` filter. The credential is not stored in plugin options or sent to browser code. The public feed is cached for 60 seconds.
+
 == Security ==
 
 The plugin is a public OIDC client and does not accept a client secret or request a refresh token. It uses PKCE S256, state and nonce, validates RS256 signatures and binds the access-token subject to the verified ID-token subject. Access tokens are encrypted at rest using AES-256-GCM and sent only in server-side API request headers. ULMS token revocation is requested on unlink and WordPress logout when the API is reachable. No WordPress role grants ULMS access.
@@ -72,3 +76,4 @@ The general portal exposes read-only catalogue, published calendar and open admi
 * Standalone university announcements, programmes, departments and events.
 * Dynamic Gutenberg blocks and structured programme metadata.
 * Authenticated notification inbox, mark-as-read action and communication preference portal.
+* Connected public announcements shortcode with a server-side credential-provider boundary.
