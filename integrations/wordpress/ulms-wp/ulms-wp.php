@@ -23,6 +23,7 @@ define('ULMS_WP_FILE', __FILE__);
 define('ULMS_WP_DIR', plugin_dir_path(__FILE__));
 
 require_once ULMS_WP_DIR . 'includes/class-ulms-wp-api-client.php';
+require_once ULMS_WP_DIR . 'includes/class-ulms-wp-oidc-client.php';
 require_once ULMS_WP_DIR . 'includes/class-ulms-wp-plugin.php';
 
 add_action('plugins_loaded', static function (): void {
