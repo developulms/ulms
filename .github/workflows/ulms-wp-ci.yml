@@ -78,6 +78,10 @@ jobs:
             if ($clean["api_base_url"] !== "" || $clean["institution_name"] !== "Example") { fwrite(STDERR, "Settings sanitization failed\n"); exit(1); }
             echo "WordPress runtime checks passed\n";
           '
+      - name: Run WordPress Plugin Check
+        run: |
+          npx wp-env run cli wp plugin install plugin-check --activate
+          npx wp-env run cli wp plugin check ulms-wp --format=table
       - name: Stop WordPress
         if: always()
         run: npx wp-env stop || true
