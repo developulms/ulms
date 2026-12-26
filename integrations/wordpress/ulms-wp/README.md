@@ -29,7 +29,7 @@ Dynamic Gutenberg blocks are also registered: University Identity, University An
 
 The University Identity block and [ulms_university] shortcode display the public institution name and optional tagline configured in plugin settings. The limit is bounded from 1 to 25. Only published content is displayed. Shared Faculty, Programme Level and Event Category taxonomies organize the standalone catalogue and events. Programme editors can set an award/qualification, typical duration and an allowlisted study mode (full time, part time, online or blended). Event metadata is validated on save and public output is escaped. These are local WordPress publishing features; they do not create authoritative student, course-enrolment, timetable or results records in ULMS.
 
-## Implemented development scope
+Advanced connected-announcement, lecturer, notification, LTI 1.3, Edu-API and multisite contracts are documented in [ULMS WP Advanced Integration Contracts](../../../docs/wordpress/ULMS-WP-ADVANCED-INTEGRATION-CONTRACTS.md). These are implementation contracts and acceptance gates, not claims of completed integrations or certification.\n\n## Implemented development scope
 
 - WordPress-native configuration for the ULMS HTTPS API URL, institutional OIDC issuer, public OIDC client ID and API audience.
 - OIDC discovery and Authorization Code + PKCE (S256) for a public client to link an existing signed-in WordPress account; exact redirect URI is shown in Settings.
