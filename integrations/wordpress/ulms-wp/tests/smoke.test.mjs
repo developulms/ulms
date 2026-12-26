@@ -111,6 +111,7 @@ test('standalone university publishing modules register native content types and
   assert.match(standalone, /max\(1, min\(25/);
   assert.match(standalone, /editor_script'\s*=>\s*'ulms-wp-blocks-editor'/);
   assert.match(blocks, /registerBlockType/);
+  assert.match(blocks, /university-identity/);
   assert.match(blocks, /ServerSideRender/);
   assert.match(blocks, /min:\s*1/);
   assert.match(blocks, /max:\s*25/);
