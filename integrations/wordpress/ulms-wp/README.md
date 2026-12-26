@@ -27,7 +27,7 @@ Shortcodes for public pages:
 - [ulms_departments limit="10"]
 - [ulms_events limit="10"]
 
-The limit is bounded from 1 to 25. Only published content is displayed. Event metadata is validated on save and public output is escaped. These are local WordPress publishing features; they do not create authoritative student, course-enrolment, timetable or results records in ULMS.
+The limit is bounded from 1 to 25. Only published content is displayed. Shared Faculty, Programme Level and Event Category taxonomies organize the standalone catalogue and events. Event metadata is validated on save and public output is escaped. These are local WordPress publishing features; they do not create authoritative student, course-enrolment, timetable or results records in ULMS.
 
 ## Implemented development scope
 
