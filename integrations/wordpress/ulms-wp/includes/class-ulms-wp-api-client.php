@@ -94,7 +94,7 @@ final class ULMS_WP_API_Client
     ): array {
         $normalized = $this->normalize_base_url($base_url);
         if ($normalized === false
-            || !in_array($path, ['/academic/courses', '/academic/calendars', '/admissions/intakes', '/student/me/profile', '/student/me/enrollments', '/student/me/available-offerings', '/student/me/released-results', '/admissions/me/applications', '/notifications/me', '/notifications/preferences/me'], true)
+            || !in_array($path, ['/academic/courses', '/academic/calendars', '/admissions/intakes', '/student/me/profile', '/student/me/enrollments', '/student/me/available-offerings', '/student/me/released-results', '/admissions/me/applications', '/notifications/me', '/notifications/preferences/me', '/communications/announcements'], true)
             || $access_token === ''
             || strlen($access_token) > 8192
             || !preg_match('/^[A-Za-z0-9._~+\\/-]+=*$/D', $access_token)
@@ -103,7 +103,7 @@ final class ULMS_WP_API_Client
             return ['ok' => false, 'message' => __('The ULMS API request configuration is invalid.', 'ulms-university-gateway')];
         }
 
-        $allowed_query_keys = ['limit', 'status', 'programId'];
+        $allowed_query_keys = ['limit', 'offset', 'status', 'programId'];
         foreach ($query as $key => $value) {
             if (!in_array($key, $allowed_query_keys, true)
                 || (!is_string($value) && !is_int($value))
