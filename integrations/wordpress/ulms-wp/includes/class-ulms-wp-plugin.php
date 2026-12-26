@@ -36,6 +36,7 @@ final class ULMS_WP_Plugin
         add_shortcode('ulms_portal', [$this, 'render_portal_shortcode']);
         add_shortcode('ulms_student_portal', [$this, 'render_student_portal_shortcode']);
         add_shortcode('ulms_applicant_portal', [$this, 'render_applicant_portal_shortcode']);
+        add_shortcode('ulms_notifications', [$this, 'render_notifications_shortcode']);
     }
 
     public function disable_portal_page_cache(): void
@@ -47,7 +48,7 @@ final class ULMS_WP_Plugin
         if (!$post || !is_string($post->post_content)) {
             return;
         }
-        foreach (['ulms_portal', 'ulms_student_portal', 'ulms_applicant_portal'] as $shortcode) {
+        foreach (['ulms_portal', 'ulms_student_portal', 'ulms_applicant_portal', 'ulms_notifications'] as $shortcode) {
             if (has_shortcode($post->post_content, $shortcode)) {
                 if (!defined('DONOTCACHEPAGE')) {
                     // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Standard opt-out constant recognized by full-page cache plugins.
@@ -914,6 +915,104 @@ final class ULMS_WP_Plugin
      * Applicant portal: submit an application to an open intake and view only
      * the current institutional subject's own application history.
      */
+    /**
+     * Render the authenticated subject's own in-app notifications.
+     * The ULMS API performs recipient scoping; WordPress only renders the returned projection.
+     */
+    public function render_notifications_shortcode(): string
+    {
+        if (!is_user_logged_in()) {
+            return '<div class="ulms-wp-notifications"><p>' .
+                esc_html__('Sign in to view your institutional notifications.', 'ulms-university-gateway') .
+                ' <a href="' . esc_url(wp_login_url(get_permalink())) . '">' .
+                esc_html__('Sign in', 'ulms-university-gateway') . '</a></p></div>';
+        }
+        nocache_headers();
+        $user_id = get_current_user_id();
+        $subject = (string) get_user_meta($user_id, self::SUBJECT_META, true);
+        $issuer = (string) get_user_meta($user_id, self::ISSUER_META, true);
+        $settings = $this->settings();
+        if ($subject === '' || $issuer !== (string) ($settings['oidc_issuer'] ?? '')) {
+            return $this->render_link_prompt(__('Link your institutional account to view notifications.', 'ulms-university-gateway'));
+        }
+        $token = $this->get_access_token($user_id);
+        if ($token === false) {
+            return $this->render_link_prompt(__('Your institutional session expired. Reconnect your account to view notifications.', 'ulms-university-gateway'));
+        }
+        $api = new ULMS_WP_API_Client();
+        $base_url = (string) ($settings['api_base_url'] ?? '');
+        $session = $api->get_auth_session($base_url, $token);
+        if (empty($session['ok']) || ($session['data']['subjectId'] ?? '') !== $subject ||
+            !is_array($session['data']['tenantIds'] ?? null)) {
+            return $this->render_link_prompt(__('ULMS could not verify your current institutional session.', 'ulms-university-gateway'));
+        }
+        $tenant_ids = $session['data']['tenantIds'];
+        $tenant_id = (string) get_user_meta($user_id, self::TENANT_META, true);
+        if ($tenant_id !== '' && !in_array($tenant_id, $tenant_ids, true)) {
+            delete_user_meta($user_id, self::TENANT_META);
+            $tenant_id = '';
+        }
+        if ($tenant_id === '') {
+            $active_tenant = (string) ($session['data']['activeTenantId'] ?? '');
+            if ($active_tenant !== '' && in_array($active_tenant, $tenant_ids, true)) {
+                $tenant_id = $active_tenant;
+                update_user_meta($user_id, self::TENANT_META, $tenant_id);
+            } elseif (count($tenant_ids) === 1) {
+                $tenant_id = (string) $tenant_ids[0];
+                update_user_meta($user_id, self::TENANT_META, $tenant_id);
+            }
+        }
+        if ($tenant_id === '') {
+            return '<div class="ulms-wp-notifications"><p>' .
+                esc_html__('Select an institution workspace before viewing notifications.', 'ulms-university-gateway') .
+                '</p>' . $this->render_tenant_selector($tenant_ids, '') . '</div>';
+        }
+        $result = $api->get_v1($base_url, '/notifications/me', $token, $tenant_id, ['limit' => 20]);
+        return $this->render_notifications_section($result);
+    }
+
+    /**
+     * @param array<string, mixed> $result
+     */
+    private function render_notifications_section(array $result): string
+    {
+        $html = '<section class="ulms-wp-notifications" aria-label="' . esc_attr__('My institutional notifications', 'ulms-university-gateway') . '"><h2>' .
+            esc_html__('My notifications', 'ulms-university-gateway') . '</h2>';
+        if (empty($result['ok']) || !is_array($result['data']['items'] ?? null)) {
+            return $html . '<p>' . esc_html__('Notifications are not available to this institutional identity.', 'ulms-university-gateway') . '</p></section>';
+        }
+        $unread = $result['data']['unreadCount'] ?? 0;
+        if (!is_int($unread) || $unread < 0) {
+            $unread = 0;
+        }
+        $html .= '<p>' . esc_html(sprintf(
+            /* translators: %d is the number of unread notifications. */
+            __('%d unread notifications', 'ulms-university-gateway'),
+            $unread
+        )) . '</p>';
+        if ($result['data']['items'] === []) {
+            return $html . '<p>' . esc_html__('You have no notifications.', 'ulms-university-gateway') . '</p></section>';
+        }
+        $html .= '<ul>';
+        foreach (array_slice($result['data']['items'], 0, 20) as $item) {
+            if (!is_array($item) || !is_string($item['title'] ?? null) ||
+                !is_string($item['body'] ?? null) || !is_string($item['createdAt'] ?? null)) {
+                continue;
+            }
+            $timestamp = strtotime($item['createdAt']);
+            $html .= '<li><article><h3>' . esc_html($item['title']) . '</h3><p>' . esc_html($item['body']) . '</p>';
+            if ($timestamp !== false) {
+                $html .= '<time datetime="' . esc_attr($item['createdAt']) . '">' .
+                    esc_html(wp_date(get_option('date_format') . ' ' . get_option('time_format'), $timestamp)) . '</time>';
+            }
+            if (($item['readAt'] ?? null) === null) {
+                $html .= '<span class="ulms-wp-notification-unread">' . esc_html__('Unread', 'ulms-university-gateway') . '</span>';
+            }
+            $html .= '</article></li>';
+        }
+        return $html . '</ul></section>';
+    }
+
     public function render_applicant_portal_shortcode(): string
     {
         if (!is_user_logged_in()) {
