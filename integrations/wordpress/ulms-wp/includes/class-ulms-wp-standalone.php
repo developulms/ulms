@@ -140,6 +140,14 @@ final class ULMS_WP_Standalone
             return;
         }
 
+        wp_register_script(
+            'ulms-wp-blocks-editor',
+            plugins_url('assets/js/blocks.js', ULMS_WP_FILE),
+            ['wp-blocks', 'wp-element', 'wp-components', 'wp-server-side-render', 'wp-i18n'],
+            ULMS_WP_VERSION,
+            true
+        );
+
         $blocks = [
             'university-announcements' => [
                 'title' => __('University Announcements', 'ulms-university-gateway'),
@@ -169,6 +177,7 @@ final class ULMS_WP_Standalone
                 'title' => $block['title'],
                 'description' => $block['description'],
                 'category' => 'widgets',
+                'editor_script' => 'ulms-wp-blocks-editor',
                 'attributes' => [
                     'limit' => [
                         'type' => 'number',
