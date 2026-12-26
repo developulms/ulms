@@ -37,12 +37,16 @@ test('v1 transport is tenant-scoped, read-only and does not store credentials in
   assert.match(client, /\/api\/v1/);
   assert.match(client, /Authorization'\s*=>\s*'Bearer '/);
   assert.match(client, /'X-Tenant-ID'/);
+  assert.match(client, /\/api\/auth\/session/);
+  assert.match(client, /\/api\/auth\/logout/);
   assert.match(client, /\['\/academic\/courses', '\/academic\/calendars', '\/admissions\/intakes'\]/);
   assert.match(plugin, /encrypt_token/);
   assert.match(plugin, /add_option\(\$registry_key, \$user_id/);
   assert.match(plugin, /ulms_wp_oidc_link_/);
   assert.match(plugin, /wp_privacy_personal_data_exporters/);
   assert.match(plugin, /wp_privacy_personal_data_erasers/);
+  assert.match(plugin, /handle_wordpress_logout/);
+  assert.match(plugin, /get_auth_session/);
   assert.match(plugin, /delete_transient\(\$transient_key\)/);
   assert.match(plugin, /current_user_can\('read'\)/);
   assert.match(plugin, /wp_nonce_url\(admin_url\('admin-post.php\?action=ulms_wp_oidc_start'\)/);
