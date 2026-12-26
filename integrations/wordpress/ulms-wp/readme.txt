@@ -12,7 +12,7 @@ Connect WordPress institutional websites to the ULMS University Ecosystem.
 
 == Description ==
 
-ULMS University Gateway provides an institutional OIDC Authorization Code + PKCE sign-in flow, verified issuer and token signatures, secure user linking, tenant-selected read-only academic catalogue, published calendar and open admissions-intake views; a self-scoped student profile, enrollment and released-results portal; a self-service admissions application portal; and a public institution-name shortcode. ULMS remains authoritative for identity, tenant membership and permissions.
+ULMS University Gateway provides an institutional OIDC Authorization Code + PKCE account-linking flow, verified issuer and token signatures, secure user linking, tenant-selected read-only academic catalogue, published calendar and open admissions-intake views; a self-scoped student profile, enrollment and released-results portal; a self-service admissions application portal; and a public institution-name shortcode. ULMS remains authoritative for identity, tenant membership and permissions.
 
 == Installation ==
 
@@ -31,7 +31,15 @@ Displays the locally configured public institution name.
 
 [ulms_portal]
 
-Allows a signed-in WordPress user to link an institutional identity and view authorized academic catalogue, calendar and admissions intake metadata. ULMS supplies the authenticated user's verified tenant memberships and verifies tenant membership and permissions for each API request.
+Allows a signed-in WordPress user to link an institutional identity and view authorized academic catalogue, published calendar and open admissions intake metadata. ULMS supplies the authenticated user's verified tenant memberships and verifies tenant membership and permissions for each API request.
+
+[ulms_student_portal]
+
+Displays only the authenticated student's own linked profile, enrollments, eligible offerings and released results, subject to self-specific ULMS permissions.
+
+[ulms_applicant_portal]
+
+Allows an authenticated applicant to submit to an open intake and view only their own applications. ULMS validates the applicant identity, intake window and qualification requirements.
 
 == Security ==
 
@@ -43,7 +51,9 @@ The general portal exposes read-only catalogue, published calendar and open admi
 
 = 0.1.0 =
 * Initial independently testable plugin foundation.
-* Institutional OIDC Authorization Code + PKCE and signed-token verification.
+* Institutional OIDC Authorization Code + PKCE account linking and signed-token verification.
+* Self-scoped student profile, enrollment and released-results portal.
+* Applicant self-service application submission and application history.
 * Secure WordPress user-to-institutional-subject linking.
 * Tenant-selected read-only catalogue, calendar and admissions intake portal.
 * Public institution-name shortcode.
