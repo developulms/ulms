@@ -52,11 +52,34 @@ if (get_option('ulms_wp_settings', []) && isset(get_option('ulms_wp_settings', [
 $captured_logout = null;
 $captured_application = null;
 $captured_notification_update = null;
-$session_mock = static function ($pre, $args, $url) use (&$captured_logout, &$captured_application, &$captured_notification_update) {
+$captured_preferences_update = null;
+$session_mock = static function ($pre, $args, $url) use (&$captured_logout, &$captured_application, &$captured_notification_update, &$captured_preferences_update) {
     if (strpos($url, '/api/auth/session') !== false) {
         return [
             'headers' => [],
             'body' => wp_json_encode(['subjectId' => 'test-subject', 'tenantIds' => ['tenant-A', 'tenant-B']]),
+            'response' => ['code' => 200, 'message' => 'OK'],
+            'cookies' => [],
+            'filename' => null,
+        ];
+    }
+    if (strpos($url, '/api/v1/notifications/preferences/me') !== false) {
+        if (($args['method'] ?? 'GET') === 'PUT') {
+            $captured_preferences_update = ['args' => $args, 'url' => $url];
+        }
+        $body = [
+            'preferences' => [
+                'academic' => ['inApp' => true, 'email' => false, 'push' => false],
+                'finance' => ['inApp' => true, 'email' => true, 'push' => false],
+                'service' => ['inApp' => true, 'email' => false, 'push' => false],
+                'system' => ['inApp' => true, 'email' => true, 'push' => false],
+            ],
+            'updatedAt' => '2026-12-01T10:00:00.000Z',
+            'schemaVersion' => 1,
+        ];
+        return [
+            'headers' => [],
+            'body' => wp_json_encode($body),
             'response' => ['code' => 200, 'message' => 'OK'],
             'cookies' => [],
             'filename' => null,
@@ -119,6 +142,28 @@ if (empty($marked_notification['ok']) || empty($marked_notification['data']['rea
 $invalid_notification_update = $api->patch_notification_read('https://example.com', 'not-a-uuid', 'synthetic-access-token', 'tenant-A');
 if (!empty($invalid_notification_update['ok'])) {
     throw new RuntimeException('Notification update accepted an invalid notification identifier.');
+}
+$preference_read = $api->get_v1('https://example.com', '/notifications/preferences/me', 'synthetic-access-token', 'tenant-A');
+if (empty($preference_read['ok']) || ($preference_read['data']['preferences']['system']['inApp'] ?? false) !== true) {
+    throw new RuntimeException('Self-scoped notification preferences could not be read.');
+}
+$preference_matrix = [
+    'academic' => ['inApp' => true, 'email' => false, 'push' => false],
+    'finance' => ['inApp' => true, 'email' => true, 'push' => false],
+    'service' => ['inApp' => true, 'email' => false, 'push' => false],
+    'system' => ['inApp' => true, 'email' => true, 'push' => false],
+];
+$preference_update = $api->put_notification_preferences('https://example.com', $preference_matrix, '2026-12-01T10:00:00.000Z', 'synthetic-access-token', 'tenant-A');
+if (empty($preference_update['ok']) ||
+    ($captured_preferences_update['args']['method'] ?? '') !== 'PUT' ||
+    ($captured_preferences_update['args']['headers']['X-Tenant-ID'] ?? '') !== 'tenant-A' ||
+    !str_contains((string) ($captured_preferences_update['args']['body'] ?? ''), 'expectedUpdatedAt')) {
+    throw new RuntimeException('Notification preference update omitted tenant binding or optimistic concurrency.');
+}
+$invalid_preferences = $preference_matrix;
+$invalid_preferences['system']['inApp'] = false;
+if (!empty($api->put_notification_preferences('https://example.com', $invalid_preferences, null, 'synthetic-access-token', 'tenant-A')['ok'])) {
+    throw new RuntimeException('Notification preference update allowed disabling essential system in-app notices.');
 }
 $render_notifications = new ReflectionMethod(ULMS_WP_Plugin::class, 'render_notifications_section');
 $notifications_html = $render_notifications->invoke($plugin, $notifications);
