@@ -69,10 +69,15 @@ final class ULMS_WP_Standalone
                 'labels' => [
                     'name' => $labels['plural'],
                     'singular_name' => $labels['singular'],
+                    // translators: %s is the singular name of this university content type.
                     'add_new_item' => sprintf(__('Add %s', 'ulms-university-gateway'), $labels['singular']),
+                    // translators: %s is the singular name of this university content type.
                     'edit_item' => sprintf(__('Edit %s', 'ulms-university-gateway'), $labels['singular']),
+                    // translators: %s is the singular name of this university content type.
                     'view_item' => sprintf(__('View %s', 'ulms-university-gateway'), $labels['singular']),
+                    // translators: %s is the plural name of this university content type.
                     'search_items' => sprintf(__('Search %s', 'ulms-university-gateway'), $labels['plural']),
+                    // translators: %s is the plural name of this university content type.
                     'not_found' => sprintf(__('No %s found.', 'ulms-university-gateway'), strtolower($labels['plural'])),
                     'menu_name' => $labels['menu'],
                 ],
@@ -372,12 +377,13 @@ final class ULMS_WP_Standalone
             : '';
 
         $date_pattern = '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/D';
-        if ($this->is_valid_event_datetime($start, $date_pattern)) {
+        $valid_start = $this->is_valid_event_datetime($start, $date_pattern);
+        if ($valid_start) {
             update_post_meta($post_id, self::EVENT_START_META, $start);
         } else {
             delete_post_meta($post_id, self::EVENT_START_META);
         }
-        if ($this->is_valid_event_datetime($end, $date_pattern) && ($start === '' || $end >= $start)) {
+        if ($valid_start && $this->is_valid_event_datetime($end, $date_pattern) && $end >= $start) {
             update_post_meta($post_id, self::EVENT_END_META, $end);
         } else {
             delete_post_meta($post_id, self::EVENT_END_META);
@@ -415,7 +421,7 @@ final class ULMS_WP_Standalone
             'meta_key' => self::EVENT_START_META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Bounded event listing uses the indexed date value for chronological ordering.
             'orderby' => 'meta_value',
             'order' => 'ASC',
-            'meta_query' => [[
+            'meta_query' => [[ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Bounded, capped public event listing filters on the stored event start time.
                 'key' => self::EVENT_START_META,
                 'value' => current_time('Y-m-d\TH:i'),
                 'compare' => '>=',
@@ -503,6 +509,17 @@ final class ULMS_WP_Standalone
         $errors = DateTimeImmutable::getLastErrors();
         return $date !== false && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0)) &&
             $date->format('Y-m-d\\TH:i') === $value;
+    }
+
+    /**
+     * An event end must be a valid calendar datetime no earlier than its start.
+     * An end without a valid start is rejected rather than stored as an orphan.
+     */
+    private function is_valid_event_range(string $start, string $end, string $pattern): bool
+    {
+        return $this->is_valid_event_datetime($start, $pattern) &&
+            $this->is_valid_event_datetime($end, $pattern) &&
+            $end >= $start;
     }
 
     private function render_excerpt_or_content(): string
