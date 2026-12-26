@@ -705,6 +705,11 @@ final class ULMS_WP_Plugin
             }
         }
         $html = '<div class="ulms-wp-student-portal"><h2>' . esc_html__('Student services', 'ulms-university-gateway') . '</h2>';
+        $html .= '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+        $html .= '<input type="hidden" name="action" value="ulms_wp_oidc_unlink" />';
+        $html .= wp_nonce_field('ulms_wp_oidc_unlink', '_wpnonce', true, false);
+        $html .= '<button type="submit">' . esc_html__('Unlink institutional account', 'ulms-university-gateway') . '</button>';
+        $html .= '</form>';
         if ($tenant_id === '') {
             $html .= '<p>' . esc_html__('Choose an institution in which your verified account has an active membership.', 'ulms-university-gateway') . '</p>';
             $html .= $this->render_tenant_selector($tenant_ids, '');
