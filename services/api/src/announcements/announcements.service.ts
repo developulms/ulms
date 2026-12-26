@@ -77,6 +77,63 @@ export class AnnouncementsService {
     return { items: rows.map(item => this.toResponse(item)), page: { limit, offset, total, hasMore: offset + rows.length < total } };
   }
 
+  /**
+   * Read-only publication feed for trusted institutional integrations.
+   * The tenant is always taken from the verified request context; callers cannot select it.
+   * Only tenant-wide PUBLIC announcements in the PUBLISHED state are returned.
+   */
+  async listPublic(limitInput?: unknown, offsetInput?: unknown) {
+    const { tenantId } = this.context.require();
+    const limit = limitInput === undefined ? 25 : Number(limitInput);
+    const offset = offsetInput === undefined ? 0 : Number(offsetInput);
+    if ((limitInput !== undefined && (typeof limitInput !== "string" || !/^(0|[1-9]\\d{0,2})$/.test(limitInput))) ||
+        !Number.isSafeInteger(limit) || limit < 1 || limit > 50) {
+      throw new BadRequestException("Public announcement page size must be between 1 and 50.");
+    }
+    if ((offsetInput !== undefined && (typeof offsetInput !== "string" || !/^(0|[1-9]\\d{0,4})$/.test(offsetInput))) ||
+        !Number.isSafeInteger(offset) || offset < 0 || offset > 10000) {
+      throw new BadRequestException("Public announcement page offset must be between 0 and 10000.");
+    }
+    const filter: Filter<TenantAnnouncement> = {
+      visibility: "PUBLIC",
+      status: "PUBLISHED",
+      audience: { $elemMatch: { kind: "TENANT", tenantId } }
+    };
+    const [rows, total] = await Promise.all([
+      this.announcements.find(filter).sort({ publishedAt: -1, _id: -1 }).skip(offset).limit(limit).toArray(),
+      this.announcements.countDocuments(filter)
+    ]);
+    return {
+      items: rows.map(item => ({
+        id: item._id,
+        title: item.title,
+        body: item.body,
+        publishedAt: item.publishedAt?.toISOString() ?? null
+      })),
+      page: { limit, offset, total, hasMore: offset + rows.length < total }
+    };
+  }
+
+  async getPublic(id: string) {
+    const { tenantId } = this.context.require();
+    if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) {
+      throw new BadRequestException("Announcement identifier is invalid.");
+    }
+    const item = await this.announcements.findOne({
+      _id: id,
+      visibility: "PUBLIC",
+      status: "PUBLISHED",
+      audience: { $elemMatch: { kind: "TENANT", tenantId } }
+    } as Filter<TenantAnnouncement>);
+    if (!item) throw new NotFoundException("Public announcement was not found in the active institution.");
+    return {
+      id: item._id,
+      title: item.title,
+      body: item.body,
+      publishedAt: item.publishedAt?.toISOString() ?? null
+    };
+  }
+
   async create(input: CreateAnnouncementInput) {
     const { tenantId, subjectId } = this.context.require();
     if (!input || typeof input !== "object" ||
