@@ -1,4 +1,5 @@
-import { Injectable, ServiceUnavailableException } from "@nestjs/common";
+import { ForbiddenException, Injectable, ServiceUnavailableException } from "@nestjs/common";
+import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { TenantNoticeAudience } from "./audiences.types";
 
@@ -20,13 +21,21 @@ const MAX_RECIPIENTS = 5_000;
  */
 @Injectable()
 export class NoticeAudienceRecipientResolver {
-  constructor(private readonly collections: TenantMongoCollectionFactory) {}
+  constructor(
+    private readonly collections: TenantMongoCollectionFactory,
+    private readonly context: TenantContextService
+  ) {}
 
   async resolve(audience: TenantNoticeAudience): Promise<string[]> {
     if (!audience || !Array.isArray(audience.roleCodes) ||
       !Array.isArray(audience.cohortIds) || !Array.isArray(audience.userIds) ||
       (audience.matchMode !== "any" && audience.matchMode !== "all")) {
       throw new ServiceUnavailableException("A valid explicit notice audience policy is required.");
+    }
+
+    const tenantId = this.context.require().tenantId;
+    if (audience.tenantId !== tenantId) {
+      throw new ForbiddenException("The notice audience does not belong to the authenticated tenant.");
     }
 
     if (audience.cohortIds.length > 0) {
@@ -47,7 +56,7 @@ export class NoticeAudienceRecipientResolver {
       : { $or: dimensions };
     const rows = await this.collections
       .forCollection<TenantMembership>("tenant_memberships")
-      .find({ status: "active", ...selector })
+      .find({ tenantId, status: "active", ...selector })
       .sort({ subjectId: 1 })
       .limit(MAX_RECIPIENTS + 1)
       .toArray();
@@ -61,7 +70,7 @@ export class NoticeAudienceRecipientResolver {
     // Re-check match semantics in application code so mocks, future query
     // adapters and database operator changes cannot broaden the result set.
     const recipients = rows.filter(row => {
-      if (row.tenantId !== audience.tenantId || row.status !== "active") return false;
+      if (row.tenantId !== tenantId || row.status !== "active") return false;
       const roleMatch = audience.roleCodes.length > 0 &&
         Array.isArray(row.roles) && row.roles.some(role => audience.roleCodes.includes(role));
       const userMatch = audience.userIds.length > 0 && audience.userIds.includes(row.subjectId);
