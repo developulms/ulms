@@ -89,7 +89,7 @@ Notifications are delivery requests, not a new identity or permissions authority
 - Delivery uses an outbox/queue with idempotency keys, retry limits, dead-letter handling and delivery audit.
 - A notification payload contains only the minimum content required; sensitive academic results should link to an authenticated ULMS page rather than appear in email or push text.
 
-Existing ULMS API routes include GET /api/v1/notifications/me, PATCH /api/v1/notifications/me/{notificationId}/read, GET /api/v1/notifications/preferences/me and PUT /api/v1/notifications/preferences/me. The WordPress plugin now integrates the authenticated notification list and self-scoped mark-as-read action. Preference editing remains a separate next tranche. Both require self-scoped permissions and tenant checks.
+Existing ULMS API routes include GET /api/v1/notifications/me, PATCH /api/v1/notifications/me/{notificationId}/read, GET /api/v1/notifications/preferences/me and PUT /api/v1/notifications/preferences/me. The WordPress plugin now integrates the authenticated notification list and self-scoped mark-as-read action. The WordPress [ulms_notification_preferences] shortcode now reads and updates the authenticated user's category/channel matrix. Updates include the ULMS updatedAt version for optimistic concurrency; the system in-app channel remains mandatory. Both require self-scoped permissions and tenant checks.
 
 ## 5. LTI 1.3 / LTI Advantage
 
