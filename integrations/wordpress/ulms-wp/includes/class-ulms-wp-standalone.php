@@ -1,0 +1,268 @@
+<?php
+/**
+ * Standalone university content modules for ordinary WordPress installations.
+ *
+ * @package ULMS_University_Gateway
+ */
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+/**
+ * Provides local university content without requiring a ULMS API connection.
+ */
+final class ULMS_WP_Standalone
+{
+    private const EVENT_START_META = '_ulms_wp_event_start';
+    private const EVENT_END_META = '_ulms_wp_event_end';
+    private const EVENT_VENUE_META = '_ulms_wp_event_venue';
+
+    public function register(): void
+    {
+        add_action('init', [$this, 'register_content_types']);
+        add_action('add_meta_boxes', [$this, 'register_event_meta_box']);
+        add_action('save_post_ulms_event', [$this, 'save_event_meta'], 10, 2);
+        add_shortcode('ulms_announcements', [$this, 'render_announcements']);
+        add_shortcode('ulms_programs', [$this, 'render_programs']);
+        add_shortcode('ulms_departments', [$this, 'render_departments']);
+        add_shortcode('ulms_events', [$this, 'render_events']);
+    }
+
+    public function register_content_types(): void
+    {
+        $types = [
+            'ulms_announcement' => [
+                'singular' => __('Announcement', 'ulms-university-gateway'),
+                'plural' => __('Announcements', 'ulms-university-gateway'),
+                'menu' => __('Announcements', 'ulms-university-gateway'),
+                'supports' => ['title', 'editor', 'excerpt', 'thumbnail', 'revisions'],
+            ],
+            'ulms_program' => [
+                'singular' => __('Academic Programme', 'ulms-university-gateway'),
+                'plural' => __('Academic Programmes', 'ulms-university-gateway'),
+                'menu' => __('Programmes', 'ulms-university-gateway'),
+                'supports' => ['title', 'editor', 'excerpt', 'thumbnail', 'revisions'],
+            ],
+            'ulms_department' => [
+                'singular' => __('Department', 'ulms-university-gateway'),
+                'plural' => __('Departments', 'ulms-university-gateway'),
+                'menu' => __('Departments', 'ulms-university-gateway'),
+                'supports' => ['title', 'editor', 'excerpt', 'thumbnail', 'revisions'],
+            ],
+            'ulms_event' => [
+                'singular' => __('University Event', 'ulms-university-gateway'),
+                'plural' => __('University Events', 'ulms-university-gateway'),
+                'menu' => __('Events', 'ulms-university-gateway'),
+                'supports' => ['title', 'editor', 'excerpt', 'thumbnail', 'revisions'],
+            ],
+        ];
+
+        foreach ($types as $type => $labels) {
+            register_post_type($type, [
+                'labels' => [
+                    'name' => $labels['plural'],
+                    'singular_name' => $labels['singular'],
+                    'add_new_item' => sprintf(__('Add %s', 'ulms-university-gateway'), $labels['singular']),
+                    'edit_item' => sprintf(__('Edit %s', 'ulms-university-gateway'), $labels['singular']),
+                    'view_item' => sprintf(__('View %s', 'ulms-university-gateway'), $labels['singular']),
+                    'search_items' => sprintf(__('Search %s', 'ulms-university-gateway'), $labels['plural']),
+                    'not_found' => sprintf(__('No %s found.', 'ulms-university-gateway'), strtolower($labels['plural'])),
+                    'menu_name' => $labels['menu'],
+                ],
+                'public' => true,
+                'show_in_rest' => true,
+                'has_archive' => true,
+                'rewrite' => ['slug' => str_replace('_', '-', substr($type, 5))],
+                'menu_icon' => 'dashicons-welcome-learn-more',
+                'supports' => $labels['supports'],
+            ]);
+        }
+    }
+
+    public function register_event_meta_box(): void
+    {
+        add_meta_box(
+            'ulms-wp-event-details',
+            __('Event details', 'ulms-university-gateway'),
+            [$this, 'render_event_meta_box'],
+            'ulms_event',
+            'normal',
+            'default'
+        );
+    }
+
+    public function render_event_meta_box($post): void
+    {
+        wp_nonce_field('ulms_wp_save_event_details', 'ulms_wp_event_nonce');
+        $start = (string) get_post_meta($post->ID, self::EVENT_START_META, true);
+        $end = (string) get_post_meta($post->ID, self::EVENT_END_META, true);
+        $venue = (string) get_post_meta($post->ID, self::EVENT_VENUE_META, true);
+        ?>
+        <p>
+            <label for="ulms-wp-event-start"><?php esc_html_e('Start date and time', 'ulms-university-gateway'); ?></label>
+            <input class="widefat" type="datetime-local" id="ulms-wp-event-start" name="ulms_wp_event_start" value="<?php echo esc_attr($start); ?>" />
+        </p>
+        <p>
+            <label for="ulms-wp-event-end"><?php esc_html_e('End date and time', 'ulms-university-gateway'); ?></label>
+            <input class="widefat" type="datetime-local" id="ulms-wp-event-end" name="ulms_wp_event_end" value="<?php echo esc_attr($end); ?>" />
+        </p>
+        <p>
+            <label for="ulms-wp-event-venue"><?php esc_html_e('Venue', 'ulms-university-gateway'); ?></label>
+            <input class="widefat" type="text" maxlength="180" id="ulms-wp-event-venue" name="ulms_wp_event_venue" value="<?php echo esc_attr($venue); ?>" />
+        </p>
+        <?php
+    }
+
+    /**
+     * Save event metadata only after a valid editor nonce and capability check.
+     *
+     * @param int $post_id
+     * @param WP_Post $post
+     */
+    public function save_event_meta(int $post_id, $post): void
+    {
+        if (!isset($_POST['ulms_wp_event_nonce']) || !is_string($_POST['ulms_wp_event_nonce'])) {
+            return;
+        }
+        $nonce = sanitize_text_field(wp_unslash($_POST['ulms_wp_event_nonce']));
+        if (!wp_verify_nonce($nonce, 'ulms_wp_save_event_details') ||
+            (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) ||
+            wp_is_post_revision($post_id) ||
+            !current_user_can('edit_post', $post_id)) {
+            return;
+        }
+
+        $start = isset($_POST['ulms_wp_event_start']) && is_string($_POST['ulms_wp_event_start'])
+            ? sanitize_text_field(wp_unslash($_POST['ulms_wp_event_start']))
+            : '';
+        $end = isset($_POST['ulms_wp_event_end']) && is_string($_POST['ulms_wp_event_end'])
+            ? sanitize_text_field(wp_unslash($_POST['ulms_wp_event_end']))
+            : '';
+        $venue = isset($_POST['ulms_wp_event_venue']) && is_string($_POST['ulms_wp_event_venue'])
+            ? sanitize_text_field(wp_unslash($_POST['ulms_wp_event_venue']))
+            : '';
+
+        $date_pattern = '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/D';
+        if ($start !== '' && preg_match($date_pattern, $start)) {
+            update_post_meta($post_id, self::EVENT_START_META, $start);
+        } else {
+            delete_post_meta($post_id, self::EVENT_START_META);
+        }
+        if ($end !== '' && preg_match($date_pattern, $end) && ($start === '' || $end >= $start)) {
+            update_post_meta($post_id, self::EVENT_END_META, $end);
+        } else {
+            delete_post_meta($post_id, self::EVENT_END_META);
+        }
+        if ($venue !== '') {
+            update_post_meta($post_id, self::EVENT_VENUE_META, substr($venue, 0, 180));
+        } else {
+            delete_post_meta($post_id, self::EVENT_VENUE_META);
+        }
+    }
+
+    public function render_announcements($attributes = []): string
+    {
+        return $this->render_content_list('ulms_announcement', __('University announcements', 'ulms-university-gateway'), $attributes);
+    }
+
+    public function render_programs($attributes = []): string
+    {
+        return $this->render_content_list('ulms_program', __('Academic programmes', 'ulms-university-gateway'), $attributes);
+    }
+
+    public function render_departments($attributes = []): string
+    {
+        return $this->render_content_list('ulms_department', __('Academic departments', 'ulms-university-gateway'), $attributes);
+    }
+
+    public function render_events($attributes = []): string
+    {
+        $attributes = shortcode_atts(['limit' => 10], $attributes, 'ulms_events');
+        $limit = $this->normalize_limit($attributes['limit']);
+        $query = new WP_Query([
+            'post_type' => 'ulms_event',
+            'post_status' => 'publish',
+            'posts_per_page' => $limit,
+            'meta_key' => self::EVENT_START_META,
+            'orderby' => 'meta_value',
+            'order' => 'ASC',
+            'meta_query' => [[
+                'key' => self::EVENT_START_META,
+                'value' => current_time('Y-m-d\TH:i'),
+                'compare' => '>=',
+                'type' => 'CHAR',
+            ]],
+            'no_found_rows' => true,
+        ]);
+
+        $html = '<section class="ulms-wp-standalone ulms-wp-events" aria-label="' . esc_attr__('Upcoming university events', 'ulms-university-gateway') . '"><ul>';
+        if (!$query->have_posts()) {
+            $html .= '<li>' . esc_html__('No upcoming events have been published.', 'ulms-university-gateway') . '</li>';
+        }
+        while ($query->have_posts()) {
+            $query->the_post();
+            $post_id = get_the_ID();
+            $html .= '<li><article><h3><a href="' . esc_url(get_permalink()) . '">' . esc_html(get_the_title()) . '</a></h3>';
+            $start = (string) get_post_meta($post_id, self::EVENT_START_META, true);
+            $end = (string) get_post_meta($post_id, self::EVENT_END_META, true);
+            $venue = (string) get_post_meta($post_id, self::EVENT_VENUE_META, true);
+            if ($start !== '') {
+                $html .= '<p><time datetime="' . esc_attr($start) . '">' . esc_html(mysql2date(get_option('date_format') . ' ' . get_option('time_format'), str_replace('T', ' ', $start))) . '</time>';
+                if ($end !== '') {
+                    $html .= ' – <time datetime="' . esc_attr($end) . '">' . esc_html(mysql2date(get_option('date_format') . ' ' . get_option('time_format'), str_replace('T', ' ', $end))) . '</time>';
+                }
+                $html .= '</p>';
+            }
+            if ($venue !== '') {
+                $html .= '<p>' . esc_html__('Venue:', 'ulms-university-gateway') . ' ' . esc_html($venue) . '</p>';
+            }
+            $html .= $this->render_excerpt_or_content() . '</article></li>';
+        }
+        wp_reset_postdata();
+        return $html . '</ul></section>';
+    }
+
+    /**
+     * @param array<string, mixed> $attributes
+     */
+    private function render_content_list(string $post_type, string $label, $attributes): string
+    {
+        $attributes = shortcode_atts(['limit' => 10], is_array($attributes) ? $attributes : [], 'ulms_' . $post_type);
+        $query = new WP_Query([
+            'post_type' => $post_type,
+            'post_status' => 'publish',
+            'posts_per_page' => $this->normalize_limit($attributes['limit']),
+            'orderby' => 'date',
+            'order' => 'DESC',
+            'no_found_rows' => true,
+        ]);
+        $html = '<section class="ulms-wp-standalone ulms-wp-' . esc_attr($post_type) . '" aria-label="' . esc_attr($label) . '"><ul>';
+        if (!$query->have_posts()) {
+            $html .= '<li>' . esc_html__('No published items are available.', 'ulms-university-gateway') . '</li>';
+        }
+        while ($query->have_posts()) {
+            $query->the_post();
+            $html .= '<li><article><h3><a href="' . esc_url(get_permalink()) . '">' . esc_html(get_the_title()) . '</a></h3>';
+            $html .= '<p><time datetime="' . esc_attr(get_the_date('c')) . '">' . esc_html(get_the_date()) . '</time></p>';
+            $html .= $this->render_excerpt_or_content() . '</article></li>';
+        }
+        wp_reset_postdata();
+        return $html . '</ul></section>';
+    }
+
+    private function render_excerpt_or_content(): string
+    {
+        $excerpt = get_the_excerpt();
+        if ($excerpt === '') {
+            $excerpt = wp_trim_words(wp_strip_all_tags(get_the_content()), 35);
+        }
+        return $excerpt !== '' ? '<p>' . esc_html($excerpt) . '</p>' : '';
+    }
+
+    private function normalize_limit($limit): int
+    {
+        $limit = absint($limit);
+        return max(1, min(25, $limit));
+    }
+}
