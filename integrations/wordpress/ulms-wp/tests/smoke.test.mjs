@@ -96,7 +96,10 @@ test('standalone university publishing modules register native content types and
   for (const type of ['ulms_announcement', 'ulms_program', 'ulms_department', 'ulms_event']) {
     assert.match(standalone, new RegExp(type));
   }
-  for (const taxonomy of ['ulms_faculty', 'ulms_program_level', 'ulms_event_category']) {\n    assert.match(standalone, new RegExp(taxonomy));\n  }\n  for (const shortcode of ['ulms_announcements', 'ulms_programs', 'ulms_departments', 'ulms_events']) {
+  for (const taxonomy of ['ulms_faculty', 'ulms_program_level', 'ulms_event_category']) {
+    assert.match(standalone, new RegExp(taxonomy));
+  }
+  for (const shortcode of ['ulms_announcements', 'ulms_programs', 'ulms_departments', 'ulms_events']) {
     assert.match(standalone, new RegExp(shortcode));
   }
   assert.match(standalone, /'show_in_rest'\s*=>\s*true/);
