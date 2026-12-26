@@ -80,7 +80,7 @@ jobs:
             $mock = static function ($pre, $args, $url) use (&$captured) {
               if (strpos($url, "/api/v1/academic/courses") !== false) {
                 $captured = $args;
-                return ["headers" => [], "body" => "{\\"items\\":[]}", "response" => ["code" => 200, "message" => "OK"], "cookies" => [], "filename" => null];
+                return ["headers" => [], "body" => "{\"items\":[]}", "response" => ["code" => 200, "message" => "OK"], "cookies" => [], "filename" => null];
               }
               return $pre;
             };
