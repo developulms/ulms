@@ -11,6 +11,10 @@ on:
       - "integrations/wordpress/ulms-wp/**"
       - ".github/workflows/ulms-wp-ci.yml"
 
+concurrency:
+  group: ulms-wp-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -22,8 +26,8 @@ jobs:
       matrix:
         php-version: ['8.0', '8.2', '8.4']
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - uses: shivammathur/setup-php@v2
