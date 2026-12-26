@@ -29,6 +29,8 @@ final class ULMS_WP_Plugin
         add_action('admin_post_ulms_wp_set_tenant', [$this, 'handle_set_tenant']);
         add_action('admin_post_ulms_wp_submit_application', [$this, 'handle_admissions_application']);
         add_action('wp_logout', [$this, 'handle_wordpress_logout'], 10, 1);
+        add_action('delete_user', [$this, 'handle_wordpress_user_deletion'], 10, 1);
+        add_action('wpmu_delete_user', [$this, 'handle_wordpress_user_deletion'], 10, 1);
         add_action('template_redirect', [$this, 'disable_portal_page_cache'], 0);
         add_shortcode('ulms_university', [$this, 'render_university_shortcode']);
         add_shortcode('ulms_portal', [$this, 'render_portal_shortcode']);
@@ -460,6 +462,18 @@ final class ULMS_WP_Plugin
         }
         delete_user_meta($user_id, self::TOKEN_META);
         delete_user_meta($user_id, self::TOKEN_EXPIRY_META);
+    }
+
+    public function handle_wordpress_user_deletion(int $user_id): void
+    {
+        if ($user_id <= 0) {
+            return;
+        }
+        $this->revoke_user_token($user_id);
+        $registry_key = (string) get_user_meta($user_id, self::LINK_REGISTRY_META, true);
+        if ($registry_key !== '' && (int) get_option($registry_key, 0) === $user_id) {
+            delete_option($registry_key);
+        }
     }
 
     public function handle_wordpress_logout(int $user_id): void
