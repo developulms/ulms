@@ -148,6 +148,6 @@ test('public announcements adapter is registered and uses server-side credential
   assert.match(plugin, /esc_html/);
   assert.match(plugin, /esc_attr/);
   assert.doesNotMatch(plugin, /localize_script|wp_add_inline_script/);
-  assert.match(api, /communications\\/announcements/);
+  assert.ok(api.includes("'/communications/announcements'"));
   assert.match(bootstrap, /class-ulms-wp-public-announcements.php/);
 });
