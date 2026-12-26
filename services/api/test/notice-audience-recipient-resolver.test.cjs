@@ -32,7 +32,8 @@ test("resolves only active tenant membership matches and returns stable unique s
   const { resolver, calls } = setup([
     { tenantId: "university-a", subjectId: "user-2", status: "active", roles: ["student"] },
     { tenantId: "university-a", subjectId: "user-3", status: "active", roles: ["staff"] },
-    { tenantId: "university-a", subjectId: "user-4", status: "suspended", roles: ["student"] }
+    { tenantId: "university-a", subjectId: "user-4", status: "suspended", roles: ["student"] },
+    { tenantId: "university-b", subjectId: "user-5", status: "active", roles: ["student"] }
   ]);
   assert.deepEqual(await resolver.resolve(audience), ["user-2", "user-3"]);
   assert.deepEqual(calls[0], {
