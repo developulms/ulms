@@ -22,7 +22,6 @@ The selected tenant ID is only a request selector. ULMS validates actual members
 
 - Refresh-token rotation, single logout or provider-initiated logout.
 - Lecturer/staff teaching and personal workflows, student attendance, timetable or learning activity.
-- Lecturer/staff personal or teaching records.
 - Admissions reviewer records, application decisions, applicant provisioning and supporting-document workflows. The applicant portal supports only self-submission and self-read.
 - Announcements, audience-filtered communications, other academic write operations, LTI or Edu-API conformance.
 - Live institutional identity-provider validation, production rollout or WordPress.org publication.
