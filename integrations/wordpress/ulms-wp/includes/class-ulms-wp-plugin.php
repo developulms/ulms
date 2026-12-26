@@ -12,6 +12,7 @@ final class ULMS_WP_Plugin
     private const TOKEN_META = 'ulms_wp_oidc_access_token';
     private const TOKEN_EXPIRY_META = 'ulms_wp_oidc_access_token_expires';
     private const TENANT_META = 'ulms_wp_tenant_id';
+    private const LINK_REGISTRY_META = 'ulms_wp_oidc_link_registry_key';
     private const STATE_COOKIE = 'ulms_wp_oidc_state';
 
     public function register(): void
@@ -218,6 +219,17 @@ final class ULMS_WP_Plugin
         if ($encrypted_access_token === '') {
             wp_die(esc_html__('The institutional session could not be stored securely. No account was linked.', 'ulms-university-gateway'));
         }
+        // Reserve the issuer/subject mapping atomically via WordPress's unique option_name index.
+        $registry_key = 'ulms_wp_oidc_link_' . hash('sha256', $issuer . "\0" . $tokens['sub']);
+        $registry_owner = get_option($registry_key, false);
+        if ($registry_owner === false) {
+            add_option($registry_key, $user_id, '', false);
+            $registry_owner = get_option($registry_key, false);
+        }
+        if ((int) $registry_owner !== $user_id) {
+            wp_die(esc_html__('This institutional identity is already linked to another WordPress account.', 'ulms-university-gateway'));
+        }
+        update_user_meta($user_id, self::LINK_REGISTRY_META, $registry_key);
         update_user_meta($user_id, self::SUBJECT_META, $tokens['sub']);
         update_user_meta($user_id, self::ISSUER_META, $issuer);
         update_user_meta($user_id, self::TOKEN_META, $encrypted_access_token);
@@ -234,6 +246,11 @@ final class ULMS_WP_Plugin
         }
         check_admin_referer('ulms_wp_oidc_unlink');
         $user_id = get_current_user_id();
+        $registry_key = (string) get_user_meta($user_id, self::LINK_REGISTRY_META, true);
+        if ($registry_key !== '' && (int) get_option($registry_key, 0) === $user_id) {
+            delete_option($registry_key);
+        }
+        delete_user_meta($user_id, self::LINK_REGISTRY_META);
         delete_user_meta($user_id, self::SUBJECT_META);
         delete_user_meta($user_id, self::ISSUER_META);
         delete_user_meta($user_id, self::TOKEN_META);
@@ -332,7 +349,11 @@ final class ULMS_WP_Plugin
             return ['items_removed' => false, 'items_retained' => false, 'messages' => [], 'done' => true];
         }
         $user_id = (int) $user->ID;
-        foreach ([self::SUBJECT_META, self::ISSUER_META, self::TOKEN_META, self::TOKEN_EXPIRY_META, self::TENANT_META] as $meta_key) {
+        $registry_key = (string) get_user_meta($user_id, self::LINK_REGISTRY_META, true);
+        if ($registry_key !== '' && (int) get_option($registry_key, 0) === $user_id) {
+            delete_option($registry_key);
+        }
+        foreach ([self::LINK_REGISTRY_META, self::SUBJECT_META, self::ISSUER_META, self::TOKEN_META, self::TOKEN_EXPIRY_META, self::TENANT_META] as $meta_key) {
             delete_user_meta($user_id, $meta_key);
         }
         return ['items_removed' => true, 'items_retained' => false, 'messages' => [], 'done' => true];
