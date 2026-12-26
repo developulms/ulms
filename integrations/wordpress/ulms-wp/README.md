@@ -70,4 +70,4 @@ CI runs PHP lint/static tests on PHP 8.0, 8.2 and 8.4; activates the plugin in a
 - Every protected request includes a tenant selector, which ULMS independently validates against the trusted identity directory and route permission.
 - Only allowlisted GET routes and one constrained applicant POST route are exposed; student personal information, released results and admissions applications are restricted to self-scoped API endpoints. No lecturer/staff personal records or direct database access.
 
-See the product requirements and the versioned API integration contract in docs/wordpress.
+See the product requirements, versioned API integration contract and Institutional OIDC Setup Guide in docs/wordpress.
