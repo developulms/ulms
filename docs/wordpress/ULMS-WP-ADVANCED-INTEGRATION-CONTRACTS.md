@@ -89,7 +89,7 @@ Notifications are delivery requests, not a new identity or permissions authority
 - Delivery uses an outbox/queue with idempotency keys, retry limits, dead-letter handling and delivery audit.
 - A notification payload contains only the minimum content required; sensitive academic results should link to an authenticated ULMS page rather than appear in email or push text.
 
-Candidate APIs: GET /api/v1/notifications/me and PATCH /api/v1/notifications/me/preferences. Both require self-scoped permissions and tenant checks.
+Existing ULMS API routes include GET /api/v1/notifications/me, PATCH /api/v1/notifications/me/{notificationId}/read, GET /api/v1/notifications/preferences/me and PUT /api/v1/notifications/preferences/me. The WordPress plugin now integrates the authenticated notification list and self-scoped mark-as-read action. Preference editing remains a separate next tranche. Both require self-scoped permissions and tenant checks.
 
 ## 5. LTI 1.3 / LTI Advantage
 
@@ -151,7 +151,7 @@ Do not enable multisite mode until all isolation tests pass.
 2. WordPress connected announcements adapter and cache/error tests.
 3. Lecturer identity mapping and self-scoped backend APIs.
 4. Lecturer portal read-only integration and cross-tenant tests.
-5. Notifications outbox/preferences contract and provider abstraction.
+5. Notification preference UI and provider/outbox abstraction.
 6. LTI 1.3 login/launch foundation, then separately scoped Advantage services.
 7. Edu-API adapter with schema and conformance fixtures.
 8. Multisite/multi-campus architecture and isolation tests.
