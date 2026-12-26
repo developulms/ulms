@@ -49,8 +49,6 @@ jobs:
           npm install --no-save @wordpress/env@10
       - name: Prepare WordPress.org distribution directory
         run: cp -R integrations/wordpress/ulms-wp integrations/wordpress/ulms-university-gateway
-      - name: Prepare WordPress.org distribution directory
-        run: cp -R integrations/wordpress/ulms-wp integrations/wordpress/ulms-university-gateway
       - name: Configure isolated WordPress environment
         run: |
           cat > .wp-env.json <<'JSON'
@@ -103,7 +101,6 @@ jobs:
         run: |
           npx wp-env run cli wp plugin install plugin-check --activate
           npx wp-env run cli wp plugin check ulms-university-gateway --format=table | tee plugin-check.log
-          if grep -E "ERROR|WARNING" plugin-check.log; then echo "WordPress Plugin Check reported release blockers."; exit 1; fi | tee plugin-check.log
           if grep -E "ERROR|WARNING" plugin-check.log; then echo "WordPress Plugin Check reported release blockers."; exit 1; fi
       - name: Stop WordPress
         if: always()
