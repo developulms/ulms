@@ -184,7 +184,8 @@ final class ULMS_WP_OIDC_Client
             $tokens['id_token'],
             $metadata,
             $client_id,
-            $nonce
+            $nonce,
+            $tokens['access_token']
         );
         if ($subject === false) {
             return false;
@@ -266,7 +267,8 @@ final class ULMS_WP_OIDC_Client
         string $token,
         array $metadata,
         string $client_id,
-        string $expected_nonce
+        string $expected_nonce,
+        string $access_token
     ): string|false {
         if (!function_exists('openssl_verify')) {
             return false;
@@ -306,7 +308,8 @@ final class ULMS_WP_OIDC_Client
             if (is_array($key) && ($key['kid'] ?? null) === $header['kid'] &&
                 ($key['kty'] ?? null) === 'RSA' &&
                 (!isset($key['use']) || $key['use'] === 'sig') &&
-                (!isset($key['alg']) || $key['alg'] === 'RS256')) {
+                (!isset($key['alg']) || $key['alg'] === 'RS256') &&
+                (!isset($key['key_ops']) || (is_array($key['key_ops']) && in_array('verify', $key['key_ops'], true)))) {
                 $matching = $key;
                 break;
             }
@@ -346,6 +349,16 @@ final class ULMS_WP_OIDC_Client
             $claims['exp'] <= $claims['iat'] || $claims['exp'] - $claims['iat'] > 3600 ||
             (isset($claims['nbf']) && (!is_int($claims['nbf']) || $claims['nbf'] > $now + 60))) {
             return false;
+        }
+        if (isset($claims['at_hash'])) {
+            if (!is_string($claims['at_hash'])) {
+                return false;
+            }
+            $access_hash = hash('sha256', $access_token, true);
+            $expected_at_hash = rtrim(strtr(base64_encode(substr($access_hash, 0, 16)), '+/', '-_'), '=');
+            if (!hash_equals($expected_at_hash, $claims['at_hash'])) {
+                return false;
+            }
         }
         return $claims['sub'];
     }
