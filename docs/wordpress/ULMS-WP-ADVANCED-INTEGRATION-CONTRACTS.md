@@ -18,11 +18,13 @@
 
 ### Required endpoints
 
-| Method and route | Purpose | Permission |
-|---|---|---|
-| GET /api/v1/communications/announcements | Public announcements for the selected institution | communications.announcement.public.read |
-| GET /api/v1/communications/announcements/{announcementId} | One published public announcement | communications.announcement.public.read |
-| GET /api/v1/communications/me/announcements | Audience-targeted announcements for the authenticated subject | communications.announcement.self.read |
+| Method and route | Purpose | Permission | Status |
+|---|---|---|---|
+| GET /api/v1/communications/announcements | Public announcements for the selected institution | communications.announcement.public.read | Backend feed implemented; integration UI pending |
+| GET /api/v1/communications/announcements/{announcementId} | One published public announcement | communications.announcement.public.read | Backend detail implemented; integration UI pending |
+| GET /api/v1/communications/me/announcements | Audience-targeted announcements for the authenticated subject | communications.announcement.self.read | Planned; not implemented |
+
+The public feed and detail routes are implemented in the WordPress v1 API controller. They derive tenant scope from the verified request context, require the dedicated public-read permission, return only `PUBLIC` + `PUBLISHED` + tenant-wide records, and expose only `id`, `title`, `body` and `publishedAt`. Pagination is bounded offset pagination (limit 1–50; offset 0–10000). The authenticated public-read permission is for the trusted server-side integration, not an anonymous browser credential. The WordPress visitor-facing adapter must wait for a dedicated service-identity/credential design; it must not reuse a visitor's session or expose an integration token in browser code.
 
 The public routes return only records explicitly published for public distribution. The self route derives the subject from the access token and filters by current tenant membership, audience rules, effective dates and withdrawal state.
 
@@ -51,7 +53,7 @@ The public routes return only records explicitly published for public distributi
 }
 ~~~
 
-The server must not include private audience membership, internal notes, recipient lists or delivery metadata in public responses. Pagination is cursor-based and bounded. The WordPress adapter validates every field, escapes output, uses allowlisted URL schemes and avoids caching audience-targeted results.
+The server must not include private audience membership, internal notes, recipient lists or delivery metadata in public responses. Pagination is bounded and must not allow unbounded scans. The WordPress adapter validates every field, escapes output, uses allowlisted URL schemes and avoids caching audience-targeted results.
 
 ### Required backend tests
 
