@@ -282,7 +282,7 @@ final class ULMS_WP_Plugin
         }
         $settings = $this->settings();
         $session = (new ULMS_WP_API_Client())->get_auth_session((string) ($settings['api_base_url'] ?? ''), $token);
-        if (empty($session['ok']) || !in_array($tenant_id, $session['data']['tenantIds'] ?? [], true)) {
+        if (empty($session['ok']) || ($session['data']['subjectId'] ?? '') !== (string) get_user_meta($user_id, self::SUBJECT_META, true) || !in_array($tenant_id, $session['data']['tenantIds'] ?? [], true)) {
             wp_die(esc_html__('The selected workspace is not in your verified ULMS membership list.', 'ulms-university-gateway'));
         }
         update_user_meta($user_id, self::TENANT_META, $tenant_id);
@@ -561,7 +561,7 @@ final class ULMS_WP_Plugin
         $api = new ULMS_WP_API_Client();
         $base_url = (string) ($settings['api_base_url'] ?? '');
         $session = $api->get_auth_session($base_url, $token);
-        if (empty($session['ok']) || !is_array($session['data']['tenantIds'] ?? null)) {
+        if (empty($session['ok']) || ($session['data']['subjectId'] ?? '') !== $subject || !is_array($session['data']['tenantIds'] ?? null)) {
             return $this->render_link_prompt(__('ULMS could not verify your current institutional session. Reconnect or contact your institution administrator.', 'ulms-university-gateway'));
         }
         $tenant_ids = $session['data']['tenantIds'];
