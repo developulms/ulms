@@ -30,6 +30,7 @@ final class ULMS_WP_Plugin
         add_action('wp_logout', [$this, 'handle_wordpress_logout'], 10, 1);
         add_shortcode('ulms_university', [$this, 'render_university_shortcode']);
         add_shortcode('ulms_portal', [$this, 'render_portal_shortcode']);
+        add_shortcode('ulms_student_portal', [$this, 'render_student_portal_shortcode']);
     }
 
     public function register_admin_page(): void
@@ -648,6 +649,154 @@ final class ULMS_WP_Plugin
         $html .= '<button type="submit">' . esc_html__('Select workspace', 'ulms-university-gateway') . '</button>';
         $html .= '</form>';
         return $html;
+    }
+
+    /**
+     * Student-only self-service view. Each API route resolves the student's own
+     * record from the active identity link and never accepts a student ID.
+     */
+    public function render_student_portal_shortcode(): string
+    {
+        if (!is_user_logged_in()) {
+            return '<div class="ulms-wp-student-portal"><p>' .
+                esc_html__('Sign in to this website to access student services.', 'ulms-university-gateway') .
+                ' <a href="' . esc_url(wp_login_url(get_permalink())) . '">' .
+                esc_html__('Sign in', 'ulms-university-gateway') . '</a></p></div>';
+        }
+        $user_id = get_current_user_id();
+        $subject = (string) get_user_meta($user_id, self::SUBJECT_META, true);
+        $issuer = (string) get_user_meta($user_id, self::ISSUER_META, true);
+        $settings = $this->settings();
+        if ($subject === '' || $issuer !== (string) ($settings['oidc_issuer'] ?? '')) {
+            return $this->render_link_prompt(__('Link your institutional account before opening student services.', 'ulms-university-gateway'));
+        }
+        $token = $this->get_access_token($user_id);
+        if ($token === false) {
+            return $this->render_link_prompt(__('Your institutional session expired. Reconnect your account to continue.', 'ulms-university-gateway'));
+        }
+        $api = new ULMS_WP_API_Client();
+        $base_url = (string) ($settings['api_base_url'] ?? '');
+        $session = $api->get_auth_session($base_url, $token);
+        if (empty($session['ok']) || ($session['data']['subjectId'] ?? '') !== $subject ||
+            !is_array($session['data']['tenantIds'] ?? null)) {
+            return $this->render_link_prompt(__('ULMS could not verify your current institutional session.', 'ulms-university-gateway'));
+        }
+        $tenant_ids = $session['data']['tenantIds'];
+        if ($tenant_ids === []) {
+            return '<div class="ulms-wp-student-portal"><p>' .
+                esc_html__('No active ULMS institution memberships were found for this identity.', 'ulms-university-gateway') .
+                '</p></div>';
+        }
+        $tenant_id = (string) get_user_meta($user_id, self::TENANT_META, true);
+        if ($tenant_id !== '' && !in_array($tenant_id, $tenant_ids, true)) {
+            delete_user_meta($user_id, self::TENANT_META);
+            $tenant_id = '';
+        }
+        if ($tenant_id === '') {
+            $active_tenant = (string) ($session['data']['activeTenantId'] ?? '');
+            if ($active_tenant !== '' && in_array($active_tenant, $tenant_ids, true)) {
+                $tenant_id = $active_tenant;
+                update_user_meta($user_id, self::TENANT_META, $tenant_id);
+            } elseif (count($tenant_ids) === 1) {
+                $tenant_id = (string) $tenant_ids[0];
+                update_user_meta($user_id, self::TENANT_META, $tenant_id);
+            }
+        }
+        $html = '<div class="ulms-wp-student-portal"><h2>' . esc_html__('Student services', 'ulms-university-gateway') . '</h2>';
+        if ($tenant_id === '') {
+            $html .= '<p>' . esc_html__('Choose an institution in which your verified account has an active membership.', 'ulms-university-gateway') . '</p>';
+            $html .= $this->render_tenant_selector($tenant_ids, '');
+            return $html . '</div>';
+        }
+        $html .= '<p>' . esc_html__('Your student information is retrieved using your verified institutional identity and active student record link.', 'ulms-university-gateway') . '</p>';
+        $html .= '<p>' . esc_html__('Selected institution workspace:', 'ulms-university-gateway') . ' ' . esc_html($tenant_id) . '</p>';
+        $html .= $this->render_tenant_selector($tenant_ids, $tenant_id);
+        $html .= $this->render_api_record_section(
+            __('My student profile', 'ulms-university-gateway'),
+            $api->get_v1($base_url, '/student/me/profile', $token, $tenant_id),
+            ['preferredName', 'legalGivenName', 'legalFamilyName', 'email', 'phone', 'dateOfBirth', 'status']
+        );
+        $html .= $this->render_api_section(
+            __('My enrollments', 'ulms-university-gateway'),
+            $api->get_v1($base_url, '/student/me/enrollments', $token, $tenant_id),
+            ['displayName', 'parentResourceId', 'status', 'createdAt']
+        );
+        $html .= $this->render_api_section(
+            __('Available course offerings', 'ulms-university-gateway'),
+            $api->get_v1($base_url, '/student/me/available-offerings', $token, $tenant_id),
+            ['code', 'title', 'academicTermId', 'status']
+        );
+        $html .= $this->render_student_results_section(
+            __('My released academic results', 'ulms-university-gateway'),
+            $api->get_v1($base_url, '/student/me/released-results', $token, $tenant_id)
+        );
+        return $html . '</div>';
+    }
+
+    /**
+     * @param array<string, mixed> $result
+     * @param string[] $fields
+     */
+    private function render_api_record_section(string $title, array $result, array $fields): string
+    {
+        if (empty($result['ok']) || !isset($result['data']) || !is_array($result['data'])) {
+            return '<section class="ulms-wp-section"><h2>' . esc_html($title) . '</h2><p>' .
+                esc_html__('This information is not available to the current institutional identity.', 'ulms-university-gateway') .
+                '</p></section>';
+        }
+        return $this->render_api_section($title, [
+            'ok' => true,
+            'data' => ['items' => [$result['data']]],
+        ], $fields);
+    }
+
+    /**
+     * Render only the student's own released result projection.
+     *
+     * @param array<string, mixed> $result
+     */
+    private function render_student_results_section(string $title, array $result): string
+    {
+        $html = '<section class="ulms-wp-section"><h2>' . esc_html($title) . '</h2>';
+        if (empty($result['ok']) || !is_array($result['data']['items'] ?? null)) {
+            return $html . '<p>' . esc_html__('Released results are not available to this institutional identity.', 'ulms-university-gateway') . '</p></section>';
+        }
+        if ($result['data']['items'] === []) {
+            return $html . '<p>' . esc_html__('No released results are currently available.', 'ulms-university-gateway') . '</p></section>';
+        }
+        $html .= '<ul>';
+        foreach (array_slice($result['data']['items'], 0, 50) as $snapshot) {
+            if (!is_array($snapshot)) {
+                continue;
+            }
+            $html .= '<li><strong>' . esc_html__('Course offering:', 'ulms-university-gateway') . '</strong> ' .
+                esc_html((string) ($snapshot['courseOfferingId'] ?? '')) . '<ul>';
+            if (isset($snapshot['release']['releasedAt']) && is_string($snapshot['release']['releasedAt'])) {
+                $html .= '<li>' . esc_html__('Released:', 'ulms-university-gateway') . ' ' . esc_html($snapshot['release']['releasedAt']) . '</li>';
+            }
+            if (isset($snapshot['items']) && is_array($snapshot['items'])) {
+                foreach (array_slice($snapshot['items'], 0, 100) as $item) {
+                    if (!is_array($item)) {
+                        continue;
+                    }
+                    $parts = [];
+                    if (isset($item['weightedPercentage']) && is_numeric($item['weightedPercentage'])) {
+                        $parts[] = esc_html__('Weighted result:', 'ulms-university-gateway') . ' ' . esc_html((string) $item['weightedPercentage']) . '%';
+                    }
+                    if (isset($item['grade']) && is_string($item['grade'])) {
+                        $parts[] = esc_html__('Grade:', 'ulms-university-gateway') . ' ' . esc_html($item['grade']);
+                    }
+                    if (isset($item['gradePoint']) && is_numeric($item['gradePoint'])) {
+                        $parts[] = esc_html__('Grade point:', 'ulms-university-gateway') . ' ' . esc_html((string) $item['gradePoint']);
+                    }
+                    if ($parts !== []) {
+                        $html .= '<li>' . implode(' · ', $parts) . '</li>';
+                    }
+                }
+            }
+            $html .= '</ul></li>';
+        }
+        return $html . '</ul></section>';
     }
 
     private function render_link_prompt(string $message = ''): string
