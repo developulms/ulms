@@ -70,6 +70,7 @@ test('OIDC client uses discovery, Authorization Code + PKCE S256 and validates s
   assert.match(oidc, /hash_equals\(\$expected_nonce/);
   assert.match(oidc, /verify_access_token_subject/);
   assert.match(oidc, /hash_equals\(\$subject, \$access_subject\)/);
+  assert.match(oidc, /at_hash/);
   assert.doesNotMatch(oidc, /['"]client_secret['"]\s*=>|['"]refresh_token['"]\s*=>/i);
 });
 
