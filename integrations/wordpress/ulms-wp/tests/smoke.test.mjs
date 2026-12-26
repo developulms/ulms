@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const root = new URL('../', import.meta.url);
+const bootstrap = await readFile(new URL('ulms-wp.php', root), 'utf8');
+const client = await readFile(new URL('includes/class-ulms-wp-api-client.php', root), 'utf8');
+const plugin = await readFile(new URL('includes/class-ulms-wp-plugin.php', root), 'utf8');
+
+test('plugin declares expected identity and version', () => {
+  assert.match(bootstrap, /Plugin Name:\s*ULMS WP/);
+  assert.match(bootstrap, /Version:\s*0\.1\.0/);
+  assert.match(bootstrap, /if \(!defined\('ABSPATH'\)\)/);
+});
+
+test('API client restricts URL to HTTPS and rejects embedded credentials', () => {
+  assert.match(client, /\$parts\['scheme'\].*https/s);
+  assert.match(client, /isset\(\$parts\['user'\]\)/);
+  assert.match(client, /isset\(\$parts\['pass'\]\)/);
+});
+
+test('liveness request uses fixed path, TLS verification, timeout and no redirects', () => {
+  assert.match(client, /\/api\/health\/live/);
+  assert.match(client, /'sslverify'\s*=>\s*true/);
+  assert.match(client, /'timeout'\s*=>\s*5/);
+  assert.match(client, /'redirection'\s*=>\s*0/);
+});
+
+test('admin action requires capability and nonce; shortcode escapes output', () => {
+  assert.match(plugin, /current_user_can\('manage_options'\)/);
+  assert.match(plugin, /check_admin_referer\('ulms_wp_check_connection'\)/);
+  assert.match(plugin, /esc_html\(\(string\) \$settings\['institution_name'\]\)/);
+});
+
+test('initial plugin does not embed API secrets or direct database credentials', () => {
+  assert.doesNotMatch(client + plugin, /Authorization\s*:/i);
+  assert.doesNotMatch(client + plugin, /MONGODB_URI|password\s*=/i);
+});
