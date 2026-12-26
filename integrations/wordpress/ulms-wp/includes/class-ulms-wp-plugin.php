@@ -548,6 +548,8 @@ final class ULMS_WP_Plugin
                 esc_html__('Sign in', 'ulms-university-gateway') . '</a></p></div>';
         }
 
+        nocache_headers();
+        nocache_headers();
         $user_id = get_current_user_id();
         $subject = (string) get_user_meta($user_id, self::SUBJECT_META, true);
         $issuer = (string) get_user_meta($user_id, self::ISSUER_META, true);
