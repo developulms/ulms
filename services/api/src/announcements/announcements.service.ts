@@ -59,11 +59,11 @@ export class AnnouncementsService {
     }
     const limit = limitInput === undefined ? 25 : Number(limitInput);
     const offset = offsetInput === undefined ? 0 : Number(offsetInput);
-    if ((limitInput !== undefined && (typeof limitInput !== "string" || !/^[0-9]{1,3}$/.test(limitInput))) ||
+    if ((limitInput !== undefined && (typeof limitInput !== "string" || !ctype_digit(limitInput) || limitInput.length > 3)) ||
         !Number.isSafeInteger(limit) || limit < 1 || limit > 50) {
       throw new BadRequestException("Public announcement page size must be between 1 and 50.");
     }
-    if ((offsetInput !== undefined && (typeof offsetInput !== "string" || !/^[0-9]{1,5}$/.test(offsetInput))) ||
+    if ((offsetInput !== undefined && (typeof offsetInput !== "string" || !ctype_digit(offsetInput) || offsetInput.length > 5)) ||
         !Number.isSafeInteger(offset) || offset < 0 || offset > 10000) {
       throw new BadRequestException("Public announcement page offset must be between 0 and 10000.");
     }
