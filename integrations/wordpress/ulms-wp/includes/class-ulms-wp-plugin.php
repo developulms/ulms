@@ -441,6 +441,7 @@ final class ULMS_WP_Plugin
             return ['items_removed' => false, 'items_retained' => false, 'messages' => [], 'done' => true];
         }
         $user_id = (int) $user->ID;
+        $this->revoke_user_token($user_id);
         delete_transient('ulms_wp_admissions_result_' . $user_id);
         $registry_key = (string) get_user_meta($user_id, self::LINK_REGISTRY_META, true);
         if ($registry_key !== '' && (int) get_option($registry_key, 0) === $user_id) {
