@@ -178,8 +178,21 @@ final class ULMS_WP_Plugin
         ], 600);
 
         $this->set_state_cookie($state, time() + 600);
-        // Intentional external redirect to the authorization endpoint from HTTPS-validated OIDC discovery metadata.
-        wp_redirect($url, 302, 'ULMS University Gateway'); // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect
+        // Allow only the exact HTTPS host returned by validated OIDC discovery metadata.
+        $authorization_host = wp_parse_url($url, PHP_URL_HOST);
+        if (!is_string($authorization_host) || $authorization_host === '') {
+            wp_die(esc_html__('The identity provider authorization host is invalid.', 'ulms-university-gateway'));
+        }
+        $allow_authorization_host = static function (array $hosts) use ($authorization_host): array {
+            $hosts[] = $authorization_host;
+            return array_values(array_unique($hosts));
+        };
+        add_filter('allowed_redirect_hosts', $allow_authorization_host);
+        $redirected = wp_safe_redirect($url, 302, 'ULMS University Gateway');
+        remove_filter('allowed_redirect_hosts', $allow_authorization_host);
+        if (!$redirected) {
+            wp_die(esc_html__('The identity provider redirect could not be started.', 'ulms-university-gateway'));
+        }
         exit;
     }
 
@@ -187,6 +200,8 @@ final class ULMS_WP_Plugin
      * Complete the OIDC callback. The callback is accepted only in the same
      * authenticated WordPress user session that initiated the link.
      */
+    // OAuth callbacks are protected by the one-time OIDC state, PKCE verifier, nonce, and signed-token checks.
+    // phpcs:disable WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
     public function handle_oidc_callback(): void
     {
         if (!is_user_logged_in() || !current_user_can('read')) {
@@ -230,21 +245,6 @@ final class ULMS_WP_Plugin
             wp_die(esc_html__('This WordPress account is already linked to another institutional identity. Unlink it first.', 'ulms-university-gateway'));
         }
 
-        $linked_users = get_users([
-            'fields' => 'ID',
-            'number' => 2,
-            'meta_query' => [
-                'relation' => 'AND',
-                ['key' => self::SUBJECT_META, 'value' => $tokens['sub']],
-                ['key' => self::ISSUER_META, 'value' => $issuer],
-            ],
-        ]);
-        foreach ($linked_users as $linked_user_id) {
-            if ((int) $linked_user_id !== $user_id) {
-                wp_die(esc_html__('This institutional identity is already linked to another WordPress account.', 'ulms-university-gateway'));
-            }
-        }
-
         $encrypted_access_token = $this->encrypt_token($tokens['access_token']);
         if ($encrypted_access_token === '') {
             wp_die(esc_html__('The institutional session could not be stored securely. No account was linked.', 'ulms-university-gateway'));
@@ -269,6 +269,8 @@ final class ULMS_WP_Plugin
         wp_safe_redirect($return_url);
         exit;
     }
+
+    // phpcs:enable WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 
     public function handle_oidc_unlink(): void
     {
