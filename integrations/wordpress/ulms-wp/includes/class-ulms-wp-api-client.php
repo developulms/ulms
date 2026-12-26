@@ -186,7 +186,8 @@ final class ULMS_WP_API_Client
         } catch (JsonException $exception) {
             return ['ok' => false, 'message' => __('The ULMS identity session response was invalid.', 'ulms-university-gateway'), 'status' => $status];
         }
-        if (!is_array($data) || !is_string($data['subjectId'] ?? null) ||
+        if (!is_array($data) || !is_string($data['subjectId'] ?? null) || $data['subjectId'] === '' ||
+            strlen($data['subjectId']) > 128 || $data['subjectId'] !== trim($data['subjectId']) ||
             !is_array($data['tenantIds'] ?? null) || count($data['tenantIds']) < 1 ||
             count($data['tenantIds']) > 100) {
             return ['ok' => false, 'message' => __('The ULMS identity session response was incomplete.', 'ulms-university-gateway'), 'status' => $status];
