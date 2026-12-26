@@ -525,7 +525,7 @@ final class ULMS_WP_Plugin
             <?php if (is_array($result)) : ?>
                 <div class="notice <?php echo !empty($result['ok']) ? 'notice-success' : 'notice-warning'; ?> is-dismissible"><p><?php echo esc_html((string) ($result['message'] ?? '')); ?></p></div>
             <?php endif; ?>
-            <p><?php echo esc_html__('Shortcodes: [ulms_university] and [ulms_portal]. The portal requires a signed-in WordPress account linked to an institutional identity.', 'ulms-university-gateway'); ?></p>
+            <p><?php echo esc_html__('Shortcodes: [ulms_university], [ulms_portal] and [ulms_student_portal]. The portals require a signed-in WordPress account linked to an institutional identity.', 'ulms-university-gateway'); ?></p>
         </div>
         <?php
     }
