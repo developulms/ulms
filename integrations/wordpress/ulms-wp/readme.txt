@@ -2,19 +2,19 @@
 Contributors: developulms
 Tags: university, education, integration, academic
 Requires at least: 6.2
-Tested up to: 6.7
+Tested up to: 6.8
 Requires PHP: 8.0
 Stable tag: 0.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Connects WordPress institutional websites to the ULMS University Ecosystem.
+The official WordPress gateway to the ULMS University Ecosystem.
 
 == Description ==
 
-ULMS WP is the official WordPress gateway to the ULMS University Ecosystem. The initial foundation release provides secure HTTPS API URL configuration, an administrator-triggered unauthenticated liveness check, and a public institution-name shortcode.
+ULMS WP provides HTTPS API configuration, an administrator-triggered liveness check, a public institution-name shortcode and a server-side read-only API v1 transport for authorized academic course, calendar and admissions intake requests. The protected transport accepts bearer credentials and tenant IDs per call and does not persist credentials.
 
-This release does not provide SSO, student records, grade display, admissions submission, course synchronization or production integration.
+The current settings screen does not yet provide OIDC sign-in or user-facing screens for the protected v1 routes. Student/lecturer personal records, admissions applications, grades, attendance and production workflows are not included in this development package.
 
 == Installation ==
 
@@ -33,7 +33,7 @@ Displays the locally configured public institution name. It is not synchronized 
 
 == Security ==
 
-The initial release sends no credentials and retrieves no personal or academic records. The liveness check verifies TLS, uses a short timeout and does not follow redirects. A successful liveness response is not a readiness or end-to-end test.
+The liveness check sends no credentials. Protected v1 transport is GET-only, route-allowlisted, tenant-scoped, uses TLS verification, disables redirects and sends bearer credentials only in request headers. This release does not implement OIDC sign-in, token refresh, user session management or personal-data workflows. A successful liveness response is not a readiness or end-to-end test.
 
 == Changelog ==
 
@@ -41,3 +41,4 @@ The initial release sends no credentials and retrieves no personal or academic r
 * Initial independently testable plugin foundation.
 * HTTPS API URL configuration and liveness check.
 * Public institution-name shortcode.
+* Server-side read-only v1 API transport foundation.
