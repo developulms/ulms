@@ -45,8 +45,8 @@ test("resolves only active tenant membership matches and returns stable unique s
 
 test("all mode requires every populated selector dimension", async () => {
   const { resolver } = setup([
-    { subjectId: "user-1", status: "active", roles: ["student"] },
-    { subjectId: "user-2", status: "active", roles: ["staff"] }
+    { tenantId: "university-a", subjectId: "user-1", status: "active", roles: ["student"] },
+    { tenantId: "university-a", subjectId: "user-2", status: "active", roles: ["staff"] }
   ]);
   assert.deepEqual(await resolver.resolve({ ...audience, matchMode: "all", userIds: ["user-1"] }), ["user-1"]);
 });
