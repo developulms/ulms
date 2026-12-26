@@ -7,11 +7,14 @@ const bootstrap = await readFile(new URL('ulms-wp.php', root), 'utf8');
 const client = await readFile(new URL('includes/class-ulms-wp-api-client.php', root), 'utf8');
 const plugin = await readFile(new URL('includes/class-ulms-wp-plugin.php', root), 'utf8');
 const oidc = await readFile(new URL('includes/class-ulms-wp-oidc-client.php', root), 'utf8');
+const standalone = await readFile(new URL('includes/class-ulms-wp-standalone.php', root), 'utf8');
 
 test('plugin declares expected identity and version', () => {
   assert.match(bootstrap, /Plugin Name:\s*ULMS University Gateway/);
   assert.match(bootstrap, /Version:\s*0\.1\.0/);
   assert.match(bootstrap, /if \(!defined\('ABSPATH'\)\)/);
+  assert.match(bootstrap, /class-ulms-wp-standalone\.php/);
+  assert.match(bootstrap, /ULMS_WP_Standalone/);
 });
 
 test('API client restricts URL to HTTPS and rejects embedded credentials', () => {
@@ -62,7 +65,6 @@ test('v1 transport is tenant-scoped, read-only and does not store credentials in
   assert.doesNotMatch(client + plugin, /MONGODB_URI|password\s*=/i);
 });
 
-
 test('OIDC client uses discovery, Authorization Code + PKCE S256 and validates signed identity tokens', () => {
   assert.match(oidc, /code_challenge_method' => 'S256'/);
   assert.match(oidc, /grant_type' => 'authorization_code'/);
@@ -88,4 +90,19 @@ test('WordPress portals call only allowlisted read-only routes and render allowl
   assert.match(plugin, /\/admissions\/intakes/);
   assert.match(plugin, /\['code', 'title', 'description'/);
   assert.match(plugin, /esc_html\(\$value\)/);
+});
+
+test('standalone university publishing modules register native content types and safe shortcodes', () => {
+  for (const type of ['ulms_announcement', 'ulms_program', 'ulms_department', 'ulms_event']) {
+    assert.match(standalone, new RegExp(type));
+  }
+  for (const shortcode of ['ulms_announcements', 'ulms_programs', 'ulms_departments', 'ulms_events']) {
+    assert.match(standalone, new RegExp(shortcode));
+  }
+  assert.match(standalone, /'show_in_rest'\s*=>\s*true/);
+  assert.match(standalone, /wp_verify_nonce/);
+  assert.match(standalone, /current_user_can\('edit_post'/);
+  assert.match(standalone, /esc_html\(get_the_title\(\)\)/);
+  assert.match(standalone, /esc_url\(get_permalink\(\)\)/);
+  assert.match(standalone, /max\(1, min\(25/);
 });
