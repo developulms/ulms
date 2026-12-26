@@ -27,7 +27,7 @@ test("announcement HTTP lifecycle enforces permissions, tenant ownership and tra
             "announcement-public-reader": { subjectId: "public-reader-a", permissions: ["communications.announcement.public.read"] },
             "announcement-manager-only": { subjectId: "manager-a", permissions: ["communications.announcement.manage"] },
             "announcement-reader": { subjectId: "reader-a", permissions: [] },
-            "announcement-other-tenant": { subjectId: "other-a", tenantIds: ["tenant-b"], permissions: ["communications.announcement.manage", "communications.announcement.publish"] }
+            "announcement-other-tenant": { subjectId: "other-a", tenantIds: ["tenant-b"], permissions: ["communications.announcement.manage", "communications.announcement.publish", "communications.announcement.public.read"] }
           };
           const identity = identities[credential];
           if (!identity) return null;
