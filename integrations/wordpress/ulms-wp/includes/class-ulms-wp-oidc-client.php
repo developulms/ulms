@@ -172,7 +172,10 @@ final class ULMS_WP_OIDC_Client
             !is_numeric($tokens['expires_in'])) {
             return false;
         }
-        $expires_in = (int) $tokens['expires_in'];
+        if (!is_int($tokens['expires_in'])) {
+            return false;
+        }
+        $expires_in = $tokens['expires_in'];
         if ($expires_in < 30 || $expires_in > 3600) {
             return false;
         }
@@ -262,6 +265,9 @@ final class ULMS_WP_OIDC_Client
         string $client_id,
         string $expected_nonce
     ): string|false {
+        if (!function_exists('openssl_verify')) {
+            return false;
+        }
         $segments = explode('.', $token);
         if (count($segments) !== 3) {
             return false;
