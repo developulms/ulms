@@ -68,7 +68,7 @@ final class ULMS_WP_Plugin
         set_transient('ulms_wp_connection_result', $result, 60);
 
         wp_safe_redirect(add_query_arg(
-            ['page' => 'ulms-university-gateway', 'ulms_wp_checked' => '1'],
+            ['page' => 'ulms-university-gateway'],
             admin_url('options-general.php')
         ));
         exit;
