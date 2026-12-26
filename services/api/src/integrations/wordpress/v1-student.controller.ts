@@ -1,8 +1,8 @@
 import { Controller, Get, Query } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
-import { RequireAccess } from "../authorization/require-access.decorator";
-import { GradebookService } from "../academic/gradebook.service";
-import { InstitutionalResourceService } from "../academic/institutional-resource.service";
+import { RequireAccess } from "../../authorization/require-access.decorator";
+import { GradebookService } from "../../academic/gradebook.service";
+import { InstitutionalResourceService } from "../../academic/institutional-resource.service";
 import { StudentProfileService } from "../../people/student-profile.service";
 
 /**
