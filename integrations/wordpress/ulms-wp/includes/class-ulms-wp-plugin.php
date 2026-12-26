@@ -983,6 +983,16 @@ final class ULMS_WP_Plugin
             }
             $html .= '<p>' . esc_html__('Application window:', 'ulms-university-gateway') . ' ' .
                 esc_html((string) $intake['opensAt']) . ' – ' . esc_html((string) $intake['closesAt']) . '</p>';
+            $qualification_codes = [];
+            foreach (array_slice($intake['acceptedQualificationCodes'], 0, 30) as $qualification_code) {
+                if (is_string($qualification_code) && preg_match('/^[A-Z0-9][A-Z0-9._-]{1,31}$/D', $qualification_code)) {
+                    $qualification_codes[] = $qualification_code;
+                }
+            }
+            if ($qualification_codes === []) {
+                $html .= '<p>' . esc_html__('This intake has no accepted qualification codes configured.', 'ulms-university-gateway') . '</p></article>';
+                continue;
+            }
             if (current_time('timestamp', true) < $opens_at || current_time('timestamp', true) >= $closes_at) {
                 $html .= '<p>' . esc_html__('The application window is not currently open for submissions.', 'ulms-university-gateway') . '</p></article>';
                 continue;
@@ -1001,10 +1011,8 @@ final class ULMS_WP_Plugin
                 ' <input name="contact_email" type="email" maxlength="255" required value="' . esc_attr($default_email) . '" /></label></p>';
             $html .= '<p><label>' . esc_html__('Prior qualification', 'ulms-university-gateway') . ' <select name="qualification_code" required>';
             $html .= '<option value="">' . esc_html__('Choose a qualification', 'ulms-university-gateway') . '</option>';
-            foreach (array_slice($intake['acceptedQualificationCodes'], 0, 30) as $qualification_code) {
-                if (is_string($qualification_code) && preg_match('/^[A-Z0-9][A-Z0-9._-]{1,31}$/D', $qualification_code)) {
-                    $html .= '<option value="' . esc_attr($qualification_code) . '">' . esc_html($qualification_code) . '</option>';
-                }
+            foreach ($qualification_codes as $qualification_code) {
+                $html .= '<option value="' . esc_attr($qualification_code) . '">' . esc_html($qualification_code) . '</option>';
             }
             $html .= '</select></label></p>';
             $html .= '<p><label>' . esc_html__('Qualification score (0–100)', 'ulms-university-gateway') .
