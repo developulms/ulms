@@ -55,7 +55,7 @@ final class ULMS_WP_API_Client
     {
         $normalized = $this->normalize_base_url($base_url);
         if ($normalized === false) {
-            return ['ok' => false, 'message' => __('Enter a valid HTTPS API base URL.', 'ulms-wp')];
+            return ['ok' => false, 'message' => __('Enter a valid HTTPS API base URL.', 'ulms-university-gateway')];
         }
 
         $response = wp_safe_remote_get($normalized . '/api/health/live', [
@@ -68,15 +68,15 @@ final class ULMS_WP_API_Client
         ]);
 
         if (is_wp_error($response)) {
-            return ['ok' => false, 'message' => __('The ULMS liveness endpoint could not be reached.', 'ulms-wp')];
+            return ['ok' => false, 'message' => __('The ULMS liveness endpoint could not be reached.', 'ulms-university-gateway')];
         }
 
         $status = (int) wp_remote_retrieve_response_code($response);
         if ($status >= 200 && $status < 300) {
-            return ['ok' => true, 'message' => __('The ULMS liveness endpoint responded successfully. This does not verify application readiness.', 'ulms-wp'), 'status' => $status];
+            return ['ok' => true, 'message' => __('The ULMS liveness endpoint responded successfully. This does not verify application readiness.', 'ulms-university-gateway'), 'status' => $status];
         }
 
-        return ['ok' => false, 'message' => __('The ULMS liveness endpoint returned an unsuccessful response.', 'ulms-wp'), 'status' => $status];
+        return ['ok' => false, 'message' => __('The ULMS liveness endpoint returned an unsuccessful response.', 'ulms-university-gateway'), 'status' => $status];
     }
     /**
      * Perform a tenant-authorized, read-only request against the stable v1 integration API.
@@ -100,7 +100,7 @@ final class ULMS_WP_API_Client
             || !preg_match('/^[A-Za-z0-9._~+\\/-]+=*$/D', $access_token)
             || !preg_match('/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/D', $tenant_id)
         ) {
-            return ['ok' => false, 'message' => __('The ULMS API request configuration is invalid.', 'ulms-wp')];
+            return ['ok' => false, 'message' => __('The ULMS API request configuration is invalid.', 'ulms-university-gateway')];
         }
 
         $allowed_query_keys = ['limit', 'status', 'programId'];
@@ -109,7 +109,7 @@ final class ULMS_WP_API_Client
                 || (!is_string($value) && !is_int($value))
                 || (is_string($value) && (strlen($value) > 128 || preg_match('/[\\r\\n]/', $value)))
             ) {
-                return ['ok' => false, 'message' => __('The ULMS API query is invalid.', 'ulms-wp')];
+                return ['ok' => false, 'message' => __('The ULMS API query is invalid.', 'ulms-university-gateway')];
             }
         }
 
@@ -128,26 +128,26 @@ final class ULMS_WP_API_Client
         ]);
 
         if (is_wp_error($response)) {
-            return ['ok' => false, 'message' => __('The ULMS API request could not be completed.', 'ulms-wp')];
+            return ['ok' => false, 'message' => __('The ULMS API request could not be completed.', 'ulms-university-gateway')];
         }
 
         $status = (int) wp_remote_retrieve_response_code($response);
         if ($status < 200 || $status >= 300) {
-            return ['ok' => false, 'message' => __('The ULMS API returned an unsuccessful response.', 'ulms-wp'), 'status' => $status];
+            return ['ok' => false, 'message' => __('The ULMS API returned an unsuccessful response.', 'ulms-university-gateway'), 'status' => $status];
         }
 
         $body = wp_remote_retrieve_body($response);
         try {
             $data = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
         } catch (JsonException $exception) {
-            return ['ok' => false, 'message' => __('The ULMS API returned an invalid JSON response.', 'ulms-wp'), 'status' => $status];
+            return ['ok' => false, 'message' => __('The ULMS API returned an invalid JSON response.', 'ulms-university-gateway'), 'status' => $status];
         }
 
         if (!is_array($data)) {
-            return ['ok' => false, 'message' => __('The ULMS API response has an unsupported format.', 'ulms-wp'), 'status' => $status];
+            return ['ok' => false, 'message' => __('The ULMS API response has an unsupported format.', 'ulms-university-gateway'), 'status' => $status];
         }
 
-        return ['ok' => true, 'message' => __('The ULMS API request succeeded.', 'ulms-wp'), 'data' => $data, 'status' => $status];
+        return ['ok' => true, 'message' => __('The ULMS API request succeeded.', 'ulms-university-gateway'), 'data' => $data, 'status' => $status];
     }
 
 }
