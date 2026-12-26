@@ -10,7 +10,7 @@ if (!defined('WP_UNINSTALL_PLUGIN')) {
 $ulms_wp_linked_users = get_users([
     'fields' => 'ID',
     'number' => -1,
-    'meta_key' => 'ulms_wp_oidc_link_registry_key',
+    'meta_key' => 'ulms_wp_oidc_link_registry_key', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Uninstall-only cleanup of the hashed identity registry.
 ]);
 foreach ($ulms_wp_linked_users as $ulms_wp_linked_user_id) {
     $ulms_wp_registry_key = (string) get_user_meta((int) $ulms_wp_linked_user_id, 'ulms_wp_oidc_link_registry_key', true);
