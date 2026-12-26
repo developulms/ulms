@@ -144,12 +144,12 @@ final class ULMS_WP_Standalone
             : '';
 
         $date_pattern = '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/D';
-        if ($start !== '' && preg_match($date_pattern, $start)) {
+        if ($this->is_valid_event_datetime($start, $date_pattern)) {
             update_post_meta($post_id, self::EVENT_START_META, $start);
         } else {
             delete_post_meta($post_id, self::EVENT_START_META);
         }
-        if ($end !== '' && preg_match($date_pattern, $end) && ($start === '' || $end >= $start)) {
+        if ($this->is_valid_event_datetime($end, $date_pattern) && ($start === '' || $end >= $start)) {
             update_post_meta($post_id, self::EVENT_END_META, $end);
         } else {
             delete_post_meta($post_id, self::EVENT_END_META);
@@ -184,7 +184,7 @@ final class ULMS_WP_Standalone
             'post_type' => 'ulms_event',
             'post_status' => 'publish',
             'posts_per_page' => $limit,
-            'meta_key' => self::EVENT_START_META,
+            'meta_key' => self::EVENT_START_META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Bounded event listing uses the indexed date value for chronological ordering.
             'orderby' => 'meta_value',
             'order' => 'ASC',
             'meta_query' => [[
@@ -249,6 +249,17 @@ final class ULMS_WP_Standalone
         }
         wp_reset_postdata();
         return $html . '</ul></section>';
+    }
+
+    private function is_valid_event_datetime(string $value, string $pattern): bool
+    {
+        if (!preg_match($pattern, $value)) {
+            return false;
+        }
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d\\TH:i', $value);
+        $errors = DateTimeImmutable::getLastErrors();
+        return $date !== false && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0)) &&
+            $date->format('Y-m-d\\TH:i') === $value;
     }
 
     private function render_excerpt_or_content(): string
