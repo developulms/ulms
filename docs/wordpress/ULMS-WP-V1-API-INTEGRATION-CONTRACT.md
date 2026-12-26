@@ -73,3 +73,28 @@ The presence of the initial OIDC flow and portal does not mean live institutiona
 The WordPress plugin uses the session endpoint to populate the workspace selector. It does not accept arbitrary tenant IDs from a user as proof of membership. The plugin checks that the session subject matches the previously linked OIDC subject and offers only the returned membership IDs; each subsequent academic API request is still independently authorized by ULMS.
 
 On explicit unlink and WordPress logout, the plugin calls the authenticated ULMS logout endpoint when the token is still valid and the API is reachable, then clears the local encrypted token. The issuer/subject mapping is retained on ordinary WordPress logout so the user can reconnect later; explicit unlink removes the mapping. No refresh token is requested or stored, so a user must authenticate again after access-token expiry.
+
+
+## Self-scoped student API v1 routes
+
+| Method | Route | Required permission | Data boundary |
+|---|---|---|---|
+| GET | /api/v1/student/me/profile | people.student.profile.self.read | Only the authenticated subject's linked student profile |
+| GET | /api/v1/student/me/enrollments | academic.enrollment.self.read | Only the authenticated student's enrollments |
+| GET | /api/v1/student/me/available-offerings | academic.enrollment.self.read | Offerings eligible for the authenticated student |
+| GET | /api/v1/student/me/released-results | academic.records.student-released-results.self.read | Only the authenticated student's released result history |
+
+These routes call existing self-service domain methods. No student resource ID is accepted from WordPress; the services resolve the student from the active subject-to-student identity link and active tenant. The WordPress student portal renders a limited allowlist of the student's own profile, enrollment and result fields.
+
+## Applicant self-service API v1 routes
+
+| Method | Route | Required permission | Data boundary |
+|---|---|---|---|
+| GET | /api/v1/admissions/me/applications | admissions.application.self.read | Only applications belonging to the authenticated applicant subject |
+| POST | /api/v1/admissions/applications | admissions.application.submit | Creates an application for the authenticated subject; caller cannot supply applicantSubjectId |
+
+The WordPress applicant portal displays only open intake forms, collects the applicant's name, contact email and prior qualification details, and lists only the current applicant's own applications. The API derives the applicant subject from the verified access token and enforces intake status, application dates, accepted qualification codes, minimum score and duplicate prevention. The WordPress transport has a single constrained POST allowlist entry; all other integration routes remain GET-only.
+
+## Lecturer integration boundary
+
+No lecturer self-scoped teaching-assignment API or trusted subject-to-lecturer resource mapping is currently available in the backend. The WordPress plugin therefore does not infer teaching assignments from WordPress roles or expose tenant-wide staff records as a substitute. A lecturer portal remains blocked until ULMS provides a self-scoped lecturer identity link and APIs for assigned courses, teaching schedules and class workflows with explicit permissions.
