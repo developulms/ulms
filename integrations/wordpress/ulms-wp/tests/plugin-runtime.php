@@ -43,7 +43,8 @@ if (get_option('ulms_wp_settings', []) && isset(get_option('ulms_wp_settings', [
 }
 
 $captured_logout = null;
-$session_mock = static function ($pre, $args, $url) use (&$captured_logout) {
+$captured_application = null;
+$session_mock = static function ($pre, $args, $url) use (&$captured_logout, &$captured_application) {
     if (strpos($url, '/api/auth/session') !== false) {
         return [
             'headers' => [],
@@ -63,6 +64,16 @@ $session_mock = static function ($pre, $args, $url) use (&$captured_logout) {
             'filename' => null,
         ];
     }
+    if (strpos($url, '/api/v1/admissions/applications') !== false) {
+        $captured_application = $args;
+        return [
+            'headers' => [],
+            'body' => wp_json_encode(['id' => 'application-1', 'status' => 'submitted']),
+            'response' => ['code' => 201, 'message' => 'Created'],
+            'cookies' => [],
+            'filename' => null,
+        ];
+    }
     return $pre;
 };
 add_filter('pre_http_request', $session_mock, 10, 3);
@@ -77,6 +88,31 @@ if (!$api->revoke_session('https://example.com', 'synthetic-access-token')) {
 $logout_headers = array_change_key_case($captured_logout['headers'] ?? [], CASE_LOWER);
 if (($logout_headers['authorization'] ?? '') !== 'Bearer synthetic-access-token' || isset($logout_headers['x-tenant-id'])) {
     throw new RuntimeException('ULMS logout request did not use the bearer token without an unnecessary tenant selector.');
+}
+$application = $api->post_v1('https://example.com', '/admissions/applications', 'synthetic-access-token', 'tenant-A', [
+    'intakeId' => 'intake-1',
+    'applicantName' => 'Ada Lovelace',
+    'contactEmail' => 'ada@example.edu',
+    'qualificationCode' => 'A_LEVEL',
+    'qualificationScore' => 92.5,
+]);
+if (empty($application['ok']) || ($application['data']['status'] ?? '') !== 'submitted') {
+    throw new RuntimeException('Authenticated admissions application submission did not complete.');
+}
+$application_headers = array_change_key_case($captured_application['headers'] ?? [], CASE_LOWER);
+$application_body = json_decode((string) ($captured_application['body'] ?? ''), true);
+if (($application_headers['x-tenant-id'] ?? '') !== 'tenant-A' ||
+    ($application_headers['authorization'] ?? '') !== 'Bearer synthetic-access-token' ||
+    isset($application_body['applicantSubjectId']) ||
+    array_keys($application_body) !== ['intakeId', 'applicantName', 'contactEmail', 'qualificationCode', 'qualificationScore']) {
+    throw new RuntimeException('Admissions submission did not enforce the expected payload and tenant boundary.');
+}
+$unsafe_application = $api->post_v1('https://example.com', '/admissions/applications', 'synthetic-access-token', 'tenant-A', [
+    'intakeId' => 'intake-1', 'applicantName' => 'Ada Lovelace', 'contactEmail' => 'ada@example.edu',
+    'qualificationCode' => 'A_LEVEL', 'qualificationScore' => 92.5, 'applicantSubjectId' => 'attacker',
+]);
+if (!empty($unsafe_application['ok'])) {
+    throw new RuntimeException('Admissions transport accepted a caller-supplied applicant identity.');
 }
 remove_filter('pre_http_request', $session_mock, 10);
 
