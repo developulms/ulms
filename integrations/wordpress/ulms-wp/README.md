@@ -5,7 +5,7 @@
 ## Implemented development scope
 
 - WordPress-native configuration for the ULMS HTTPS API URL, institutional OIDC issuer, public OIDC client ID and API audience.
-- OIDC discovery and Authorization Code + PKCE (S256) for a public client; exact redirect URI is shown in Settings.
+- OIDC discovery and Authorization Code + PKCE (S256) for a public client to link an existing signed-in WordPress account; exact redirect URI is shown in Settings.
 - ID-token RS256/JWKS signature, issuer, audience, nonce, time and subject validation.
 - RS256 access-token signature and subject binding before linking the WordPress user. ULMS independently verifies access-token audience, revocation, tenant membership and permissions.
 - One-to-one mapping of a verified issuer/subject to a WordPress user, reserved atomically; no email-based account linking and no automatic WordPress account creation.
