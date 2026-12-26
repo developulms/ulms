@@ -69,10 +69,15 @@ final class ULMS_WP_Standalone
                 'labels' => [
                     'name' => $labels['plural'],
                     'singular_name' => $labels['singular'],
+                    // translators: %s is the singular name of this university content type.
                     'add_new_item' => sprintf(__('Add %s', 'ulms-university-gateway'), $labels['singular']),
+                    // translators: %s is the singular name of this university content type.
                     'edit_item' => sprintf(__('Edit %s', 'ulms-university-gateway'), $labels['singular']),
+                    // translators: %s is the singular name of this university content type.
                     'view_item' => sprintf(__('View %s', 'ulms-university-gateway'), $labels['singular']),
+                    // translators: %s is the plural name of this university content type.
                     'search_items' => sprintf(__('Search %s', 'ulms-university-gateway'), $labels['plural']),
+                    // translators: %s is the plural name of this university content type.
                     'not_found' => sprintf(__('No %s found.', 'ulms-university-gateway'), strtolower($labels['plural'])),
                     'menu_name' => $labels['menu'],
                 ],
@@ -416,7 +421,7 @@ final class ULMS_WP_Standalone
             'meta_key' => self::EVENT_START_META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Bounded event listing uses the indexed date value for chronological ordering.
             'orderby' => 'meta_value',
             'order' => 'ASC',
-            'meta_query' => [[
+            'meta_query' => [[ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Bounded, capped public event listing filters on the stored event start time.
                 'key' => self::EVENT_START_META,
                 'value' => current_time('Y-m-d\TH:i'),
                 'compare' => '>=',
