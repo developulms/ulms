@@ -33,7 +33,7 @@ test('admin action requires capability and nonce; shortcode escapes output', () 
   assert.match(plugin, /esc_html\(\(string\) \$settings\['institution_name'\]\)/);
 });
 
-test('v1 transport is tenant-scoped, read-only and does not persist credentials', () => {
+test('v1 transport is tenant-scoped, read-only and does not store credentials in shared settings', () => {
   assert.match(client, /\/api\/v1/);
   assert.match(client, /Authorization'\s*=>\s*'Bearer '/);
   assert.match(client, /'X-Tenant-ID'/);
