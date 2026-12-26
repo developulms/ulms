@@ -150,4 +150,97 @@ final class ULMS_WP_API_Client
         return ['ok' => true, 'message' => __('The ULMS API request succeeded.', 'ulms-university-gateway'), 'data' => $data, 'status' => $status];
     }
 
+    /**
+     * Ask ULMS for the authenticated subject's verified tenant memberships.
+     * This route is explicitly allowed without selecting a tenant.
+     *
+     * @return array{ok: bool, message: string, data?: array<string, mixed>, status?: int}
+     */
+    public function get_auth_session(string $base_url, string $access_token): array
+    {
+        $normalized = $this->normalize_base_url($base_url);
+        if ($normalized === false || $access_token === '' || strlen($access_token) > 8192 ||
+            !preg_match('/^[A-Za-z0-9._~+\\/-]+=*$/D', $access_token)) {
+            return ['ok' => false, 'message' => __('The ULMS session request configuration is invalid.', 'ulms-university-gateway')];
+        }
+        $response = wp_safe_remote_get($normalized . '/api/auth/session', [
+            'timeout' => 8,
+            'redirection' => 0,
+            'sslverify' => true,
+            'reject_unsafe_urls' => true,
+            'limit_response_size' => 32768,
+            'headers' => [
+                'Accept' => 'application/json',
+                'Authorization' => 'Bearer ' . $access_token,
+            ],
+        ]);
+        if (is_wp_error($response)) {
+            return ['ok' => false, 'message' => __('The ULMS identity session could not be retrieved.', 'ulms-university-gateway')];
+        }
+        $status = (int) wp_remote_retrieve_response_code($response);
+        if ($status < 200 || $status >= 300) {
+            return ['ok' => false, 'message' => __('The ULMS identity session could not be verified.', 'ulms-university-gateway'), 'status' => $status];
+        }
+        try {
+            $data = json_decode(wp_remote_retrieve_body($response), true, 32, JSON_THROW_ON_ERROR);
+        } catch (JsonException $exception) {
+            return ['ok' => false, 'message' => __('The ULMS identity session response was invalid.', 'ulms-university-gateway'), 'status' => $status];
+        }
+        if (!is_array($data) || !is_string($data['subjectId'] ?? null) ||
+            !is_array($data['tenantIds'] ?? null) || count($data['tenantIds']) < 1 ||
+            count($data['tenantIds']) > 100) {
+            return ['ok' => false, 'message' => __('The ULMS identity session response was incomplete.', 'ulms-university-gateway'), 'status' => $status];
+        }
+        $tenant_ids = [];
+        foreach ($data['tenantIds'] as $tenant_id) {
+            if (!is_string($tenant_id) || !preg_match('/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/D', $tenant_id) ||
+                in_array($tenant_id, $tenant_ids, true)) {
+                return ['ok' => false, 'message' => __('The ULMS identity session membership list was invalid.', 'ulms-university-gateway'), 'status' => $status];
+            }
+            $tenant_ids[] = $tenant_id;
+        }
+        if (isset($data['activeTenantId']) &&
+            (!is_string($data['activeTenantId']) || !in_array($data['activeTenantId'], $tenant_ids, true))) {
+            return ['ok' => false, 'message' => __('The ULMS active workspace was invalid.', 'ulms-university-gateway'), 'status' => $status];
+        }
+        return [
+            'ok' => true,
+            'message' => __('The ULMS identity session was verified.', 'ulms-university-gateway'),
+            'data' => [
+                'subjectId' => $data['subjectId'],
+                'tenantIds' => $tenant_ids,
+                ...(isset($data['activeTenantId']) ? ['activeTenantId' => $data['activeTenantId']] : []),
+            ],
+            'status' => $status,
+        ];
+    }
+
+    /**
+     * Revoke the current access token using ULMS's authenticated logout route.
+     */
+    public function revoke_session(string $base_url, string $access_token): bool
+    {
+        $normalized = $this->normalize_base_url($base_url);
+        if ($normalized === false || $access_token === '' || strlen($access_token) > 8192 ||
+            !preg_match('/^[A-Za-z0-9._~+\\/-]+=*$/D', $access_token)) {
+            return false;
+        }
+        $response = wp_safe_remote_post($normalized . '/api/auth/logout', [
+            'timeout' => 8,
+            'redirection' => 0,
+            'sslverify' => true,
+            'reject_unsafe_urls' => true,
+            'limit_response_size' => 16384,
+            'headers' => [
+                'Accept' => 'application/json',
+                'Authorization' => 'Bearer ' . $access_token,
+            ],
+        ]);
+        if (is_wp_error($response)) {
+            return false;
+        }
+        $status = (int) wp_remote_retrieve_response_code($response);
+        return $status >= 200 && $status < 300;
+    }
+
 }
