@@ -32,7 +32,11 @@ test('admin action requires capability and nonce; shortcode escapes output', () 
   assert.match(plugin, /esc_html\(\(string\) \$settings\['institution_name'\]\)/);
 });
 
-test('initial plugin does not embed API secrets or direct database credentials', () => {
-  assert.doesNotMatch(client + plugin, /Authorization\s*:/i);
+test('v1 transport is tenant-scoped, read-only and does not persist credentials', () => {
+  assert.match(client, /\/api\/v1/);
+  assert.match(client, /Authorization'\s*=>\s*'Bearer '/);
+  assert.match(client, /'X-Tenant-ID'/);
+  assert.match(client, /\['\/academic\/courses', '\/academic\/calendars', '\/admissions\/intakes'\]/);
+  assert.doesNotMatch(plugin, /access_token|Authorization/i);
   assert.doesNotMatch(client + plugin, /MONGODB_URI|password\s*=/i);
 });
