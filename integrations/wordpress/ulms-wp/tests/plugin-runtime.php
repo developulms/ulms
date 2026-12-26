@@ -62,7 +62,7 @@ $session_mock = static function ($pre, $args, $url) use (&$captured_logout, &$ca
             'filename' => null,
         ];
     }
-    if (strpos($url, '/api/v1/notifications/me') !== false) {
+    if (strpos($url, '/api/v1/notifications/me') !== false && strpos($url, '/read') === false) {
         return [
             'headers' => [],
             'body' => wp_json_encode(['items' => [['notificationId' => '00000000-0000-4000-8000-000000000001', 'title' => '<script>alert(1)</script>', 'body' => 'Notice body', 'category' => 'academic', 'createdAt' => '2026-12-01T10:00:00.000Z', 'readAt' => null]], 'unreadCount' => 1, 'limit' => 20, 'nextCursor' => null]),
