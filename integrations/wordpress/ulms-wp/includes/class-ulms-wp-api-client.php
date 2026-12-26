@@ -94,7 +94,7 @@ final class ULMS_WP_API_Client
     ): array {
         $normalized = $this->normalize_base_url($base_url);
         if ($normalized === false
-            || !in_array($path, ['/academic/courses', '/academic/calendars', '/admissions/intakes', '/student/me/profile', '/student/me/enrollments', '/student/me/available-offerings', '/student/me/released-results'], true)
+            || !in_array($path, ['/academic/courses', '/academic/calendars', '/admissions/intakes', '/student/me/profile', '/student/me/enrollments', '/student/me/available-offerings', '/student/me/released-results', '/admissions/me/applications'], true)
             || $access_token === ''
             || strlen($access_token) > 8192
             || !preg_match('/^[A-Za-z0-9._~+\\/-]+=*$/D', $access_token)
@@ -148,6 +148,73 @@ final class ULMS_WP_API_Client
         }
 
         return ['ok' => true, 'message' => __('The ULMS API request succeeded.', 'ulms-university-gateway'), 'data' => $data, 'status' => $status];
+    }
+
+    /**
+     * Submit only the applicant's own admissions application. ULMS derives the
+     * applicant subject from the access token and never trusts a caller-supplied subject ID.
+     *
+     * @param array{intakeId: string, applicantName: string, contactEmail: string, qualificationCode: string, qualificationScore: int|float} $input
+     * @return array{ok: bool, message: string, data?: array<string, mixed>, status?: int}
+     */
+    public function post_v1(string $base_url, string $path, string $access_token, string $tenant_id, array $input): array
+    {
+        $normalized = $this->normalize_base_url($base_url);
+        $allowed_keys = ['intakeId', 'applicantName', 'contactEmail', 'qualificationCode', 'qualificationScore'];
+        if ($normalized === false || $path !== '/admissions/applications' ||
+            $access_token === '' || strlen($access_token) > 8192 ||
+            !preg_match('/^[A-Za-z0-9._~+\\/-]+=*$/D', $access_token) ||
+            !preg_match('/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/D', $tenant_id) ||
+            array_diff(array_keys($input), $allowed_keys) !== [] ||
+            count($input) !== count($allowed_keys) ||
+            !is_string($input['intakeId'] ?? null) || !preg_match('/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/D', $input['intakeId']) ||
+            !is_string($input['applicantName'] ?? null) || strlen(trim($input['applicantName'])) < 2 || strlen(trim($input['applicantName'])) > 120 ||
+            !is_string($input['contactEmail'] ?? null) || strlen(trim($input['contactEmail'])) > 255 ||
+            !filter_var(trim($input['contactEmail']), FILTER_VALIDATE_EMAIL) ||
+            !is_string($input['qualificationCode'] ?? null) || !preg_match('/^[A-Z0-9][A-Z0-9._-]{1,31}$/D', $input['qualificationCode']) ||
+            (!is_int($input['qualificationScore'] ?? null) && !is_float($input['qualificationScore'] ?? null)) ||
+            !is_finite((float) $input['qualificationScore']) || $input['qualificationScore'] < 0 || $input['qualificationScore'] > 100) {
+            return ['ok' => false, 'message' => __('The admissions application request is invalid.', 'ulms-university-gateway')];
+        }
+        $body = wp_json_encode([
+            'intakeId' => $input['intakeId'],
+            'applicantName' => trim($input['applicantName']),
+            'contactEmail' => strtolower(trim($input['contactEmail'])),
+            'qualificationCode' => $input['qualificationCode'],
+            'qualificationScore' => $input['qualificationScore'],
+        ]);
+        if (!is_string($body)) {
+            return ['ok' => false, 'message' => __('The admissions application could not be prepared.', 'ulms-university-gateway')];
+        }
+        $response = wp_safe_remote_post($normalized . '/api/v1' . $path, [
+            'timeout' => 10,
+            'redirection' => 0,
+            'sslverify' => true,
+            'reject_unsafe_urls' => true,
+            'limit_response_size' => 65536,
+            'headers' => [
+                'Accept' => 'application/json',
+                'Content-Type' => 'application/json; charset=utf-8',
+                'Authorization' => 'Bearer ' . $access_token,
+                'X-Tenant-ID' => $tenant_id,
+            ],
+            'body' => $body,
+        ]);
+        if (is_wp_error($response)) {
+            return ['ok' => false, 'message' => __('The admissions application could not be submitted.', 'ulms-university-gateway')];
+        }
+        $status = (int) wp_remote_retrieve_response_code($response);
+        if ($status < 200 || $status >= 300) {
+            return ['ok' => false, 'message' => __('ULMS did not accept the admissions application. Check eligibility and intake status.', 'ulms-university-gateway'), 'status' => $status];
+        }
+        try {
+            $data = json_decode(wp_remote_retrieve_body($response), true, 64, JSON_THROW_ON_ERROR);
+        } catch (JsonException $exception) {
+            return ['ok' => false, 'message' => __('ULMS returned an invalid admissions application response.', 'ulms-university-gateway'), 'status' => $status];
+        }
+        return is_array($data)
+            ? ['ok' => true, 'message' => __('Your admissions application was submitted to ULMS.', 'ulms-university-gateway'), 'data' => $data, 'status' => $status]
+            : ['ok' => false, 'message' => __('ULMS returned an unsupported admissions application response.', 'ulms-university-gateway'), 'status' => $status];
     }
 
     /**
