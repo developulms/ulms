@@ -12,7 +12,7 @@ Connect WordPress institutional websites to the ULMS University Ecosystem.
 
 == Description ==
 
-ULMS University Gateway provides an institutional OIDC Authorization Code + PKCE sign-in flow, verified issuer and token signatures, secure user linking, tenant-selected read-only academic catalogue/calendar/admissions-intake views and a public institution-name shortcode. ULMS remains authoritative for identity, tenant membership and permissions.
+ULMS University Gateway provides an institutional OIDC Authorization Code + PKCE sign-in flow, verified issuer and token signatures, secure user linking, tenant-selected read-only academic catalogue, published calendar and open admissions-intake views, plus a public institution-name shortcode. ULMS remains authoritative for identity, tenant membership and permissions.
 
 == Installation ==
 
@@ -31,11 +31,11 @@ Displays the locally configured public institution name.
 
 [ulms_portal]
 
-Allows a signed-in WordPress user to link an institutional identity and view authorized academic catalogue, calendar and admissions intake metadata. ULMS verifies tenant membership and permissions for each API request.
+Allows a signed-in WordPress user to link an institutional identity and view authorized academic catalogue, calendar and admissions intake metadata. ULMS supplies the authenticated user's verified tenant memberships and verifies tenant membership and permissions for each API request.
 
 == Security ==
 
-The plugin is a public OIDC client and does not accept a client secret or request a refresh token. It uses PKCE S256, state and nonce, validates RS256 signatures and binds the access-token subject to the verified ID-token subject. Access tokens are encrypted at rest using AES-256-GCM and sent only in server-side API request headers. No WordPress role grants ULMS access.
+The plugin is a public OIDC client and does not accept a client secret or request a refresh token. It uses PKCE S256, state and nonce, validates RS256 signatures and binds the access-token subject to the verified ID-token subject. Access tokens are encrypted at rest using AES-256-GCM and sent only in server-side API request headers. ULMS token revocation is requested on unlink and WordPress logout when the API is reachable. No WordPress role grants ULMS access.
 
 The portal currently exposes read-only catalogue, calendar and admissions intake metadata only. It does not expose applicant records, student/lecturer personal records, grades or write operations. Production use requires a live institutional identity-provider and ULMS API configuration plus security and privacy review.
 
