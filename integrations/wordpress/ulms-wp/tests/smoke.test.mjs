@@ -85,6 +85,11 @@ test('WordPress portals call only allowlisted read-only routes and render allowl
   assert.match(plugin, /ulms_notifications/);
   assert.match(plugin, /\/notifications\/me/);
   assert.match(plugin, /render_notifications_section/);
+  assert.match(plugin, /handle_mark_notification_read/);
+  assert.match(plugin, /check_admin_referer\('ulms_wp_mark_notification_read_/);
+  assert.match(plugin, /Mark as read/);
+  assert.match(client, /patch_notification_read/);
+  assert.match(client, /'method'\s*=>\s*'PATCH'/);
   assert.match(plugin, /handle_admissions_application/);
   assert.match(plugin, /confirm_details/);
   assert.match(plugin, /render_applicant_portal_shortcode/);
