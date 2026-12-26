@@ -15,6 +15,9 @@ if (strpos($login_prompt, 'Sign in') === false) {
 if (!shortcode_exists('ulms_student_portal') || strpos(do_shortcode('[ulms_student_portal]'), 'Sign in') === false) {
     throw new RuntimeException('Student portal shortcode was not registered or did not require WordPress login.');
 }
+if (!shortcode_exists('ulms_applicant_portal') || strpos(do_shortcode('[ulms_applicant_portal]'), 'Sign in') === false) {
+    throw new RuntimeException('Applicant portal shortcode was not registered or did not require WordPress login.');
+}
 
 $plugin = new ULMS_WP_Plugin();
 $clean = $plugin->sanitize_settings([
