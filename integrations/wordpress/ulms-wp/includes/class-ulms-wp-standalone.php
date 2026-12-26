@@ -143,7 +143,7 @@ final class ULMS_WP_Standalone
         wp_register_script(
             'ulms-wp-blocks-editor',
             plugins_url('assets/js/blocks.js', ULMS_WP_FILE),
-            ['wp-blocks', 'wp-element', 'wp-components', 'wp-server-side-render', 'wp-i18n'],
+            ['wp-blocks', 'wp-element', 'wp-components', 'wp-block-editor', 'wp-server-side-render', 'wp-i18n'],
             ULMS_WP_VERSION,
             true
         );
