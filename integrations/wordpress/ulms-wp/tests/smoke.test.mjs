@@ -136,3 +136,18 @@ test('standalone university publishing modules register native content types and
   assert.match(blocks, /min:\s*1/);
   assert.match(blocks, /max:\s*25/);
 });
+
+test('public announcements adapter is registered and uses server-side credentials', async () => {
+  const plugin = read('integrations/wordpress/ulms-wp/includes/class-ulms-wp-public-announcements.php');
+  const api = read('integrations/wordpress/ulms-wp/includes/class-ulms-wp-api-client.php');
+  const bootstrap = read('integrations/wordpress/ulms-wp/ulms-wp.php');
+  assert.match(plugin, /ulms_public_announcements/);
+  assert.match(plugin, /ulms_wp_public_api_credentials/);
+  assert.match(plugin, /get_transient/);
+  assert.match(plugin, /set_transient/);
+  assert.match(plugin, /esc_html/);
+  assert.match(plugin, /esc_attr/);
+  assert.doesNotMatch(plugin, /localize_script|wp_add_inline_script/);
+  assert.match(api, /communications\\/announcements/);
+  assert.match(bootstrap, /class-ulms-wp-public-announcements.php/);
+});
