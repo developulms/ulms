@@ -31,7 +31,7 @@ if (!$key || !is_array($details) || !isset($details['rsa']['n'], $details['rsa']
     throw new RuntimeException('Unable to create test RSA key.');
 }
 $kid = 'ulms-wp-test-key';
-$issuer = 'https://identity.example.test/realms/ulms';
+$issuer = 'https://example.com/realms/ulms';
 $client_id = 'ulms-wordpress-public-client';
 $audience = 'https://api.example.test';
 $subject = 'test-institutional-subject';
