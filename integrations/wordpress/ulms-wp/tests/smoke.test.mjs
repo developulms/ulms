@@ -78,6 +78,7 @@ test('WordPress portals call only allowlisted read-only routes and render allowl
   assert.match(plugin, /\[ulms_student_portal\]/);
   assert.match(plugin, /\[ulms_applicant_portal\]/);
   assert.match(plugin, /handle_admissions_application/);
+  assert.match(plugin, /confirm_details/);
   assert.match(plugin, /render_applicant_portal_shortcode/);
   assert.match(plugin, /render_student_portal_shortcode/);
   assert.match(plugin, /My released academic results/);
