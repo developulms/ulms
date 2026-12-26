@@ -114,7 +114,7 @@ final class ULMS_WP_OIDC_Client
             'client_id' => $client_id,
             'redirect_uri' => $redirect_uri,
             'response_type' => 'code',
-            'scope' => 'openid profile email',
+            'scope' => 'openid',
             'resource' => $api_audience,
             'state' => $state,
             'nonce' => $nonce,
