@@ -192,6 +192,15 @@ if (!$date_validator->invoke($standalone, '2028-02-29T10:30', '/^\\d{4}-\\d{2}-\
     $date_validator->invoke($standalone, '2027-02-29T10:30', '/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$/D')) {
     throw new RuntimeException('Standalone event date validation accepted or rejected an incorrect calendar date.');
 }
+$range_validator = new ReflectionMethod(ULMS_WP_Standalone::class, 'is_valid_event_range');
+$date_pattern = '/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$/D';
+if (!$range_validator->invoke($standalone, '2028-02-29T10:30', '2028-02-29T10:30', $date_pattern) ||
+    !$range_validator->invoke($standalone, '2028-02-29T10:30', '2028-02-29T11:30', $date_pattern) ||
+    $range_validator->invoke($standalone, '2028-02-29T10:30', '2028-02-29T09:30', $date_pattern) ||
+    $range_validator->invoke($standalone, 'not-a-date', '2099-01-01T12:00', $date_pattern) ||
+    $range_validator->invoke($standalone, '2028-02-29T10:30', '2027-02-28T12:00', $date_pattern)) {
+    throw new RuntimeException('Standalone event date-range validation accepted an invalid or reversed range.');
+}
 foreach (['ulms_announcements', 'ulms_programs', 'ulms_departments', 'ulms_events'] as $shortcode) {
     if (!shortcode_exists($shortcode)) {
         throw new RuntimeException('Standalone university shortcode was not registered: ' . $shortcode);
