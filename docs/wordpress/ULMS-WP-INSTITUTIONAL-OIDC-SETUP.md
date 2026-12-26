@@ -18,7 +18,7 @@ Create a **public OIDC client** for the WordPress integration:
 - Grant: Authorization Code.
 - PKCE: require S256.
 - Response type: code.
-- Scopes: openid profile email.
+- Scope: openid only. The plugin does not request profile or email claims because it does not use them.
 - Redirect URI: copy the exact HTTPS callback URL shown under Settings > ULMS University Gateway.
 - API audience/resource: configure the resource indicator to match the ULMS API audience. The provider must issue an access token accepted by the API's OIDC audience validator.
 - Signing: RS256 for ID tokens and access tokens.
