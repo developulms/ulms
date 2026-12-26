@@ -2,7 +2,7 @@ import { Body, Controller, Get, Post, Query } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { RequireAccess } from "../../authorization/require-access.decorator";
 import { AdmissionsService } from "../../admissions/admissions.service";
-import { SubmitAdmissionApplicationInput } from "../../admissions/admissions.types";
+import type { SubmitAdmissionApplicationInput } from "../../admissions/admissions.types";
 
 /** Tenant-scoped intake metadata and applicant-self operations for WordPress. */
 @ApiTags("wordpress-v1-admissions")
