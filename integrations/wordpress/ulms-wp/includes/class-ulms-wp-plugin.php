@@ -639,7 +639,8 @@ final class ULMS_WP_Plugin
         if (empty($settings['institution_name'])) {
             return '';
         }
-         $tagline = isset($settings['institution_tagline']) && is_string($settings['institution_tagline']) ? $settings['institution_tagline'] : '';\n        return '<section class="ulms-wp-university" aria-label="' . esc_attr__('University identity', 'ulms-university-gateway') . '"><h2>' . esc_html((string) $settings['institution_name']) . '</h2>' . ($tagline !== '' ? '<p>' . esc_html($tagline) . '</p>' : '') . '</section>';
+         $tagline = isset($settings['institution_tagline']) && is_string($settings['institution_tagline']) ? $settings['institution_tagline'] : '';
+        return '<section class="ulms-wp-university" aria-label="' . esc_attr__('University identity', 'ulms-university-gateway') . '"><h2>' . esc_html((string) $settings['institution_name']) . '</h2>' . ($tagline !== '' ? '<p>' . esc_html($tagline) . '</p>' : '') . '</section>';
     }
 
     public function render_portal_shortcode(): string
