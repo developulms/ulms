@@ -20,14 +20,14 @@ The standalone module registers four WordPress-native public content types, mana
 - **Departments** — faculty/department profile content.
 - **University events** — event descriptions with start/end date and time plus venue metadata.
 
-Dynamic Gutenberg blocks are also registered: University Announcements, Academic Programmes, University Departments and University Events. They use the same published-only queries and bounded item limits as the shortcodes, with an editor-side item-count control and server-side preview.\n\nShortcodes for public pages:
+Dynamic Gutenberg blocks are also registered: University Identity, University Announcements, Academic Programmes, University Departments and University Events. They use the same published-only queries and bounded item limits as the shortcodes, with an editor-side item-count control and server-side preview.\n\nShortcodes for public pages:
 
 - [ulms_announcements limit="10"]
 - [ulms_programs limit="10"]
 - [ulms_departments limit="10"]
 - [ulms_events limit="10"]
 
-The limit is bounded from 1 to 25. Only published content is displayed. Shared Faculty, Programme Level and Event Category taxonomies organize the standalone catalogue and events. Event metadata is validated on save and public output is escaped. These are local WordPress publishing features; they do not create authoritative student, course-enrolment, timetable or results records in ULMS.
+The University Identity block and [ulms_university] shortcode display the public institution name and optional tagline configured in plugin settings. The limit is bounded from 1 to 25. Only published content is displayed. Shared Faculty, Programme Level and Event Category taxonomies organize the standalone catalogue and events. Event metadata is validated on save and public output is escaped. These are local WordPress publishing features; they do not create authoritative student, course-enrolment, timetable or results records in ULMS.
 
 ## Implemented development scope
 
