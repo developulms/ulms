@@ -132,6 +132,15 @@ test("announcement HTTP lifecycle enforces permissions, tenant ownership and tra
     assert.equal(visibleFeed.json().items.length, 1);
     assert.equal(visibleFeed.json().items[0].id, publicAnnouncementId);
     assert.deepEqual(Object.keys(visibleFeed.json().items[0]).sort(), ["body", "id", "publishedAt", "title"]);
+    const versionedFeed = await inject("GET", "/api/v1/communications/announcements?limit=10&offset=0", "announcement-public-reader", null);
+    assert.equal(versionedFeed.statusCode, 200);
+    assert.equal(versionedFeed.json().items.length, 1);
+    assert.equal(versionedFeed.json().items[0].id, publicAnnouncementId);
+    const versionedDenied = await inject("GET", "/api/v1/communications/announcements", "announcement-reader", null);
+    assert.equal(versionedDenied.statusCode, 403);
+    const versionedDetail = await inject("GET", "/api/v1/communications/announcements/" + publicAnnouncementId, "announcement-public-reader", null);
+    assert.equal(versionedDetail.statusCode, 200);
+    assert.equal(versionedDetail.json().id, publicAnnouncementId);
     const publicDetail = await inject("GET", "/announcements/public/" + publicAnnouncementId, "announcement-public-reader", null);
     assert.equal(publicDetail.statusCode, 200);
     assert.equal(publicDetail.json().id, publicAnnouncementId);
