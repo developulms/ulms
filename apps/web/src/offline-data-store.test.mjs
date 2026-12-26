@@ -83,6 +83,20 @@ test("offline identity is snapshotted from exact own data properties without exe
   assert.throws(() => createOfflineDataStore(Object.assign(Object.create({ tenantId: "university-a" }), { subjectId: "user-1" })), /authenticated tenant and subject/);
 });
 
+test("offline store identity cannot be retargeted by later caller mutation", async () => {
+  const identity = { tenantId: "university-a", subjectId: "user-1" };
+  const indexedDB = new FakeIndexedDB();
+  const originalScope = createOfflineDataStore(identity, { indexedDB, now: () => 10000 });
+  identity.tenantId = "university-b";
+  identity.subjectId = "user-2";
+  await originalScope.put("public-notice", "notice-1", { title: "Campus closure" });
+  assert.equal((await originalScope.get("public-notice", "notice-1"))?.payload.title, "Campus closure");
+  const changedScope = createOfflineDataStore(identity, { indexedDB, now: () => 10000 });
+  assert.equal(await changedScope.get("public-notice", "notice-1"), null);
+  await originalScope.close();
+  await changedScope.close();
+});
+
 test("only approved non-sensitive categories and payload fields can be persisted", async () => {
   const store = createOfflineDataStore(identityA, { indexedDB: new FakeIndexedDB() });
   await assert.rejects(store.put("student-record", "1", { title: "x" }), /not approved/);
