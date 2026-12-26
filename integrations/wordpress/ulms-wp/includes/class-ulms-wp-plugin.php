@@ -510,7 +510,7 @@ final class ULMS_WP_Plugin
                     </tr>
                 </table>
                 <p><strong><?php echo esc_html__('Required identity-provider registration', 'ulms-university-gateway'); ?></strong></p>
-                <p><?php echo esc_html__('Register this as a public OpenID Connect client with Authorization Code, PKCE S256 and the exact redirect URI below. Configure the requested resource/audience above to match the API server OIDC_AUDIENCE. The API server OIDC_ISSUER must match the configured issuer, and OIDC_JWKS_URI must match the provider's published JWKS URI. Access tokens must be RS256 JWTs with sub, jti, exp and iat claims.', 'ulms-university-gateway'); ?></p>
+                <p><?php echo esc_html__('Register this as a public OpenID Connect client with Authorization Code, PKCE S256 and the exact redirect URI below. Configure the requested resource/audience above to match the API server OIDC_AUDIENCE. The API server OIDC_ISSUER must match the configured issuer, and OIDC_JWKS_URI must match the provider\'s published JWKS URI. Access tokens must be RS256 JWTs with sub, jti, exp and iat claims.', 'ulms-university-gateway'); ?></p>
                 <code><?php echo esc_html($this->callback_url()); ?></code>
                 <?php submit_button(); ?>
             </form>
