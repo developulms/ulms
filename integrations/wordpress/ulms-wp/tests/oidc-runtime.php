@@ -111,6 +111,22 @@ if ($wrong_nonce !== false) {
 }
 
 $original_id = $id_token;
+$valid_at_hash = rtrim(strtr(base64_encode(substr(hash('sha256', $access_token, true), 0, 16)), '+/', '-_'), '=');
+$id_token = ulms_wp_test_jwt([
+    'iss' => $issuer, 'aud' => $client_id, 'sub' => $subject, 'nonce' => $nonce,
+    'at_hash' => $valid_at_hash, 'iat' => $now, 'exp' => $now + 300,
+], $kid, $key);
+if ($client->exchange_code($settings, 'test-authorization-code', $verifier, $redirect, $nonce) === false) {
+    throw new RuntimeException('OIDC callback rejected a valid access-token hash.');
+}
+$id_token = ulms_wp_test_jwt([
+    'iss' => $issuer, 'aud' => $client_id, 'sub' => $subject, 'nonce' => $nonce,
+    'at_hash' => 'invalid-at-hash', 'iat' => $now, 'exp' => $now + 300,
+], $kid, $key);
+if ($client->exchange_code($settings, 'test-authorization-code', $verifier, $redirect, $nonce) !== false) {
+    throw new RuntimeException('OIDC callback accepted an invalid access-token hash.');
+}
+$id_token = $original_id;
 $id_token = ulms_wp_test_jwt([
     'iss' => 'https://attacker.example.test/issuer', 'aud' => $client_id, 'sub' => $subject, 'nonce' => $nonce,
     'iat' => $now, 'exp' => $now + 300,
