@@ -12,7 +12,7 @@ The WordPress gateway to the ULMS University Ecosystem.
 
 == Description ==
 
-ULMS University Gateway (internal project codename: ULMS WP) provides HTTPS API configuration, an administrator-triggered liveness check, a public institution-name shortcode and a server-side read-only API v1 transport for authorized academic course, calendar and admissions intake requests. The protected transport accepts bearer credentials and tenant IDs per call and does not persist credentials.
+ULMS University Gateway provides HTTPS API configuration, an administrator-triggered liveness check, a public institution-name shortcode and a server-side read-only API v1 transport for authorized academic course, calendar and admissions intake requests. The protected transport accepts bearer credentials and tenant IDs per call and does not persist credentials.
 
 The current settings screen does not yet provide OIDC sign-in or user-facing screens for the protected v1 routes. Student/lecturer personal records, admissions applications, grades, attendance and production workflows are not included in this development package.
 
@@ -20,7 +20,7 @@ The current settings screen does not yet provide OIDC sign-in or user-facing scr
 
 1. Upload the packaged ZIP through Plugins > Add New > Upload Plugin.
 2. Activate ULMS University Gateway in the Plugins screen.
-3. Open Settings > ULMS WP.
+3. Open Settings > ULMS University Gateway.
 4. Enter an HTTPS ULMS API base URL if a compatible API is available.
 5. Optionally enter the public institution name.
 6. Use the connection check to test the fixed /api/health/live endpoint.
