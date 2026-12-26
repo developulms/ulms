@@ -15,6 +15,20 @@ export class AnnouncementsController {
     return this.announcements.list(status, limit, offset);
   }
 
+  @Get("public")
+  @RequireAccess({ permissions: ["communications.announcement.public.read"] })
+  @ApiOperation({ summary: "List published, tenant-wide public announcements for institutional website integrations" })
+  listPublic(@Query("limit") limit?: string, @Query("offset") offset?: string) {
+    return this.announcements.listPublic(limit, offset);
+  }
+
+  @Get("public/:id")
+  @RequireAccess({ permissions: ["communications.announcement.public.read"] })
+  @ApiOperation({ summary: "Read one published, tenant-wide public announcement for institutional website integrations" })
+  getPublic(@Param("id") id: string) {
+    return this.announcements.getPublic(id);
+  }
+
   @Post()
   @RequireAccess({ permissions: ["communications.announcement.manage"] })
   @ApiOperation({ summary: "Create a tenant-scoped announcement draft or scheduled publication" })
