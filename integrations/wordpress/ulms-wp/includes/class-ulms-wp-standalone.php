@@ -78,6 +78,54 @@ final class ULMS_WP_Standalone
                 'supports' => $labels['supports'],
             ]);
         }
+
+        register_taxonomy('ulms_faculty', ['ulms_department', 'ulms_program'], [
+            'labels' => [
+                'name' => __('Faculties', 'ulms-university-gateway'),
+                'singular_name' => __('Faculty', 'ulms-university-gateway'),
+                'search_items' => __('Search faculties', 'ulms-university-gateway'),
+                'all_items' => __('All faculties', 'ulms-university-gateway'),
+                'edit_item' => __('Edit faculty', 'ulms-university-gateway'),
+                'add_new_item' => __('Add new faculty', 'ulms-university-gateway'),
+            ],
+            'public' => true,
+            'hierarchical' => true,
+            'show_in_rest' => true,
+            'show_admin_column' => true,
+            'rewrite' => ['slug' => 'university-faculty'],
+        ]);
+
+        register_taxonomy('ulms_program_level', ['ulms_program'], [
+            'labels' => [
+                'name' => __('Programme levels', 'ulms-university-gateway'),
+                'singular_name' => __('Programme level', 'ulms-university-gateway'),
+                'search_items' => __('Search programme levels', 'ulms-university-gateway'),
+                'all_items' => __('All programme levels', 'ulms-university-gateway'),
+                'edit_item' => __('Edit programme level', 'ulms-university-gateway'),
+                'add_new_item' => __('Add programme level', 'ulms-university-gateway'),
+            ],
+            'public' => true,
+            'hierarchical' => true,
+            'show_in_rest' => true,
+            'show_admin_column' => true,
+            'rewrite' => ['slug' => 'programme-level'],
+        ]);
+
+        register_taxonomy('ulms_event_category', ['ulms_event'], [
+            'labels' => [
+                'name' => __('Event categories', 'ulms-university-gateway'),
+                'singular_name' => __('Event category', 'ulms-university-gateway'),
+                'search_items' => __('Search event categories', 'ulms-university-gateway'),
+                'all_items' => __('All event categories', 'ulms-university-gateway'),
+                'edit_item' => __('Edit event category', 'ulms-university-gateway'),
+                'add_new_item' => __('Add event category', 'ulms-university-gateway'),
+            ],
+            'public' => true,
+            'hierarchical' => true,
+            'show_in_rest' => true,
+            'show_admin_column' => true,
+            'rewrite' => ['slug' => 'university-event-category'],
+        ]);
     }
 
     public function register_event_meta_box(): void
@@ -163,17 +211,17 @@ final class ULMS_WP_Standalone
 
     public function render_announcements($attributes = []): string
     {
-        return $this->render_content_list('ulms_announcement', __('University announcements', 'ulms-university-gateway'), $attributes);
+        return $this->render_content_list('ulms_announcement', 'ulms_announcements', __('University announcements', 'ulms-university-gateway'), $attributes);
     }
 
     public function render_programs($attributes = []): string
     {
-        return $this->render_content_list('ulms_program', __('Academic programmes', 'ulms-university-gateway'), $attributes);
+        return $this->render_content_list('ulms_program', 'ulms_programs', __('Academic programmes', 'ulms-university-gateway'), $attributes);
     }
 
     public function render_departments($attributes = []): string
     {
-        return $this->render_content_list('ulms_department', __('Academic departments', 'ulms-university-gateway'), $attributes);
+        return $this->render_content_list('ulms_department', 'ulms_departments', __('Academic departments', 'ulms-university-gateway'), $attributes);
     }
 
     public function render_events($attributes = []): string
@@ -226,9 +274,9 @@ final class ULMS_WP_Standalone
     /**
      * @param array<string, mixed> $attributes
      */
-    private function render_content_list(string $post_type, string $label, $attributes): string
+    private function render_content_list(string $post_type, string $shortcode, string $label, $attributes): string
     {
-        $attributes = shortcode_atts(['limit' => 10], is_array($attributes) ? $attributes : [], 'ulms_' . $post_type);
+        $attributes = shortcode_atts(['limit' => 10], is_array($attributes) ? $attributes : [], $shortcode);
         $query = new WP_Query([
             'post_type' => $post_type,
             'post_status' => 'publish',
