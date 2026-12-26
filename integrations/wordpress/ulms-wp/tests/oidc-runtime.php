@@ -154,4 +154,4 @@ if ($mismatched !== false) {
 $access_token = $original_access;
 
 remove_filter('pre_http_request', $mock, 10);
-echo "ULMS OIDC PKCE, discovery, JWKS signature, nonce, audience and subject-binding runtime tests passed.\n";
+echo "ULMS OIDC PKCE, discovery, issuer, audience, expiry, JWKS signature, nonce and subject-binding runtime tests passed.\n";
