@@ -11,7 +11,7 @@ WordPress is an integration client and presentation layer. The ULMS API remains 
 | Method | Route | Required permission | Data boundary |
 |---|---|---|---|
 | GET | /api/v1/academic/courses | academic.course.read | Tenant-scoped academic courses; defaults to active; bounded by service limit |
-| GET | /api/v1/academic/calendars | academic.calendar.read | Tenant-scoped academic calendars; bounded by service limit |
+| GET | /api/v1/academic/calendars | academic.calendar.read | Published tenant academic calendars only; bounded by service limit |
 | GET | /api/v1/admissions/intakes | admissions.intake.read | Tenant-scoped intake metadata only; no applicant records |
 
 These controllers delegate to existing ULMS domain services and use the global authentication, tenant and authorization guards. The API independently resolves membership, permissions and revocation through the trusted identity directory.
@@ -36,7 +36,7 @@ The WordPress site must use HTTPS. The institution must register a public OIDC c
 The [ulms_portal] shortcode provides:
 - A prompt to link an institutional identity for an authenticated WordPress user.
 - Tenant/workspace selection stored per WordPress user. The selected ID is an untrusted selector; the API verifies actual membership on every request.
-- Read-only academic catalogue, academic calendar and admissions intake metadata views.
+- Read-only academic catalogue, published academic calendar and open admissions intake metadata views.
 - Server-side API calls only; access tokens never enter browser JavaScript or page output.
 - Allowlisted output fields and no local caching of academic records.
 
