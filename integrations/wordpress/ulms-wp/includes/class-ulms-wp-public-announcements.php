@@ -35,7 +35,7 @@ final class ULMS_WP_Public_Announcements
             return '';
         }
 
-        $base_url = (string) get_option('ulms_wp_api_base_url', '');
+        $base_url = (string) (get_option('ulms_wp_settings', [])['api_base_url'] ?? '');
         $client = new ULMS_WP_API_Client();
         $normalized = $client->normalize_base_url($base_url);
         if ($normalized === false) {
