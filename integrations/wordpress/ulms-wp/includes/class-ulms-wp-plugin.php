@@ -540,7 +540,7 @@ final class ULMS_WP_Plugin
         );
         $html .= $this->render_api_section(
             __('Admissions intakes', 'ulms-university-gateway'),
-            $api->get_v1($base_url, '/admissions/intakes', $token, $tenant_id, ['limit' => 25]),
+            $api->get_v1($base_url, '/admissions/intakes', $token, $tenant_id, ['status' => 'open', 'limit' => 25]),
             ['name', 'title', 'programId', 'status', 'opensAt', 'closesAt', 'applicationStart', 'applicationEnd']
         );
         $html .= '</div>';
