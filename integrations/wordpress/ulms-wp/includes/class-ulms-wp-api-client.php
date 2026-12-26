@@ -203,14 +203,17 @@ final class ULMS_WP_API_Client
             (!is_string($data['activeTenantId']) || !in_array($data['activeTenantId'], $tenant_ids, true))) {
             return ['ok' => false, 'message' => __('The ULMS active workspace was invalid.', 'ulms-university-gateway'), 'status' => $status];
         }
+        $session_data = [
+            'subjectId' => $data['subjectId'],
+            'tenantIds' => $tenant_ids,
+        ];
+        if (isset($data['activeTenantId'])) {
+            $session_data['activeTenantId'] = $data['activeTenantId'];
+        }
         return [
             'ok' => true,
             'message' => __('The ULMS identity session was verified.', 'ulms-university-gateway'),
-            'data' => [
-                'subjectId' => $data['subjectId'],
-                'tenantIds' => $tenant_ids,
-                ...(isset($data['activeTenantId']) ? ['activeTenantId' => $data['activeTenantId']] : []),
-            ],
+            'data' => $session_data,
             'status' => $status,
         ];
     }
