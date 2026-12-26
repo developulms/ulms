@@ -71,3 +71,13 @@ test("fails closed for empty or oversized audiences", async () => {
   })));
   await assert.rejects(oversized.resolver.resolve(audience), ServiceUnavailableException);
 });
+
+
+test("fails closed when explicit selectors resolve to no active tenant members", async () => {
+  const { resolver } = setup([]);
+  await assert.rejects(
+    resolver.resolve(audience),
+    error => error instanceof ServiceUnavailableException &&
+      /no active tenant members/.test(error.message)
+  );
+});
