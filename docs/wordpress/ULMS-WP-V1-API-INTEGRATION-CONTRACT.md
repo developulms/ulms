@@ -35,9 +35,9 @@ The WordPress site must use HTTPS. The institution must register a public OIDC c
 
 The [ulms_portal] shortcode provides:
 - A prompt to link an institutional identity for an authenticated WordPress user.
-- Tenant/workspace selection stored per WordPress user. The selected ID is an untrusted selector; the API verifies actual membership on every request.
+- Tenant/workspace selection populated from GET /api/auth/session and stored per WordPress user. Only tenant IDs returned by the authenticated ULMS session are offered. The API verifies actual membership on every request.
 - Read-only academic catalogue, published academic calendar and open admissions intake metadata views.
-- Server-side API calls only; access tokens never enter browser JavaScript or page output.
+- Server-side API calls only; access tokens never enter browser JavaScript or page output. The plugin calls POST /api/auth/logout on unlink and WordPress logout when the API is reachable, then clears the local access token.
 - Allowlisted output fields and no local caching of academic records.
 
 The admissions section is intake metadata only. It is not an application form. Student/lecturer personal records, grades, attendance, timetable, learning activity, staff records, audience-filtered announcements and write operations are not exposed.
