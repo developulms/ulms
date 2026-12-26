@@ -67,6 +67,26 @@ function snapshotOwnDataRecord(value, allowedKeys) {
   } catch { return null; }
 }
 
+function snapshotInputRecord(value, requiredKeys, optionalKeys = []) {
+  try {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) return null;
+    const keys = Reflect.ownKeys(value);
+    if (keys.some(key => typeof key !== "string" ||
+        (!requiredKeys.includes(key) && !optionalKeys.includes(key))) ||
+        requiredKeys.some(key => !keys.includes(key))) return null;
+    const result = Object.create(null);
+    for (const key of keys) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || descriptor.enumerable !== true ||
+          !Object.prototype.hasOwnProperty.call(descriptor, "value")) return null;
+      result[key] = descriptor.value;
+    }
+    return result;
+  } catch { return null; }
+}
+
 function assertSafePayload(payload) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new TypeError("OFFLINE_PAYLOAD_INVALID");
   const seen = new WeakSet();
@@ -142,7 +162,11 @@ export function createScopedOfflineCache({ storage, now = () => Date.now() }) {
   }
 
   return {
-    async put({ tenantId, subjectId, kind, recordId, payload, ttlMs = 60 * 60 * 1000 }) {
+    async put(input) {
+      const snapshot = snapshotInputRecord(input, ["tenantId", "subjectId", "kind", "recordId", "payload"], ["ttlMs"]);
+      if (!snapshot) throw new TypeError("OFFLINE_INPUT_INVALID");
+      const { tenantId, subjectId, kind, recordId, payload } = snapshot;
+      const ttlMs = snapshot.ttlMs === undefined ? 60 * 60 * 1000 : snapshot.ttlMs;
       const scope = scopeKey(tenantId, subjectId);
       const key = recordKey(scope, kind, recordId);
       const timestamp = now();
@@ -155,7 +179,10 @@ export function createScopedOfflineCache({ storage, now = () => Date.now() }) {
       return { key, expiresAt: entry.expiresAt };
     },
 
-    async get({ tenantId, subjectId, kind, recordId }) {
+    async get(input) {
+      const snapshot = snapshotInputRecord(input, ["tenantId", "subjectId", "kind", "recordId"]);
+      if (!snapshot) throw new TypeError("OFFLINE_INPUT_INVALID");
+      const { tenantId, subjectId, kind, recordId } = snapshot;
       const scope = scopeKey(tenantId, subjectId);
       const key = recordKey(scope, kind, recordId);
       const rawEntry = await storage.get(key);
@@ -171,7 +198,10 @@ export function createScopedOfflineCache({ storage, now = () => Date.now() }) {
       return assertSafePayload(entry.payload);
     },
 
-    async delete({ tenantId, subjectId, kind, recordId }) {
+    async delete(input) {
+      const snapshot = snapshotInputRecord(input, ["tenantId", "subjectId", "kind", "recordId"]);
+      if (!snapshot) throw new TypeError("OFFLINE_INPUT_INVALID");
+      const { tenantId, subjectId, kind, recordId } = snapshot;
       const scope = scopeKey(tenantId, subjectId);
       const key = recordKey(scope, kind, recordId);
       const existing = await storage.get(key);
@@ -180,7 +210,10 @@ export function createScopedOfflineCache({ storage, now = () => Date.now() }) {
       return true;
     },
 
-    async list({ tenantId, subjectId, kind }) {
+    async list(input) {
+      const snapshot = snapshotInputRecord(input, ["tenantId", "subjectId", "kind"]);
+      if (!snapshot) throw new TypeError("OFFLINE_INPUT_INVALID");
+      const { tenantId, subjectId, kind } = snapshot;
       const scope = scopeKey(tenantId, subjectId);
       if (!ALLOWED_KINDS.has(kind)) throw new TypeError("OFFLINE_RECORD_ID_OR_KIND_INVALID");
       await this.purgeExpired();
@@ -200,8 +233,10 @@ export function createScopedOfflineCache({ storage, now = () => Date.now() }) {
       return records.sort((left, right) => left.recordId.localeCompare(right.recordId));
     },
 
-    async clearScope({ tenantId, subjectId }) {
-      return storage.deleteScope(scopeKey(tenantId, subjectId));
+    async clearScope(input) {
+      const snapshot = snapshotInputRecord(input, ["tenantId", "subjectId"]);
+      if (!snapshot) throw new TypeError("OFFLINE_INPUT_INVALID");
+      return storage.deleteScope(scopeKey(snapshot.tenantId, snapshot.subjectId));
     },
 
     async purgeExpired() {
