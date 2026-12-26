@@ -1,6 +1,6 @@
 <?php
 
-if (!defined('ABSPATH') || !class_exists('ULMS_WP_Plugin') || !class_exists('ULMS_WP_OIDC_Client')) {
+if (!defined('ABSPATH') || !class_exists('ULMS_WP_Plugin') || !class_exists('ULMS_WP_OIDC_Client') || !class_exists('ULMS_WP_Standalone')) {
     fwrite(STDERR, "ULMS University Gateway plugin classes are not loaded.\n");
     exit(1);
 }
@@ -119,4 +119,61 @@ if (!empty($unsafe_application['ok'])) {
 }
 remove_filter('pre_http_request', $session_mock, 10);
 
-echo "ULMS WordPress portal access, issuer sanitization, AES-256-GCM token storage, membership discovery and token revocation runtime tests passed.\n";
+// Standalone publishing is available without any ULMS API settings or account link.
+$standalone = new ULMS_WP_Standalone();
+$standalone->register_content_types();
+do_action('init');
+foreach (['ulms_announcement', 'ulms_program', 'ulms_department', 'ulms_event'] as $type) {
+    if (!post_type_exists($type)) {
+        throw new RuntimeException('Standalone university content type was not registered: ' . $type);
+    }
+}
+foreach (['ulms_announcements', 'ulms_programs', 'ulms_departments', 'ulms_events'] as $shortcode) {
+    if (!shortcode_exists($shortcode)) {
+        throw new RuntimeException('Standalone university shortcode was not registered: ' . $shortcode);
+    }
+}
+$announcement_id = wp_insert_post([
+    'post_type' => 'ulms_announcement',
+    'post_status' => 'publish',
+    'post_title' => 'Standalone announcement test',
+    'post_content' => 'Public university notice.',
+]);
+$program_id = wp_insert_post([
+    'post_type' => 'ulms_program',
+    'post_status' => 'publish',
+    'post_title' => 'Bachelor of Test Studies',
+    'post_content' => 'Programme description.',
+]);
+$department_id = wp_insert_post([
+    'post_type' => 'ulms_department',
+    'post_status' => 'publish',
+    'post_title' => 'Department of Testing',
+]);
+$event_id = wp_insert_post([
+    'post_type' => 'ulms_event',
+    'post_status' => 'publish',
+    'post_title' => 'Future University Open Day',
+]);
+if (is_wp_error($announcement_id) || is_wp_error($program_id) || is_wp_error($department_id) || is_wp_error($event_id)) {
+    throw new RuntimeException('Standalone content fixtures could not be created.');
+}
+update_post_meta($event_id, '_ulms_wp_event_start', '2099-01-01T10:00');
+update_post_meta($event_id, '_ulms_wp_event_end', '2099-01-01T12:00');
+update_post_meta($event_id, '_ulms_wp_event_venue', 'Main Campus');
+$announcements_html = do_shortcode('[ulms_announcements]');
+$programs_html = do_shortcode('[ulms_programs]');
+$departments_html = do_shortcode('[ulms_departments]');
+$events_html = do_shortcode('[ulms_events]');
+if (strpos($announcements_html, 'Standalone announcement test') === false ||
+    strpos($programs_html, 'Bachelor of Test Studies') === false ||
+    strpos($departments_html, 'Department of Testing') === false ||
+    strpos($events_html, 'Future University Open Day') === false ||
+    strpos($events_html, 'Main Campus') === false) {
+    throw new RuntimeException('Standalone university publishing shortcodes did not render their published content.');
+}
+if (strpos($announcements_html, '<script>') !== false) {
+    throw new RuntimeException('Standalone shortcode output contains unescaped script markup.');
+}
+
+echo "ULMS integration portal and standalone university publishing runtime tests passed.\n";
