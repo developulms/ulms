@@ -371,3 +371,34 @@ test("authorization revalidates trusted principal tenant and entitlement arrays 
   }
   assert.equal(getterInvoked, false);
 });
+
+
+test("ABAC rejects Proxy-backed entitlement and resource inputs without invoking traps", () => {
+  const tenantContext = new TenantContextService();
+  const authorization = new AuthorizationService(tenantContext);
+  const trusted = { subjectId: "staff-1", tenantIds: ["university-a"], permissions: ["records.read"] };
+  const hostileArray = new Proxy(["records.read"], {
+    getPrototypeOf() { throw new Error("prototype trap"); },
+    ownKeys() { throw new Error("keys trap"); },
+    get() { throw new Error("get trap"); }
+  });
+  const revokedArray = Proxy.revocable(["records.read"], {});
+  revokedArray.revoke();
+  const hostileResource = new Proxy({ type: "record", tenantId: "university-a" }, {
+    getPrototypeOf() { throw new Error("prototype trap"); },
+    getOwnPropertyDescriptor() { throw new Error("descriptor trap"); }
+  });
+  const revokedResource = Proxy.revocable({ type: "record", tenantId: "university-a" }, {});
+  revokedResource.revoke();
+  tenantContext.run({ tenantId: "university-a", subjectId: "staff-1", principal: trusted }, () => {
+    for (const resource of [hostileResource, revokedResource.proxy]) {
+      assert.throws(() => authorization.assertAllowed(trusted, resource, "read", {}), ForbiddenException);
+    }
+    for (const values of [hostileArray, revokedArray.proxy]) {
+      assert.throws(() => authorization.assertAllowed(trusted,
+        { type: "record", tenantId: "university-a", attributes: { tags: values } }, "read",
+        { conditions: [{ path: "resource.attributes.tags", operator: "contains", value: "records.read" }] }),
+        ForbiddenException);
+    }
+  });
+});
