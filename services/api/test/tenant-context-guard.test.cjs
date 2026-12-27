@@ -110,3 +110,31 @@ test("tenant guard rejects accessor-backed principal claims without invoking get
   assert.throws(() => guard().canActivate(executionContext({ headers: {}, user: activeTenant })), UnauthorizedException);
   assert.equal(invoked, false);
 });
+
+test("tenant guard rejects hostile and revoked Proxy principals before reading claims", () => {
+  const hostile = new Proxy({ subjectId: "user-1", tenantIds: ["university-a"] }, {
+    getPrototypeOf() { throw new Error("prototype trap"); },
+    get() { throw new Error("get trap"); },
+    getOwnPropertyDescriptor() { throw new Error("descriptor trap"); }
+  });
+  const revoked = Proxy.revocable({ subjectId: "user-1", tenantIds: ["university-a"] }, {});
+  revoked.revoke();
+  for (const user of [hostile, revoked.proxy]) {
+    assert.throws(() => guard().canActivate(executionContext({ headers: {}, user })), UnauthorizedException);
+  }
+});
+
+test("tenant guard rejects hostile and revoked Proxy membership arrays before array inspection", () => {
+  const hostile = new Proxy(["university-a"], {
+    getPrototypeOf() { throw new Error("prototype trap"); },
+    ownKeys() { throw new Error("keys trap"); },
+    get() { throw new Error("get trap"); }
+  });
+  const revoked = Proxy.revocable(["university-a"], {});
+  revoked.revoke();
+  for (const tenantIds of [hostile, revoked.proxy]) {
+    assert.throws(() => guard().canActivate(executionContext({
+      headers: {}, user: { subjectId: "user-1", tenantIds }
+    })), UnauthorizedException);
+  }
+});
