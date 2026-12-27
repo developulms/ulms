@@ -19,3 +19,10 @@ The policy does not authenticate platform operators, enforce IAM-005/MFA, prove 
 - Authenticated API, secret-leak, approval segregation, failure/retry and deployment acceptance.
 
 MAC-002 remains **In progress**, not complete. This increment validates metadata and sync intent only; it does not change live configuration or deploy.
+
+
+## Secret-reference hardening — 27 December 2026
+
+The policy now classifies access-key, credential, signing-key and encryption-key variable names as sensitive in addition to secret/token/password/private/API-key/database/connection-string names. Secret references reject empty path segments and literal `.` or `..` path segments, preventing ambiguous traversal-like references from entering the approved change record. Tests cover AWS access-key classification and malformed/traversal secret paths.
+
+This remains metadata validation only. The secret resolver must still enforce provider namespace authorization, canonical path normalization, secret version access, rotation/revocation, least-privilege reads and redaction at execution time.
