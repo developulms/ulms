@@ -217,7 +217,7 @@ test("Learning workspace clears protected assignment and submission records on s
  assert.ok(start >= 0 && end > start);
  assert.ok(handler.includes("clearTenantScopedLearningState();"));
  assert.ok(handler.includes('setState("unavailable");'));
- assert.ok(handler.includes("Your session has expired. Sign in again to access learning assignments and submissions."));
+ assert.ok(handler.includes("Your session has expired. Sign in again to access course offerings, assignments and submissions."));
  assert.match(workspace,/window\.addEventListener\("ulms:session-expired", handleSessionExpired\)/);
 });
 
@@ -231,4 +231,15 @@ test("student submission mutations cannot publish a prior tenant, session or sel
  assert.match(workspace, /if \(mutation !== submissionMutationSequence\.current\) return;/);
  assert.match(workspace, /if \(mutation === submissionMutationSequence\.current\) setBusy\(false\)/);
  assert.match(workspace, /onFocus=\{\(\) => selectSubmissionAssignment\(assignment\._id\)\}/);
+});
+
+
+test("instructor assignment creation is bound to the verified active tenant offering list", async () => {
+ const workspace = await readFile(new URL("./LearningWorkspace.tsx", import.meta.url), "utf8");
+ assert.match(workspace, /request\("\/academic\/course-offerings\?status=active&limit=100"\)/);
+ assert.match(workspace, /parseActiveLearningOfferings\(result\)/);
+ assert.match(workspace, /offeringState === "ready" && !courseOfferings\.some\(offering => offering\._id === requestedOfferingId\)/);
+ assert.match(workspace, /<select required value=\{courseOfferingId\}/);
+ assert.match(workspace, /offeringLoadSequence\.current \+= 1/);
+ assert.match(workspace, /setCourseOfferings\(\[\]\)/);
 });
