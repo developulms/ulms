@@ -97,3 +97,36 @@ test("tenant guard rejects accessor-backed tenant selector headers without invok
   assert.throws(() => guard().canActivate(contextFor({ headers, user: principal })), UnauthorizedException);
   assert.equal(invoked, false);
 });
+
+test("tenant guard rejects duplicate, sparse and extended membership arrays", () => {
+  const duplicate = { subjectId: "user-1", tenantIds: ["university-a", "university-a"] };
+  assert.throws(() => guard().canActivate(contextFor({ headers: {}, user: duplicate })), UnauthorizedException);
+
+  const sparseMemberships = new Array(2);
+  sparseMemberships[1] = "university-a";
+  const sparse = { subjectId: "user-1", tenantIds: sparseMemberships };
+  assert.throws(() => guard().canActivate(contextFor({ headers: {}, user: sparse })), UnauthorizedException);
+
+  const extendedMemberships = ["university-a"];
+  extendedMemberships.extra = "university-b";
+  const extended = { subjectId: "user-1", tenantIds: extendedMemberships };
+  assert.throws(() => guard().canActivate(contextFor({ headers: {}, user: extended })), UnauthorizedException);
+});
+
+test("tenant guard rejects proxy-backed principals and memberships without invoking traps", () => {
+  let invoked = false;
+  const principal = new Proxy({ subjectId: "user-1", tenantIds: ["university-a"] }, {
+    get() { invoked = true; throw new Error("principal getter trap"); },
+    getOwnPropertyDescriptor() { invoked = true; throw new Error("principal descriptor trap"); }
+  });
+  assert.throws(() => guard().canActivate(contextFor({ headers: {}, user: principal })), UnauthorizedException);
+
+  const memberships = new Proxy(["university-a"], {
+    get() { invoked = true; throw new Error("membership getter trap"); },
+    ownKeys() { invoked = true; throw new Error("membership keys trap"); }
+  });
+  assert.throws(() => guard().canActivate(contextFor({
+    headers: {}, user: { subjectId: "user-1", tenantIds: memberships }
+  })), UnauthorizedException);
+  assert.equal(invoked, false);
+});
