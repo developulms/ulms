@@ -128,6 +128,14 @@ export function createPlatformConfigSyncIntent(
   const data = snapshotRecord(input, "Platform config sync intent") as unknown as ConfigSyncInput;
   const changeData = snapshotRecord(change, "Approved platform config change");
   const approvalData = snapshotRecord(approval, "Platform config approval");
+  const changeFields = new Set(["schemaVersion", "changeId", "key", "environment", "operation",
+    "valueKind", "value", "secretReference", "revision", "requestedBy", "requestedAt", "status"]);
+  const approvalFields = new Set(["schemaVersion", "changeId", "requesterId", "approverId",
+    "approvedAt", "authorizationReference", "auditReference"]);
+  if (Object.keys(changeData).some(key => !changeFields.has(key)) ||
+      Object.keys(approvalData).some(key => !approvalFields.has(key))) {
+    throw new TypeError("Change or approval evidence contains unsupported fields.");
+  }
   const allowed = new Set(["changeId", "revision", "target", "provider", "idempotencyKey", "requestedAt"]);
   if (Object.keys(data).some(key => !allowed.has(key))) throw new TypeError("Config sync intent contains unsupported fields.");
   if (!id(data.changeId) || !id(data.idempotencyKey)) throw new TypeError("Sync identifiers must be valid.");
