@@ -2,7 +2,7 @@ import { types as utilTypes } from "node:util";
 
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,119}$/;
 const CURRENCY = /^[A-Z]{3}$/;
-const UTC_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
+const UTC_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/;
 const REASONS = new Set(["duplicate_payment", "overpayment", "withdrawal", "service_failure", "approved_exception"]);
 
 /**
@@ -66,7 +66,7 @@ export function createRefundRequest(input: unknown, paymentContext: unknown) {
   if (typeof request.reasonCode !== "string" || !REASONS.has(request.reasonCode)) throw new TypeError("Refund reason code is unsupported.");
   if (typeof request.reason !== "string" || request.reason.trim().length < 8 || request.reason.trim().length > 500 ||
       /[\u0000-\u001f\u007f]/.test(request.reason)) throw new TypeError("Refund rationale must be bounded and explanatory.");
-  if (!instant(request.requestedAt)) throw new TypeError("Refund request time must be a valid UTC instant.");
+  if (!instant(request.requestedAt)) throw new TypeError("Refund request time must be a canonical UTC instant.");
   return Object.freeze({
     schemaVersion: 1, refundId: request.refundId, paymentId: request.paymentId,
     learnerId: request.learnerId, accountReference: request.accountReference,
@@ -84,6 +84,6 @@ export function validateRefundApproval(input: unknown) {
     if (!id(approval[field])) throw new TypeError(field + " must be a valid identifier.");
   }
   if (approval.requesterId === approval.approverId) throw new TypeError("Refund requester and approver must be different people.");
-  if (!instant(approval.approvedAt)) throw new TypeError("Approval timestamp must be a valid UTC instant.");
+  if (!instant(approval.approvedAt)) throw new TypeError("Approval timestamp must be a canonical UTC instant.");
   return Object.freeze({ schemaVersion: 1, ...approval });
 }
