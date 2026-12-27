@@ -1,3 +1,5 @@
+import { types as utilTypes } from "node:util";
+
 type ConfigEnvironment = "development" | "preview" | "production";
 type ConfigChangeInput = {
   changeId: string; key: string; environment: ConfigEnvironment; operation: "set" | "delete";
@@ -19,7 +21,7 @@ const SECRET_REF = /^secret:\/\/[a-z][a-z0-9-]{1,31}\/[A-Za-z0-9._/-]{1,180}(?:#
 const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/;
 function snapshotRecord(value: unknown, label: string): Record<string, unknown> {
   try {
-    if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError(label + " must be a plain object.");
+    if (!value || typeof value !== "object" || Array.isArray(value) || utilTypes.isProxy(value)) throw new TypeError(label + " must be a plain object.");
     const proto = Object.getPrototypeOf(value);
     if (proto !== Object.prototype && proto !== null) throw new TypeError(label + " must be a plain object.");
     const snapshot: Record<string, unknown> = Object.create(null);
@@ -33,7 +35,7 @@ function snapshotRecord(value: unknown, label: string): Record<string, unknown> 
     }
     return snapshot;
   } catch (error) {
-    if (error instanceof TypeError && /must be|contains unsupported/.test(error.message)) throw error;
+    if (error instanceof TypeError && /must be|must contain|contains unsupported/.test(error.message)) throw error;
     throw new TypeError(label + " could not be safely inspected.");
   }
 }
