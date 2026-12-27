@@ -20,3 +20,22 @@ test("adds a replacement charge for lost items without inventing a separate lost
 test("adds damage charge only from tenant/copy-matched post-return inspection evidence",()=>{const returned=returnLibraryLoan(checkout(),tenant,{expectedVersion:1,returnedAt:"2026-12-16T10:00:00.000Z",returnedBy:"librarian-002",reason:"Returned for inspection"});const condition={tenantId:tenant,itemCopyId:copy,condition:"damaged",inspectedAt:"2026-12-16T11:00:00.000Z",inspectedBy:"librarian-003"};const result=assess(returned,{assessedAt:"2026-12-17T10:00:00.000Z"},policy(),condition);assert.deepEqual(result.lines.map(x=>x.type),["damage"]);assert.equal(result.totalMinor,1200);});
 test("rejects foreign tenant, wrong loan, mismatched condition and malformed policy",()=>{const current=checkout();assert.throws(()=>assessLibraryCharges(input(), "tenant-b",current,policy(),null),BadRequestException);assert.throws(()=>assess(current,{loanId:"loan-other"}),BadRequestException);assert.throws(()=>assess(current,{},policy({tenantId:"tenant-b"})),BadRequestException);assert.throws(()=>assess(current,{},policy({currency:"eur"})),BadRequestException);assert.throws(()=>assess(current,{},policy({overdueDailyMinor:-1})),BadRequestException);assert.throws(()=>assess(current,{},policy({effectiveTo:"2026-01-01T00:00:00.000Z"})),BadRequestException);assert.throws(()=>assess(returnLibraryLoan(current,tenant,{expectedVersion:1,returnedAt:"2026-12-16T10:00:00.000Z",returnedBy:"librarian-002",reason:"Return"}),{},policy(),{tenantId:"tenant-b",itemCopyId:copy,condition:"damaged",inspectedAt:"2026-12-16T11:00:00.000Z",inspectedBy:"librarian-003"}),BadRequestException);});
 test("fails closed when terminal loan evidence is ambiguous, stale or assessed before terminal",()=>{const returned=returnLibraryLoan(checkout(),tenant,{expectedVersion:1,returnedAt:"2026-12-16T10:00:00.000Z",returnedBy:"librarian-002",reason:"Return"});const broken={...returned,events:returned.events.filter(e=>e.type!=="returned")};assert.throws(()=>assess(broken),ConflictException);const stale={...returned,events:returned.events.map(e=>e.type==="returned"?{...e,version:1}:e)};assert.throws(()=>assess(stale),ConflictException);assert.throws(()=>assess(returned,{assessedAt:"2026-12-15T10:00:00.000Z"}),ConflictException);});
+
+
+test("rejects proxy-backed charge evidence and event arrays before invoking traps",()=>{
+ let invoked=false;
+ const current=returnLibraryLoan(checkout(),tenant,{expectedVersion:1,returnedAt:"2026-12-16T10:00:00.000Z",returnedBy:"librarian-002",reason:"Returned for proxy evidence test"});
+ const proxyInput=new Proxy(input(),{get(){invoked=true;throw new Error("charge input trap must not execute");}});
+ assert.throws(()=>assessLibraryCharges(proxyInput,tenant,current,policy(),null),BadRequestException);
+ assert.equal(invoked,false);
+ const proxyPolicy=new Proxy(policy(),{ownKeys(){invoked=true;throw new Error("policy trap must not execute");}});
+ assert.throws(()=>assessLibraryCharges(input(),tenant,current,proxyPolicy,null),BadRequestException);
+ assert.equal(invoked,false);
+ const proxyEvent=new Proxy(current.events[0],{get(){invoked=true;throw new Error("event trap must not execute");}});
+ const proxyEventsLoan={...current,events:[proxyEvent]};
+ assert.throws(()=>assess(proxyEventsLoan),BadRequestException);
+ assert.equal(invoked,false);
+ const proxyEvents=new Proxy([...current.events],{get(){invoked=true;throw new Error("event array trap must not execute");}});
+ assert.throws(()=>assess({...current,events:proxyEvents}),BadRequestException);
+ assert.equal(invoked,false);
+});
