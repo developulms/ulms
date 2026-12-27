@@ -82,8 +82,8 @@ function snapshotAudience(input: unknown): AudienceSnapshot {
       userIds: Object.freeze(snapshotIdentifiers(ownDataValue(input, "userIds")))
     });
   } catch {
-    // Proxy traps and accessor descriptors are untrusted input. Never allow
-    // reflection failures or getters to execute beyond this boundary.
+    // Reflection can invoke Proxy traps; contain their failures at this boundary.
+    // Accessor descriptors are rejected without invoking their getters.
     throw new ServiceUnavailableException("A valid explicit notice audience policy is required.");
   }
 }
