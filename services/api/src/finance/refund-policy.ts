@@ -73,8 +73,19 @@ function safeArray(value: unknown, field: string): readonly unknown[] {
   }
 }
 function hasCapturedEvent(value: unknown): boolean {
-  const event = strictRecord(value, ["eventType"], ["eventType"], "captured payment event");
-  return event.eventType === "captured";
+  if (typeof value !== "object" || value === null || Array.isArray(value) || utilTypes.isProxy(value)) return false;
+  try {
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) return false;
+    const keys = Reflect.ownKeys(value);
+    if (keys.some(key => typeof key !== "string")) return false;
+    for (const key of keys as string[]) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || !descriptor.enumerable || !Object.prototype.hasOwnProperty.call(descriptor, "value")) return false;
+      if (key === "eventType") return descriptor.value === "captured";
+    }
+    return false;
+  } catch { return false; }
 }
 function identifier(value: unknown, field: string): string {
   if (typeof value !== "string" || !IDENTIFIER.test(value) || value.trim() !== value) fail(field + " must be a valid identifier.");
