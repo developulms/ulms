@@ -94,7 +94,7 @@ final class ULMS_WP_API_Client
     ): array {
         $normalized = $this->normalize_base_url($base_url);
         if ($normalized === false
-            || !in_array($path, ['/academic/courses', '/academic/calendars', '/admissions/intakes', '/student/me/profile', '/student/me/enrollments', '/student/me/available-offerings', '/student/me/released-results', '/admissions/me/applications'], true)
+            || !in_array($path, ['/academic/courses', '/academic/calendars', '/admissions/intakes', '/student/me/profile', '/student/me/enrollments', '/student/me/available-offerings', '/student/me/released-results', '/admissions/me/applications', '/notifications/me', '/notifications/preferences/me', '/communications/announcements'], true)
             || $access_token === ''
             || strlen($access_token) > 8192
             || !preg_match('/^[A-Za-z0-9._~+\\/-]+=*$/D', $access_token)
@@ -103,7 +103,7 @@ final class ULMS_WP_API_Client
             return ['ok' => false, 'message' => __('The ULMS API request configuration is invalid.', 'ulms-university-gateway')];
         }
 
-        $allowed_query_keys = ['limit', 'status', 'programId'];
+        $allowed_query_keys = ['limit', 'offset', 'status', 'programId'];
         foreach ($query as $key => $value) {
             if (!in_array($key, $allowed_query_keys, true)
                 || (!is_string($value) && !is_int($value))
@@ -148,6 +148,85 @@ final class ULMS_WP_API_Client
         }
 
         return ['ok' => true, 'message' => __('The ULMS API request succeeded.', 'ulms-university-gateway'), 'data' => $data, 'status' => $status];
+    }
+
+    /**
+     * Update only the authenticated subject's communication preferences.
+     *
+     * @param array<string, array<string, bool>> $preferences
+     * @return array{ok: bool, message: string, data?: array<string, mixed>, status?: int}
+     */
+    public function put_notification_preferences(string $base_url, array $preferences, ?string $expected_updated_at, string $access_token, string $tenant_id): array
+    {
+        $normalized = $this->normalize_base_url($base_url);
+        $categories = ['academic', 'finance', 'service', 'system'];
+        $channels = ['inApp', 'email', 'push'];
+        if ($normalized === false ||
+            $access_token === '' || strlen($access_token) > 8192 ||
+            !preg_match('/^[A-Za-z0-9._~+\\/-]+=*$/D', $access_token) ||
+            !preg_match('/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/D', $tenant_id) ||
+            array_diff(array_keys($preferences), $categories) !== [] ||
+            count($preferences) !== count($categories)) {
+            return ['ok' => false, 'message' => __('The notification preference request is invalid.', 'ulms-university-gateway')];
+        }
+        foreach ($categories as $category) {
+            if (!is_array($preferences[$category] ?? null) ||
+                array_diff(array_keys($preferences[$category]), $channels) !== [] ||
+                count($preferences[$category]) !== count($channels)) {
+                return ['ok' => false, 'message' => __('The notification preference request is invalid.', 'ulms-university-gateway')];
+            }
+            foreach ($channels as $channel) {
+                if (!is_bool($preferences[$category][$channel] ?? null)) {
+                    return ['ok' => false, 'message' => __('The notification preference request is invalid.', 'ulms-university-gateway')];
+                }
+            }
+        }
+        if ($preferences['system']['inApp'] !== true ||
+            ($expected_updated_at !== null &&
+                (!preg_match('/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/D', $expected_updated_at) ||
+                    strtotime($expected_updated_at) === false))) {
+            return ['ok' => false, 'message' => __('The notification preference request is invalid.', 'ulms-university-gateway')];
+        }
+        $payload = ['preferences' => $preferences];
+        if ($expected_updated_at !== null) {
+            $payload['expectedUpdatedAt'] = $expected_updated_at;
+        }
+        $body = wp_json_encode($payload);
+        if (!is_string($body)) {
+            return ['ok' => false, 'message' => __('The notification preferences could not be prepared.', 'ulms-university-gateway')];
+        }
+        $response = wp_safe_remote_request($normalized . '/api/v1/notifications/preferences/me', [
+            'method' => 'PUT',
+            'timeout' => 8,
+            'redirection' => 0,
+            'sslverify' => true,
+            'reject_unsafe_urls' => true,
+            'limit_response_size' => 32768,
+            'headers' => [
+                'Accept' => 'application/json',
+                'Content-Type' => 'application/json; charset=utf-8',
+                'Authorization' => 'Bearer ' . $access_token,
+                'X-Tenant-ID' => $tenant_id,
+            ],
+            'body' => $body,
+        ]);
+        if (is_wp_error($response)) {
+            return ['ok' => false, 'message' => __('The notification preferences could not be updated.', 'ulms-university-gateway')];
+        }
+        $status = (int) wp_remote_retrieve_response_code($response);
+        if ($status < 200 || $status >= 300) {
+            return ['ok' => false, 'message' => $status === 409
+                ? __('Your preferences changed elsewhere. Reload this page before saving again.', 'ulms-university-gateway')
+                : __('ULMS did not accept the notification preference update.', 'ulms-university-gateway'), 'status' => $status];
+        }
+        try {
+            $data = json_decode(wp_remote_retrieve_body($response), true, 32, JSON_THROW_ON_ERROR);
+        } catch (JsonException $exception) {
+            return ['ok' => false, 'message' => __('ULMS returned an invalid notification preference response.', 'ulms-university-gateway'), 'status' => $status];
+        }
+        return is_array($data)
+            ? ['ok' => true, 'message' => __('Your notification preferences were updated.', 'ulms-university-gateway'), 'data' => $data, 'status' => $status]
+            : ['ok' => false, 'message' => __('ULMS returned an unsupported notification preference response.', 'ulms-university-gateway'), 'status' => $status];
     }
 
     /**
@@ -215,6 +294,51 @@ final class ULMS_WP_API_Client
         return is_array($data)
             ? ['ok' => true, 'message' => __('Your admissions application was submitted to ULMS.', 'ulms-university-gateway'), 'data' => $data, 'status' => $status]
             : ['ok' => false, 'message' => __('ULMS returned an unsupported admissions application response.', 'ulms-university-gateway'), 'status' => $status];
+    }
+
+    /**
+     * Mark only the authenticated subject's own notification as read.
+     *
+     * @return array{ok: bool, message: string, data?: array<string, mixed>, status?: int}
+     */
+    public function patch_notification_read(string $base_url, string $notification_id, string $access_token, string $tenant_id): array
+    {
+        $normalized = $this->normalize_base_url($base_url);
+        if ($normalized === false ||
+            !preg_match('/^[0-9a-f-]{36}$/iD', $notification_id) ||
+            $access_token === '' || strlen($access_token) > 8192 ||
+            !preg_match('/^[A-Za-z0-9._~+\\/-]+=*$/D', $access_token) ||
+            !preg_match('/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/D', $tenant_id)) {
+            return ['ok' => false, 'message' => __('The notification update request is invalid.', 'ulms-university-gateway')];
+        }
+        $response = wp_safe_remote_request($normalized . '/api/v1/notifications/me/' . rawurlencode($notification_id) . '/read', [
+            'method' => 'PATCH',
+            'timeout' => 8,
+            'redirection' => 0,
+            'sslverify' => true,
+            'reject_unsafe_urls' => true,
+            'limit_response_size' => 16384,
+            'headers' => [
+                'Accept' => 'application/json',
+                'Authorization' => 'Bearer ' . $access_token,
+                'X-Tenant-ID' => $tenant_id,
+            ],
+        ]);
+        if (is_wp_error($response)) {
+            return ['ok' => false, 'message' => __('The notification could not be updated.', 'ulms-university-gateway')];
+        }
+        $status = (int) wp_remote_retrieve_response_code($response);
+        if ($status < 200 || $status >= 300) {
+            return ['ok' => false, 'message' => __('ULMS did not accept the notification update.', 'ulms-university-gateway'), 'status' => $status];
+        }
+        try {
+            $data = json_decode(wp_remote_retrieve_body($response), true, 32, JSON_THROW_ON_ERROR);
+        } catch (JsonException $exception) {
+            return ['ok' => false, 'message' => __('ULMS returned an invalid notification update response.', 'ulms-university-gateway'), 'status' => $status];
+        }
+        return is_array($data)
+            ? ['ok' => true, 'message' => __('Notification marked as read.', 'ulms-university-gateway'), 'data' => $data, 'status' => $status]
+            : ['ok' => false, 'message' => __('ULMS returned an unsupported notification update response.', 'ulms-university-gateway'), 'status' => $status];
     }
 
     /**

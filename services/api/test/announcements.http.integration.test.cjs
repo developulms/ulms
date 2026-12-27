@@ -23,10 +23,11 @@ test("announcement HTTP lifecycle enforces permissions, tenant ownership and tra
         isConfigured: () => true,
         resolve: async credential => {
           const identities = {
-            "announcement-editor": { subjectId: "editor-a", permissions: ["communications.announcement.manage", "communications.announcement.publish"] },
+            "announcement-editor": { subjectId: "editor-a", permissions: ["communications.announcement.manage", "communications.announcement.publish", "communications.announcement.public.read"] },
+            "announcement-public-reader": { subjectId: "public-reader-a", permissions: ["communications.announcement.public.read"] },
             "announcement-manager-only": { subjectId: "manager-a", permissions: ["communications.announcement.manage"] },
             "announcement-reader": { subjectId: "reader-a", permissions: [] },
-            "announcement-other-tenant": { subjectId: "other-a", tenantIds: ["tenant-b"], permissions: ["communications.announcement.manage", "communications.announcement.publish"] }
+            "announcement-other-tenant": { subjectId: "other-a", tenantIds: ["tenant-b"], permissions: ["communications.announcement.manage", "communications.announcement.publish", "communications.announcement.public.read"] }
           };
           const identity = identities[credential];
           if (!identity) return null;
@@ -110,6 +111,43 @@ test("announcement HTTP lifecycle enforces permissions, tenant ownership and tra
       "communications.announcement.withdrawn"
     ].sort());
     assert.ok(events.every(event => event.tenantId === "tenant-a" && event.status === "pending"));
+
+    const publicDraft = await inject("POST", "/announcements", "announcement-editor", {
+      title: "Public university notice",
+      body: "The public notice body.",
+      visibility: "PUBLIC",
+      audience: [{ kind: "TENANT", tenantId: "tenant-a" }]
+    });
+    assert.equal(publicDraft.statusCode, 201);
+    const publicAnnouncementId = publicDraft.json().id;
+    const deniedPublicRead = await inject("GET", "/announcements/public", "announcement-reader", null);
+    assert.equal(deniedPublicRead.statusCode, 403);
+    const publicFeed = await inject("GET", "/announcements/public?limit=10&offset=0", "announcement-public-reader", null);
+    assert.equal(publicFeed.statusCode, 200);
+    assert.equal(publicFeed.json().items.length, 0);
+    const publicPublished = await inject("POST", "/announcements/" + publicAnnouncementId + "/publish", "announcement-editor", { expectedVersion: 1 });
+    assert.equal(publicPublished.statusCode, 201);
+    const visibleFeed = await inject("GET", "/announcements/public?limit=10&offset=0", "announcement-public-reader", null);
+    assert.equal(visibleFeed.statusCode, 200);
+    assert.equal(visibleFeed.json().items.length, 1);
+    assert.equal(visibleFeed.json().items[0].id, publicAnnouncementId);
+    assert.deepEqual(Object.keys(visibleFeed.json().items[0]).sort(), ["body", "id", "publishedAt", "title"]);
+    const versionedFeed = await inject("GET", "/v1/communications/announcements?limit=10&offset=0", "announcement-public-reader", null);
+    assert.equal(versionedFeed.statusCode, 200);
+    assert.equal(versionedFeed.json().items.length, 1);
+    assert.equal(versionedFeed.json().items[0].id, publicAnnouncementId);
+    const versionedDenied = await inject("GET", "/v1/communications/announcements", "announcement-reader", null);
+    assert.equal(versionedDenied.statusCode, 403);
+    const versionedDetail = await inject("GET", "/v1/communications/announcements/" + publicAnnouncementId, "announcement-public-reader", null);
+    assert.equal(versionedDetail.statusCode, 200);
+    assert.equal(versionedDetail.json().id, publicAnnouncementId);
+    const publicDetail = await inject("GET", "/announcements/public/" + publicAnnouncementId, "announcement-public-reader", null);
+    assert.equal(publicDetail.statusCode, 200);
+    assert.equal(publicDetail.json().id, publicAnnouncementId);
+    const hiddenInternal = await inject("GET", "/announcements/public/" + announcementId, "announcement-public-reader", null);
+    assert.equal(hiddenInternal.statusCode, 404);
+    const crossTenantPublic = await inject("GET", "/announcements/public/" + publicAnnouncementId, "announcement-other-tenant", null, "tenant-b");
+    assert.equal(crossTenantPublic.statusCode, 404);
 
     const wrongTenant = await inject("POST", "/announcements/" + announcementId + "/publish", "announcement-other-tenant", { expectedVersion: 3 }, "tenant-b");
     assert.equal(wrongTenant.statusCode, 404);

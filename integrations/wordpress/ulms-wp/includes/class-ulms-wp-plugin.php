@@ -28,6 +28,8 @@ final class ULMS_WP_Plugin
         add_action('admin_post_ulms_wp_oidc_unlink', [$this, 'handle_oidc_unlink']);
         add_action('admin_post_ulms_wp_set_tenant', [$this, 'handle_set_tenant']);
         add_action('admin_post_ulms_wp_submit_application', [$this, 'handle_admissions_application']);
+        add_action('admin_post_ulms_wp_mark_notification_read', [$this, 'handle_mark_notification_read']);
+        add_action('admin_post_ulms_wp_save_notification_preferences', [$this, 'handle_save_notification_preferences']);
         add_action('wp_logout', [$this, 'handle_wordpress_logout'], 10, 1);
         add_action('delete_user', [$this, 'handle_wordpress_user_deletion'], 10, 1);
         add_action('wpmu_delete_user', [$this, 'handle_wordpress_user_deletion'], 10, 1);
@@ -36,6 +38,8 @@ final class ULMS_WP_Plugin
         add_shortcode('ulms_portal', [$this, 'render_portal_shortcode']);
         add_shortcode('ulms_student_portal', [$this, 'render_student_portal_shortcode']);
         add_shortcode('ulms_applicant_portal', [$this, 'render_applicant_portal_shortcode']);
+        add_shortcode('ulms_notifications', [$this, 'render_notifications_shortcode']);
+        add_shortcode('ulms_notification_preferences', [$this, 'render_notification_preferences_shortcode']);
     }
 
     public function disable_portal_page_cache(): void
@@ -47,7 +51,7 @@ final class ULMS_WP_Plugin
         if (!$post || !is_string($post->post_content)) {
             return;
         }
-        foreach (['ulms_portal', 'ulms_student_portal', 'ulms_applicant_portal'] as $shortcode) {
+        foreach (['ulms_portal', 'ulms_student_portal', 'ulms_applicant_portal', 'ulms_notifications', 'ulms_notification_preferences'] as $shortcode) {
             if (has_shortcode($post->post_content, $shortcode)) {
                 if (!defined('DONOTCACHEPAGE')) {
                     // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Standard opt-out constant recognized by full-page cache plugins.
@@ -78,6 +82,7 @@ final class ULMS_WP_Plugin
             'default' => [
                 'api_base_url' => '',
                 'institution_name' => '',
+                'institution_tagline' => '',
                 'oidc_issuer' => '',
                 'oidc_client_id' => '',
                 'oidc_api_audience' => '',
@@ -87,7 +92,7 @@ final class ULMS_WP_Plugin
 
     /**
      * @param mixed $input
-     * @return array{api_base_url: string, institution_name: string, oidc_issuer: string, oidc_client_id: string, oidc_api_audience: string}
+     * @return array{api_base_url: string, institution_name: string, institution_tagline: string, oidc_issuer: string, oidc_client_id: string, oidc_api_audience: string}
      */
     public function sanitize_settings($input): array
     {
@@ -103,7 +108,10 @@ final class ULMS_WP_Plugin
         return [
             'api_base_url' => $client->normalize_base_url($raw_url) ?: '',
             'institution_name' => isset($input['institution_name']) && is_string($input['institution_name'])
-                ? sanitize_text_field($input['institution_name'])
+                ? substr(sanitize_text_field($input['institution_name']), 0, 180)
+                : '',
+            'institution_tagline' => isset($input['institution_tagline']) && is_string($input['institution_tagline'])
+                ? substr(sanitize_text_field($input['institution_tagline']), 0, 240)
                 : '',
             'oidc_issuer' => $oidc->normalize_issuer($raw_issuer) ?: '',
             'oidc_client_id' => strlen($client_id) <= 512 ? $client_id : '',
@@ -375,6 +383,47 @@ final class ULMS_WP_Plugin
         exit;
     }
 
+    public function handle_mark_notification_read(): void
+    {
+        if (!is_user_logged_in() || !current_user_can('read')) {
+            wp_die(esc_html__('Sign in to update your institutional notifications.', 'ulms-university-gateway'));
+        }
+        $notification_id = isset($_POST['notification_id']) && is_string($_POST['notification_id'])
+            ? sanitize_text_field(wp_unslash($_POST['notification_id']))
+            : '';
+        if (!preg_match('/^[0-9a-f-]{36}$/iD', $notification_id)) {
+            wp_die(esc_html__('The notification identifier is invalid.', 'ulms-university-gateway'));
+        }
+        check_admin_referer('ulms_wp_mark_notification_read_' . $notification_id);
+        $user_id = get_current_user_id();
+        $subject = (string) get_user_meta($user_id, self::SUBJECT_META, true);
+        $issuer = (string) get_user_meta($user_id, self::ISSUER_META, true);
+        $settings = $this->settings();
+        if ($subject === '' || $issuer !== (string) ($settings['oidc_issuer'] ?? '')) {
+            wp_die(esc_html__('Link your institutional account before updating notifications.', 'ulms-university-gateway'));
+        }
+        $token = $this->get_access_token($user_id);
+        if ($token === false) {
+            wp_die(esc_html__('Your institutional session expired. Reconnect and try again.', 'ulms-university-gateway'));
+        }
+        $api = new ULMS_WP_API_Client();
+        $base_url = (string) ($settings['api_base_url'] ?? '');
+        $session = $api->get_auth_session($base_url, $token);
+        $tenant_id = (string) get_user_meta($user_id, self::TENANT_META, true);
+        if (empty($session['ok']) || ($session['data']['subjectId'] ?? '') !== $subject ||
+            !is_array($session['data']['tenantIds'] ?? null) ||
+            !in_array($tenant_id, $session['data']['tenantIds'], true)) {
+            wp_die(esc_html__('ULMS could not verify your current institutional workspace.', 'ulms-university-gateway'));
+        }
+        $result = $api->patch_notification_read($base_url, $notification_id, $token, $tenant_id);
+        set_transient('ulms_wp_notification_update_' . $user_id, [
+            'ok' => !empty($result['ok']),
+            'message' => (string) ($result['message'] ?? __('The notification could not be updated.', 'ulms-university-gateway')),
+        ], 90);
+        wp_safe_redirect(wp_validate_redirect(wp_get_referer() ?: home_url('/'), home_url('/')));
+        exit;
+    }
+
     public function add_privacy_policy_content(): void
     {
         if (!function_exists('wp_add_privacy_policy_content')) {
@@ -592,6 +641,10 @@ final class ULMS_WP_Plugin
                         <td><input id="ulms-wp-institution-name" class="regular-text" type="text" name="<?php echo esc_attr(self::OPTION); ?>[institution_name]" value="<?php echo esc_attr((string) ($settings['institution_name'] ?? '')); ?>" /></td>
                     </tr>
                     <tr>
+                        <th scope="row"><label for="ulms-wp-institution-tagline"><?php echo esc_html__('Public institution tagline', 'ulms-university-gateway'); ?></label></th>
+                        <td><input id="ulms-wp-institution-tagline" class="regular-text" type="text" maxlength="240" name="<?php echo esc_attr(self::OPTION); ?>[institution_tagline]" value="<?php echo esc_attr((string) ($settings['institution_tagline'] ?? '')); ?>" /></td>
+                    </tr>
+                    <tr>
                         <th scope="row"><label for="ulms-wp-oidc-issuer"><?php echo esc_html__('Institutional OIDC issuer', 'ulms-university-gateway'); ?></label></th>
                         <td><input id="ulms-wp-oidc-issuer" class="regular-text code" type="url" name="<?php echo esc_attr(self::OPTION); ?>[oidc_issuer]" value="<?php echo esc_attr((string) ($settings['oidc_issuer'] ?? '')); ?>" placeholder="https://identity.example.edu/realms/university" /></td>
                     </tr>
@@ -631,7 +684,8 @@ final class ULMS_WP_Plugin
         if (empty($settings['institution_name'])) {
             return '';
         }
-        return '<div class="ulms-wp-university">' . esc_html((string) $settings['institution_name']) . '</div>';
+         $tagline = isset($settings['institution_tagline']) && is_string($settings['institution_tagline']) ? $settings['institution_tagline'] : '';
+        return '<section class="ulms-wp-university" aria-label="' . esc_attr__('University identity', 'ulms-university-gateway') . '"><h2>' . esc_html((string) $settings['institution_name']) . '</h2>' . ($tagline !== '' ? '<p>' . esc_html($tagline) . '</p>' : '') . '</section>';
     }
 
     public function render_portal_shortcode(): string
@@ -905,6 +959,305 @@ final class ULMS_WP_Plugin
      * Applicant portal: submit an application to an open intake and view only
      * the current institutional subject's own application history.
      */
+    /**
+     * Render the authenticated subject's own in-app notifications.
+     * The ULMS API performs recipient scoping; WordPress only renders the returned projection.
+     */
+    public function render_notifications_shortcode(): string
+    {
+        if (!is_user_logged_in()) {
+            return '<div class="ulms-wp-notifications"><p>' .
+                esc_html__('Sign in to view your institutional notifications.', 'ulms-university-gateway') .
+                ' <a href="' . esc_url(wp_login_url(get_permalink())) . '">' .
+                esc_html__('Sign in', 'ulms-university-gateway') . '</a></p></div>';
+        }
+        nocache_headers();
+        $user_id = get_current_user_id();
+        $subject = (string) get_user_meta($user_id, self::SUBJECT_META, true);
+        $issuer = (string) get_user_meta($user_id, self::ISSUER_META, true);
+        $settings = $this->settings();
+        if ($subject === '' || $issuer !== (string) ($settings['oidc_issuer'] ?? '')) {
+            return $this->render_link_prompt(__('Link your institutional account to view notifications.', 'ulms-university-gateway'));
+        }
+        $token = $this->get_access_token($user_id);
+        if ($token === false) {
+            return $this->render_link_prompt(__('Your institutional session expired. Reconnect your account to view notifications.', 'ulms-university-gateway'));
+        }
+        $api = new ULMS_WP_API_Client();
+        $base_url = (string) ($settings['api_base_url'] ?? '');
+        $session = $api->get_auth_session($base_url, $token);
+        if (empty($session['ok']) || ($session['data']['subjectId'] ?? '') !== $subject ||
+            !is_array($session['data']['tenantIds'] ?? null)) {
+            return $this->render_link_prompt(__('ULMS could not verify your current institutional session.', 'ulms-university-gateway'));
+        }
+        $tenant_ids = $session['data']['tenantIds'];
+        $tenant_id = (string) get_user_meta($user_id, self::TENANT_META, true);
+        if ($tenant_id !== '' && !in_array($tenant_id, $tenant_ids, true)) {
+            delete_user_meta($user_id, self::TENANT_META);
+            $tenant_id = '';
+        }
+        if ($tenant_id === '') {
+            $active_tenant = (string) ($session['data']['activeTenantId'] ?? '');
+            if ($active_tenant !== '' && in_array($active_tenant, $tenant_ids, true)) {
+                $tenant_id = $active_tenant;
+                update_user_meta($user_id, self::TENANT_META, $tenant_id);
+            } elseif (count($tenant_ids) === 1) {
+                $tenant_id = (string) $tenant_ids[0];
+                update_user_meta($user_id, self::TENANT_META, $tenant_id);
+            }
+        }
+        if ($tenant_id === '') {
+            return '<div class="ulms-wp-notifications"><p>' .
+                esc_html__('Select an institution workspace before viewing notifications.', 'ulms-university-gateway') .
+                '</p>' . $this->render_tenant_selector($tenant_ids, '') . '</div>';
+        }
+        $result = $api->get_v1($base_url, '/notifications/me', $token, $tenant_id, ['limit' => 20]);
+        $html = $this->render_notifications_section($result);
+        $notice = get_transient('ulms_wp_notification_update_' . $user_id);
+        delete_transient('ulms_wp_notification_update_' . $user_id);
+        if (is_array($notice) && isset($notice['message']) && is_string($notice['message'])) {
+            $html = '<div class="ulms-wp-notification-notice" role="status">' . esc_html($notice['message']) . '</div>' . $html;
+        }
+        return $html;
+    }
+
+    public function render_notification_preferences_shortcode(): string
+    {
+        if (!is_user_logged_in()) {
+            return '<div class="ulms-wp-notification-preferences"><p>' .
+                esc_html__('Sign in to manage your institutional notification preferences.', 'ulms-university-gateway') .
+                ' <a href="' . esc_url(wp_login_url(get_permalink())) . '">' .
+                esc_html__('Sign in', 'ulms-university-gateway') . '</a></p></div>';
+        }
+        nocache_headers();
+        $user_id = get_current_user_id();
+        $subject = (string) get_user_meta($user_id, self::SUBJECT_META, true);
+        $issuer = (string) get_user_meta($user_id, self::ISSUER_META, true);
+        $settings = $this->settings();
+        if ($subject === '' || $issuer !== (string) ($settings['oidc_issuer'] ?? '')) {
+            return $this->render_link_prompt(__('Link your institutional account to manage notification preferences.', 'ulms-university-gateway'));
+        }
+        $token = $this->get_access_token($user_id);
+        if ($token === false) {
+            return $this->render_link_prompt(__('Your institutional session expired. Reconnect your account to manage notification preferences.', 'ulms-university-gateway'));
+        }
+        $api = new ULMS_WP_API_Client();
+        $base_url = (string) ($settings['api_base_url'] ?? '');
+        $session = $api->get_auth_session($base_url, $token);
+        if (empty($session['ok']) || ($session['data']['subjectId'] ?? '') !== $subject ||
+            !is_array($session['data']['tenantIds'] ?? null)) {
+            return $this->render_link_prompt(__('ULMS could not verify your current institutional session.', 'ulms-university-gateway'));
+        }
+        $tenant_ids = $session['data']['tenantIds'];
+        $tenant_id = (string) get_user_meta($user_id, self::TENANT_META, true);
+        if ($tenant_id !== '' && !in_array($tenant_id, $tenant_ids, true)) {
+            delete_user_meta($user_id, self::TENANT_META);
+            $tenant_id = '';
+        }
+        if ($tenant_id === '') {
+            $active_tenant = (string) ($session['data']['activeTenantId'] ?? '');
+            if ($active_tenant !== '' && in_array($active_tenant, $tenant_ids, true)) {
+                $tenant_id = $active_tenant;
+                update_user_meta($user_id, self::TENANT_META, $tenant_id);
+            } elseif (count($tenant_ids) === 1) {
+                $tenant_id = (string) $tenant_ids[0];
+                update_user_meta($user_id, self::TENANT_META, $tenant_id);
+            }
+        }
+        if ($tenant_id === '') {
+            return '<div class="ulms-wp-notification-preferences"><p>' .
+                esc_html__('Select an institution workspace before managing preferences.', 'ulms-university-gateway') .
+                '</p>' . $this->render_tenant_selector($tenant_ids, '') . '</div>';
+        }
+        $result = $api->get_v1($base_url, '/notifications/preferences/me', $token, $tenant_id);
+        $notice = get_transient('ulms_wp_notification_preferences_' . $user_id);
+        delete_transient('ulms_wp_notification_preferences_' . $user_id);
+        if (empty($result['ok']) || !is_array($result['data']['preferences'] ?? null)) {
+            return '<section class="ulms-wp-notification-preferences"><p>' .
+                esc_html__('Your notification preferences are not available for this institutional account.', 'ulms-university-gateway') .
+                '</p></section>';
+        }
+        $preferences = $result['data']['preferences'];
+        $categories = [
+            'academic' => __('Academic', 'ulms-university-gateway'),
+            'finance' => __('Finance', 'ulms-university-gateway'),
+            'service' => __('Services', 'ulms-university-gateway'),
+            'system' => __('System and security', 'ulms-university-gateway'),
+        ];
+        $channels = [
+            'inApp' => __('In-app', 'ulms-university-gateway'),
+            'email' => __('Email', 'ulms-university-gateway'),
+            'push' => __('Push', 'ulms-university-gateway'),
+        ];
+        $html = '<section class="ulms-wp-notification-preferences"><h2>' .
+            esc_html__('Notification preferences', 'ulms-university-gateway') . '</h2>';
+        if (is_array($notice) && isset($notice['message']) && is_string($notice['message'])) {
+            $html .= '<p role="status">' . esc_html($notice['message']) . '</p>';
+        }
+        $html .= '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+        $html .= '<input type="hidden" name="action" value="ulms_wp_save_notification_preferences" />';
+        $html .= wp_nonce_field('ulms_wp_save_notification_preferences', '_wpnonce', true, false);
+        $html .= '<table><thead><tr><th scope="col">' . esc_html__('Category', 'ulms-university-gateway') . '</th>';
+        foreach ($channels as $label) {
+            $html .= '<th scope="col">' . esc_html($label) . '</th>';
+        }
+        $html .= '</tr></thead><tbody>';
+        foreach ($categories as $category => $category_label) {
+            $html .= '<tr><th scope="row">' . esc_html($category_label) . '</th>';
+            foreach ($channels as $channel => $channel_label) {
+                $enabled = $category === 'system' && $channel === 'inApp'
+                    ? true
+                    : (($preferences[$category][$channel] ?? false) === true);
+                $disabled = $category === 'system' && $channel === 'inApp';
+                $html .= '<td><label><input type="checkbox" name="preferences[' . esc_attr($category) . '][' . esc_attr($channel) . ']" value="1" ' .
+                    checked($enabled, true, false) . disabled($disabled, true, false) . ' /> ' . esc_html($channel_label) . '</label></td>';
+            }
+            $html .= '</tr>';
+        }
+        $html .= '</tbody></table><p>' .
+            esc_html__('Essential system and security notices always remain available in your in-app inbox.', 'ulms-university-gateway') .
+            '</p><button type="submit">' . esc_html__('Save notification preferences', 'ulms-university-gateway') . '</button></form></section>';
+        return $html;
+    }
+
+    public function handle_save_notification_preferences(): void
+    {
+        if (!is_user_logged_in() || !current_user_can('read')) {
+            wp_die(esc_html__('Sign in to update your institutional notification preferences.', 'ulms-university-gateway'));
+        }
+        check_admin_referer('ulms_wp_save_notification_preferences');
+        $categories = ['academic', 'finance', 'service', 'system'];
+        $channels = ['inApp', 'email', 'push'];
+        if (isset($_POST['preferences']) && !is_array($_POST['preferences'])) {
+            wp_die(esc_html__('The notification preference form has an invalid structure.', 'ulms-university-gateway'));
+        }
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nested input is shape/allowlist checked; each scalar is sanitized below before use.
+        $raw_preferences = isset($_POST['preferences']) ? wp_unslash($_POST['preferences']) : [];
+        if (array_diff(array_keys($raw_preferences), $categories) !== []) {
+            wp_die(esc_html__('The notification preference form contains unsupported categories.', 'ulms-university-gateway'));
+        }
+
+        // Rebuild a strictly allowlisted scalar structure; never pass arbitrary posted arrays downstream.
+        $submitted = [];
+        foreach ($categories as $category) {
+            if (!array_key_exists($category, $raw_preferences)) {
+                continue;
+            }
+            $raw_row = $raw_preferences[$category];
+            if (!is_array($raw_row) || array_diff(array_keys($raw_row), $channels) !== []) {
+                wp_die(esc_html__('The notification preference form contains unsupported channels.', 'ulms-university-gateway'));
+            }
+            foreach ($channels as $channel) {
+                if (!array_key_exists($channel, $raw_row)) {
+                    continue;
+                }
+                if (!is_string($raw_row[$channel])) {
+                    wp_die(esc_html__('The notification preference form contains an invalid value.', 'ulms-university-gateway'));
+                }
+                $value = sanitize_text_field($raw_row[$channel]);
+                if ($value !== '1') {
+                    wp_die(esc_html__('The notification preference form contains an invalid value.', 'ulms-university-gateway'));
+                }
+                $submitted[$category][$channel] = $value;
+            }
+        }
+
+        $preferences = [];
+        foreach ($categories as $category) {
+            $row = $submitted[$category] ?? [];
+            foreach ($channels as $channel) {
+                $preferences[$category][$channel] = $category === 'system' && $channel === 'inApp'
+                    ? true
+                    : (isset($row[$channel]) && $row[$channel] === '1');
+            }
+        }
+        $user_id = get_current_user_id();
+        $subject = (string) get_user_meta($user_id, self::SUBJECT_META, true);
+        $issuer = (string) get_user_meta($user_id, self::ISSUER_META, true);
+        $settings = $this->settings();
+        if ($subject === '' || $issuer !== (string) ($settings['oidc_issuer'] ?? '')) {
+            wp_die(esc_html__('Link your institutional account before updating notification preferences.', 'ulms-university-gateway'));
+        }
+        $token = $this->get_access_token($user_id);
+        if ($token === false) {
+            wp_die(esc_html__('Your institutional session expired. Reconnect and try again.', 'ulms-university-gateway'));
+        }
+        $api = new ULMS_WP_API_Client();
+        $base_url = (string) ($settings['api_base_url'] ?? '');
+        $session = $api->get_auth_session($base_url, $token);
+        $tenant_id = (string) get_user_meta($user_id, self::TENANT_META, true);
+        if (empty($session['ok']) || ($session['data']['subjectId'] ?? '') !== $subject ||
+            !is_array($session['data']['tenantIds'] ?? null) ||
+            !in_array($tenant_id, $session['data']['tenantIds'], true)) {
+            wp_die(esc_html__('ULMS could not verify your current institutional workspace.', 'ulms-university-gateway'));
+        }
+        $current = $api->get_v1($base_url, '/notifications/preferences/me', $token, $tenant_id);
+        if (empty($current['ok']) || !is_array($current['data']['preferences'] ?? null)) {
+            wp_die(esc_html__('ULMS could not load your current notification preferences. Reload and try again.', 'ulms-university-gateway'));
+        }
+        $updated_at = $current['data']['updatedAt'] ?? null;
+        if ($updated_at !== null && !is_string($updated_at)) {
+            wp_die(esc_html__('ULMS returned an invalid preference version. Reload and try again.', 'ulms-university-gateway'));
+        }
+        $result = $api->put_notification_preferences($base_url, $preferences, $updated_at, $token, $tenant_id);
+        set_transient('ulms_wp_notification_preferences_' . $user_id, [
+            'ok' => !empty($result['ok']),
+            'message' => (string) ($result['message'] ?? __('The notification preferences could not be updated.', 'ulms-university-gateway')),
+        ], 90);
+        wp_safe_redirect(wp_validate_redirect(wp_get_referer() ?: home_url('/'), home_url('/')));
+        exit;
+    }
+
+    /**
+     * @param array<string, mixed> $result
+     */
+    private function render_notifications_section(array $result): string
+    {
+        $html = '<section class="ulms-wp-notifications" aria-label="' . esc_attr__('My institutional notifications', 'ulms-university-gateway') . '"><h2>' .
+            esc_html__('My notifications', 'ulms-university-gateway') . '</h2>';
+        if (empty($result['ok']) || !is_array($result['data']['items'] ?? null)) {
+            return $html . '<p>' . esc_html__('Notifications are not available to this institutional identity.', 'ulms-university-gateway') . '</p></section>';
+        }
+        $unread = $result['data']['unreadCount'] ?? 0;
+        if (!is_int($unread) || $unread < 0) {
+            $unread = 0;
+        }
+        $html .= '<p>' . esc_html(sprintf(
+            /* translators: %d is the number of unread notifications. */
+            __('%d unread notifications', 'ulms-university-gateway'),
+            $unread
+        )) . '</p>';
+        if ($result['data']['items'] === []) {
+            return $html . '<p>' . esc_html__('You have no notifications.', 'ulms-university-gateway') . '</p></section>';
+        }
+        $html .= '<ul>';
+        foreach (array_slice($result['data']['items'], 0, 20) as $item) {
+            if (!is_array($item) || !is_string($item['title'] ?? null) ||
+                !is_string($item['body'] ?? null) || !is_string($item['createdAt'] ?? null)) {
+                continue;
+            }
+            $timestamp = strtotime($item['createdAt']);
+            $html .= '<li><article><h3>' . esc_html($item['title']) . '</h3><p>' . esc_html($item['body']) . '</p>';
+            if ($timestamp !== false) {
+                $html .= '<time datetime="' . esc_attr($item['createdAt']) . '">' .
+                    esc_html(wp_date(get_option('date_format') . ' ' . get_option('time_format'), $timestamp)) . '</time>';
+            }
+            if (($item['readAt'] ?? null) === null) {
+                $html .= '<span class="ulms-wp-notification-unread">' . esc_html__('Unread', 'ulms-university-gateway') . '</span>';
+                $notification_id = is_string($item['notificationId'] ?? null) ? $item['notificationId'] : '';
+                if (preg_match('/^[0-9a-f-]{36}$/iD', $notification_id)) {
+                    $html .= '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+                    $html .= '<input type="hidden" name="action" value="ulms_wp_mark_notification_read" />';
+                    $html .= '<input type="hidden" name="notification_id" value="' . esc_attr($notification_id) . '" />';
+                    $html .= wp_nonce_field('ulms_wp_mark_notification_read_' . $notification_id, '_wpnonce', true, false);
+                    $html .= '<button type="submit">' . esc_html__('Mark as read', 'ulms-university-gateway') . '</button></form>';
+                }
+            }
+            $html .= '</article></li>';
+        }
+        return $html . '</ul></section>';
+    }
+
     public function render_applicant_portal_shortcode(): string
     {
         if (!is_user_logged_in()) {
