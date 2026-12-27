@@ -19,3 +19,38 @@ test("prevents a new worker from taking over an unexpired lease and permits recl
   const expired={...active,expiresAt:"2026-12-23T09:59:00Z"};
   assert.equal(evaluateDeploymentWorkerLease(expired,next,{asOf:now,expectedFencingToken:3}).allowed,true);
 });
+
+test("fails closed on proxy reflection traps before evaluating deployment policy",()=>{
+  const hostile = [
+    new Proxy(operation,{getPrototypeOf(){throw new Error("prototype trap");}}),
+    new Proxy(operation,{ownKeys(){throw new Error("keys trap");}}),
+    new Proxy(operation,{getOwnPropertyDescriptor(){throw new Error("descriptor trap");}})
+  ];
+  for (const value of hostile) {
+    assert.throws(()=>evaluateDeploymentOperationTransition(value,request,context),TypeError);
+  }
+  assert.throws(()=>evaluateDeploymentOperationTransition(operation,
+    new Proxy(request,{ownKeys(){throw new Error("request keys trap");}}),context),TypeError);
+  assert.throws(()=>evaluateDeploymentOperationTransition(operation,request,
+    new Proxy(context,{getPrototypeOf(){throw new Error("context prototype trap");}})),TypeError);
+});
+
+test("rejects proxy-backed nested worker leases without invoking their traps",()=>{
+  const hostileOperation={...operation,lease:new Proxy(operation.lease,{ownKeys(){throw new Error("lease keys trap");}})};
+  assert.equal(evaluateDeploymentOperationTransition(hostileOperation,request,context).code,"WORKER_LEASE_INVALID");
+  const hostileCurrent=new Proxy(operation.lease,{getPrototypeOf(){throw new Error("current lease prototype trap");}});
+  assert.equal(evaluateDeploymentWorkerLease(hostileCurrent,
+    {workerId:"worker-0002",fencingToken:4,expiresAt:"2026-12-23T10:04:00Z"},
+    {asOf:now,expectedFencingToken:3}).code,"INVALID_LEASE_ENVELOPE");
+});
+
+test("rejects hidden and accessor properties without executing getters",()=>{
+  let getterCalls=0;
+  const hidden={...operation};
+  Object.defineProperty(hidden,"extra",{value:true,enumerable:false});
+  assert.throws(()=>evaluateDeploymentOperationTransition(hidden,request,context),TypeError);
+  const accessor={...request};
+  Object.defineProperty(accessor,"actorId",{enumerable:true,get(){getterCalls+=1;return request.actorId;}});
+  assert.throws(()=>evaluateDeploymentOperationTransition(operation,accessor,context),TypeError);
+  assert.equal(getterCalls,0);
+});
