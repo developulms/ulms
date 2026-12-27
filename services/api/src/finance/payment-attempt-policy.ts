@@ -93,7 +93,7 @@ export function createPaymentAttemptPolicy(input: PaymentAttemptInput): PaymentA
   if (!Number.isSafeInteger(data.amountMinor) || data.amountMinor <= 0) {
     throw new TypeError("Payment amount must be a positive safe integer in minor currency units.");
   }
-  if (typeof data.currency !== "string" || !CURRENCY.test(data.currency)) {
+  if (!CURRENCY(data.currency)) {
     throw new TypeError("Currency must be an uppercase three-letter ISO 4217 code.");
   }
   if (data.description !== undefined &&
@@ -142,7 +142,7 @@ export function validateProviderPaymentOutcome(
   if (!Number.isSafeInteger(state.amountMinor) || state.amountMinor <= 0 ||
       !Number.isSafeInteger(result.amountMinor) || result.amountMinor <= 0 ||
       state.amountMinor !== result.amountMinor) throw new Error("Provider outcome amount does not match the payment attempt.");
-  if (typeof state.currency !== "string" || !CURRENCY.test(state.currency) ||
+  if (!CURRENCY(state.currency) ||
       result.currency !== state.currency) throw new Error("Provider outcome currency does not match the payment attempt.");
   if (typeof result.providerReference !== "string" || !PROVIDER_REFERENCE.test(result.providerReference)) {
     throw new TypeError("Provider transaction reference is invalid.");
