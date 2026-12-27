@@ -6,6 +6,9 @@ import { PlatformMacAccessService } from "./platform-mac-access.service";
 import { PlatformHostingProviderController } from "./platform-hosting-provider.controller";
 import { PlatformHostingProviderRepository } from "./platform-hosting-provider.repository";
 import { PlatformHostingProviderService } from "./platform-hosting-provider.service";
+import { PlatformAuthorizationPolicyController } from "./platform-authorization-policy.controller";
+import { PlatformAuthorizationPolicyRepository } from "./platform-authorization-policy.repository";
+import { PlatformAuthorizationPolicyService } from "./platform-authorization-policy.service";
 import { PlatformAdminGrantInventoryRepository } from "./platform-admin-grant-inventory.repository";
 import { PlatformAdminGrantInventoryService } from "./platform-admin-grant-inventory.service";
 import { PlatformAuditReadController } from "./platform-audit-read.controller";
@@ -32,6 +35,7 @@ import { TenantRegistryLifecycleRepository } from "./tenant-registry-lifecycle.r
     PlatformAdminGrantInventoryController,
     PlatformMacAccessController,
     PlatformHostingProviderController,
+    PlatformAuthorizationPolicyController,
     PlatformAuditReadController,
     PlatformDemoDataInventoryController,
     PlatformDemoDataFixtureTemplateController,
@@ -45,6 +49,8 @@ import { TenantRegistryLifecycleRepository } from "./tenant-registry-lifecycle.r
     PlatformMacAccessService,
     PlatformHostingProviderRepository,
     PlatformHostingProviderService,
+    PlatformAuthorizationPolicyRepository,
+    PlatformAuthorizationPolicyService,
     PlatformAuditReadRepository,
     PlatformAuditReadService,
     PlatformDemoDatasetRepository,
