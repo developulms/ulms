@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, Injectable } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
+import { types as utilTypes } from "node:util";
 import type { Filter } from "mongodb";
 import { MongoService } from "../database/mongo.service";
 import { OutboxWriter } from "../events/outbox-writer";
@@ -25,34 +26,57 @@ export class LibraryService {
     return this.collections.forCollection<LibraryCatalogRecord>("library_catalog");
   }
 
-  private validate(input: CreateLibraryCatalogRecordInput): void {
-    if (!input || typeof input !== "object" || Array.isArray(input)) throw new BadRequestException("A catalog record is required.");
-    if (typeof input.accessionNumber !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._/-]{1,63}$/.test(input.accessionNumber.trim())) {
-      throw new BadRequestException("Accession number must contain 2–64 valid characters.");
+  private validate(input: CreateLibraryCatalogRecordInput): CreateLibraryCatalogRecordInput {
+    const fail = (message: string): never => { throw new BadRequestException(message); };
+    if (!input || typeof input !== "object" || Array.isArray(input) || utilTypes.isProxy(input)) throw new BadRequestException("A plain catalog record is required.");
+    const allowed = new Set(["accessionNumber", "title", "creators", "materialType", "isbn", "subjects", "publicationYear"]);
+    const snapshot: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+    try {
+      const prototype = Object.getPrototypeOf(input);
+      if (prototype !== Object.prototype && prototype !== null) fail("Catalog record must be a plain object.");
+      for (const key of Reflect.ownKeys(input)) {
+        if (typeof key !== "string" || !allowed.has(key)) throw new BadRequestException("Catalog record contains unsupported fields.");
+        const descriptor = Object.getOwnPropertyDescriptor(input, key);
+        if (!descriptor || descriptor.enumerable !== true || !Object.prototype.hasOwnProperty.call(descriptor, "value")) throw new BadRequestException("Catalog record must contain own enumerable data properties.");
+        snapshot[key] = descriptor.value;
+      }
+    } catch (error) {
+      if (error instanceof BadRequestException) throw error;
+      fail("Catalog record cannot be safely inspected.");
     }
-    if (typeof input.title !== "string" || input.title.trim().length < 1 || input.title.trim().length > 240) {
-      throw new BadRequestException("Title must contain 1–240 characters.");
-    }
-    if (!Array.isArray(input.creators) || input.creators.length > 20 ||
-      input.creators.some(value => typeof value !== "string" || !value.trim() || value.trim().length > 160)) {
-      throw new BadRequestException("Creators must be an array of at most 20 non-empty names.");
-    }
-    if (!MATERIAL_TYPES.includes(input.materialType)) throw new BadRequestException("Unsupported library material type.");
-    if (input.isbn !== undefined && (typeof input.isbn !== "string" || !/^[0-9Xx-]{10,17}$/.test(input.isbn))) {
-      throw new BadRequestException("ISBN format is invalid.");
-    }
-    if (input.subjects !== undefined && (!Array.isArray(input.subjects) || input.subjects.length > 30 ||
-      input.subjects.some(value => typeof value !== "string" || !value.trim() || value.trim().length > 80))) {
-      throw new BadRequestException("Subjects must contain at most 30 non-empty labels.");
-    }
-    if (input.publicationYear !== undefined && (!Number.isInteger(input.publicationYear) ||
-      input.publicationYear < 1400 || input.publicationYear > new Date().getUTCFullYear() + 1)) {
-      throw new BadRequestException("Publication year is outside the supported range.");
-    }
+    for (const key of ["accessionNumber", "title", "creators", "materialType"]) if (!Object.prototype.hasOwnProperty.call(snapshot, key)) fail("Catalog record is missing a required field.");
+    const safeArray = (value: unknown, maximum: number, field: string): string[] => {
+      if (!Array.isArray(value) || utilTypes.isProxy(value) || Object.getPrototypeOf(value) !== Array.prototype) throw new BadRequestException(field + " must be a plain array.");
+      const length = Object.getOwnPropertyDescriptor(value, "length")?.value;
+      if (!Number.isSafeInteger(length) || length < 0 || length > maximum) fail(field + " exceeds its item limit.");
+      const keys = Reflect.ownKeys(value);
+      if (keys.length !== length + 1 || keys.some(key => key !== "length" && (typeof key !== "string" || !/^(0|[1-9]\d*)$/.test(key) || Number(key) >= length))) fail(field + " must be a dense array without custom properties.");
+      const result: string[] = [];
+      for (let index = 0; index < length; index += 1) {
+        const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+        if (!descriptor || descriptor.enumerable !== true || !Object.prototype.hasOwnProperty.call(descriptor, "value") || typeof descriptor.value !== "string" || !descriptor.value.trim() || descriptor.value.trim().length > 160) throw new BadRequestException(field + " must contain bounded non-empty text values.");
+        result.push(descriptor.value.trim());
+      }
+      return result;
+    };
+    if (typeof snapshot.accessionNumber !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._/-]{1,63}$/.test(snapshot.accessionNumber.trim())) fail("Accession number must contain 2–64 valid characters.");
+    if (typeof snapshot.title !== "string" || snapshot.title.trim().length < 1 || snapshot.title.trim().length > 240) fail("Title must contain 1–240 characters.");
+    const creators = safeArray(snapshot.creators, 20, "Creators");
+    if (!MATERIAL_TYPES.includes(snapshot.materialType as LibraryMaterialType)) fail("Unsupported library material type.");
+    if (snapshot.isbn !== undefined && (typeof snapshot.isbn !== "string" || !/^[0-9Xx-]{10,17}$/.test(snapshot.isbn))) fail("ISBN format is invalid.");
+    const subjects = snapshot.subjects === undefined ? [] : safeArray(snapshot.subjects, 30, "Subjects");
+    if (snapshot.publicationYear !== undefined && (!Number.isInteger(snapshot.publicationYear) || (snapshot.publicationYear as number) < 1400 || (snapshot.publicationYear as number) > new Date().getUTCFullYear() + 1)) fail("Publication year is outside the supported range.");
+    return Object.freeze({
+      accessionNumber: (snapshot.accessionNumber as string).trim(), title: (snapshot.title as string).trim(),
+      creators: Object.freeze(creators) as unknown as string[], materialType: snapshot.materialType as LibraryMaterialType,
+      ...(snapshot.isbn ? { isbn: (snapshot.isbn as string).trim() } : {}),
+      subjects: Object.freeze(subjects) as unknown as string[],
+      ...(snapshot.publicationYear !== undefined ? { publicationYear: snapshot.publicationYear as number } : {})
+    });
   }
 
   async create(input: CreateLibraryCatalogRecordInput): Promise<LibraryCatalogRecord> {
-    this.validate(input);
+    input = this.validate(input);
     const context = this.tenantContext.require();
     this.authorization.assertCurrentAllowed(
       { type: "library-catalog", tenantId: context.tenantId },
