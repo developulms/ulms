@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
+import { types as utilTypes } from "node:util";
 import { MongoService } from "../database/mongo.service";
 import { AuthorizationService } from "../authorization/authorization.service";
 import { OutboxWriter } from "../events/outbox-writer";
@@ -21,17 +22,23 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STATUSES: readonly AttendanceStatus[] = ["present", "late", "absent", "excused"];
 
 function strictInput(value: unknown, allowed: readonly string[], label: string): Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new BadRequestException(label + " is invalid.");
+  if (!value || typeof value !== "object" || Array.isArray(value) || utilTypes.isProxy(value)) {
+    throw new BadRequestException(label + " must be a plain, non-proxy data object.");
+  }
   try {
     const prototype = Object.getPrototypeOf(value);
-    const descriptors = Object.getOwnPropertyDescriptors(value);
-    const keys = Reflect.ownKeys(descriptors);
-    if ((prototype !== Object.prototype && prototype !== null) ||
-      keys.some(key => typeof key !== "string" || !allowed.includes(key) ||
-        !descriptors[key as string]?.enumerable || !("value" in descriptors[key as string]))) {
-      throw new Error("invalid shape");
+    if (prototype !== Object.prototype && prototype !== null) throw new Error("invalid prototype");
+    const keys = Reflect.ownKeys(value);
+    if (keys.some(key => typeof key !== "string" || !allowed.includes(key))) throw new Error("unsupported key");
+    const snapshot: Record<string, unknown> = Object.create(null);
+    for (const key of keys as string[]) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || descriptor.enumerable !== true || !("value" in descriptor)) {
+        throw new Error("accessor or non-enumerable property");
+      }
+      snapshot[key] = descriptor.value;
     }
-    return Object.fromEntries(keys.map(key => [key, descriptors[key as string].value]));
+    return snapshot;
   } catch {
     throw new BadRequestException(label + " must contain only supported own data properties.");
   }
