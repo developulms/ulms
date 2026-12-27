@@ -28,6 +28,8 @@ test("rejects sparse, accessor-backed, duplicate and unsupported role arrays", (
   assert.throws(() => snapshotAudienceSegmentInput(duplicate), BadRequestException);
   const unsupported = valid(); unsupported.roles = ["root"];
   assert.throws(() => snapshotAudienceSegmentInput(unsupported), BadRequestException);
+  const tenantWide = valid(); tenantWide.roles = ["student", "instructor", "faculty", "staff", "administrator", "librarian", "finance", "registrar"];
+  assert.throws(() => snapshotAudienceSegmentInput(tenantWide), BadRequestException);
 });
 test("rejects hostile proxy arrays and unsupported array properties", () => {
   const proxyRoles = valid(); proxyRoles.roles = new Proxy(["student"], { getPrototypeOf() { throw new Error("trap"); } });
