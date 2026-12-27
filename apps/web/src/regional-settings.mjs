@@ -25,7 +25,7 @@ export function formatRegionalDate(value,settings,options={}) {
 export function formatRegionalCurrency(amount,settings,options={}) {
  if(typeof amount!=="number"||!Number.isFinite(amount))throw new TypeError("A finite monetary amount is required");
  const regional=normalizeRegionalSettings(settings);
- return new Intl.NumberFormat(regional.locale,{style:"currency",currency:regional.currency,...options}).format(amount);
+ return new Intl.NumberFormat(regional.locale,{...options,style:"currency",currency:regional.currency}).format(amount);
 }
 export function getAcademicYearStartYear(value,settings) {
  const regional=normalizeRegionalSettings(settings),date=value instanceof Date?value:new Date(value);
