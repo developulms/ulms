@@ -17,3 +17,24 @@ test("records an accepted sync receipt and server version",()=>{const value=reco
 test("surfaces version conflicts without automatic last-write-wins resolution",()=>{const value=recordOfflineSyncOutcome(envelope(),tenant,device,response({outcome:"conflict",serverVersion:5,reason:"Server record changed since local base version"}));assert.equal(value.state,"conflict");assert.equal(value.serverVersion,5);assert.equal(value.conflictReason,"Server record changed since local base version");});
 test("records rejection with a reason and rejects malformed server responses",()=>{const value=recordOfflineSyncOutcome(envelope(),tenant,device,response({outcome:"rejected",serverVersion:4,reason:"Policy no longer permits this mutation"}));assert.equal(value.state,"rejected");for(const change of [{operationId:"other"},{outcome:"merged"},{serverVersion:3},{processedAt:"tomorrow"},{receiptId:""},{outcome:"conflict",reason:" " }])assert.throws(()=>recordOfflineSyncOutcome(envelope(),tenant,device,response(change)),BadRequestException);});
 test("prevents cross-tenant/device outcomes and replaying terminal responses",()=>{const value=envelope();assert.throws(()=>recordOfflineSyncOutcome(value,"tenant-b",device,response()),BadRequestException);assert.throws(()=>recordOfflineSyncOutcome(value,tenant,"device-b",response()),BadRequestException);const accepted=recordOfflineSyncOutcome(value,tenant,device,response());assert.throws(()=>recordOfflineSyncOutcome(accepted,tenant,device,response({operationId:"operation-002"})),BadRequestException);});
+
+
+test("rejects proxy-backed offline records and aggregate arrays before invoking traps",()=>{
+ let invoked=false;
+ const proxyInput=new Proxy(input(),{get(){invoked=true;throw new Error("offline input trap must not execute");}});
+ assert.throws(()=>createOfflineMutationEnvelope(proxyInput,tenant,device,policy()),BadRequestException);
+ assert.equal(invoked,false);
+ const proxyPolicy=new Proxy(policy(),{ownKeys(){invoked=true;throw new Error("device policy trap must not execute");}});
+ assert.throws(()=>createOfflineMutationEnvelope(input(),tenant,device,proxyPolicy),BadRequestException);
+ assert.equal(invoked,false);
+ const proxyTypes=new Proxy(["user_preferences"],{get(){invoked=true;throw new Error("aggregate array trap must not execute");}});
+ assert.throws(()=>createOfflineMutationEnvelope(input(),tenant,device,policy({allowedAggregateTypes:proxyTypes})),BadRequestException);
+ assert.equal(invoked,false);
+ const queued=envelope();
+ const proxyEnvelope=new Proxy(queued,{get(){invoked=true;throw new Error("persisted envelope trap must not execute");}});
+ assert.throws(()=>recordOfflineSyncOutcome(proxyEnvelope,tenant,device,response()),BadRequestException);
+ assert.equal(invoked,false);
+ const proxyResponse=new Proxy(response(),{ownKeys(){invoked=true;throw new Error("sync response trap must not execute");}});
+ assert.throws(()=>recordOfflineSyncOutcome(queued,tenant,device,proxyResponse),BadRequestException);
+ assert.equal(invoked,false);
+});

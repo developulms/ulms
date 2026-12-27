@@ -23,22 +23,45 @@ export interface OfflineConflictEvaluationInput {
   readonly serverChangedFields: readonly string[];
 }
 
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const prototype = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
+import { types as utilTypes } from "node:util";
+
+function snapshotConflictRecord(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value) || utilTypes.isProxy(value)) return null;
+  const allowed = new Set(["tenantId","resourceId","mutationId","resourceType","baseVersion","serverVersion","localChangedFields","serverChangedFields"]);
+  try {
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) return null;
+    const snapshot: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+    const keys = Reflect.ownKeys(value);
+    if (keys.some(key => typeof key !== "string" || !allowed.has(key))) return null;
+    for (const key of keys as string[]) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || descriptor.enumerable !== true || !("value" in descriptor)) return null;
+      snapshot[key] = descriptor.value;
+    }
+    return snapshot;
+  } catch {
+    return null;
+  }
 }
 function isVersion(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 && value <= Number.MAX_SAFE_INTEGER;
 }
 function validateFields(value: unknown): readonly string[] {
-  if (!Array.isArray(value) || value.length > MAX_FIELDS) invalid();
+  if (!Array.isArray(value) || utilTypes.isProxy(value) || Object.getPrototypeOf(value) !== Array.prototype || value.length > MAX_FIELDS) invalid();
+  const keys = Reflect.ownKeys(value);
+  if (keys.length !== value.length + 1 || !keys.includes("length")) invalid();
+  const result: string[] = [];
   const seen = new Set<string>();
-  for (const field of value) {
+  for (let index = 0; index < value.length; index++) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+    if (!descriptor || descriptor.enumerable !== true || !("value" in descriptor)) invalid();
+    const field = descriptor.value;
     if (typeof field !== "string" || !FIELD.test(field) || seen.has(field)) invalid();
     seen.add(field);
+    result.push(field);
   }
-  return value as string[];
+  return Object.freeze(result);
 }
 function invalid(): never {
   throw new TypeError("Offline conflict evaluation input is invalid.");
@@ -51,28 +74,29 @@ function invalid(): never {
  * audit history and revalidation at commit time.
  */
 export function evaluateOfflineConflict(input: OfflineConflictEvaluationInput) {
-  if (!isPlainRecord(input) ||
-      typeof input.tenantId !== "string" || !ID.test(input.tenantId) ||
-      typeof input.resourceId !== "string" || !ID.test(input.resourceId) ||
-      typeof input.mutationId !== "string" || !ID.test(input.mutationId) ||
-      typeof input.resourceType !== "string" || !RESOURCE_TYPES.has(input.resourceType) ||
-      !isVersion(input.baseVersion) || !isVersion(input.serverVersion) ||
-      input.serverVersion < input.baseVersion) invalid();
+  const source = snapshotConflictRecord(input);
+  if (!source ||
+      typeof source.tenantId !== "string" || !ID.test(source.tenantId) ||
+      typeof source.resourceId !== "string" || !ID.test(source.resourceId) ||
+      typeof source.mutationId !== "string" || !ID.test(source.mutationId) ||
+      typeof source.resourceType !== "string" || !RESOURCE_TYPES.has(source.resourceType) ||
+      !isVersion(source.baseVersion) || !isVersion(source.serverVersion) ||
+      (source.serverVersion as number) < (source.baseVersion as number)) invalid();
 
-  const localFields = validateFields(input.localChangedFields);
-  const serverFields = validateFields(input.serverChangedFields);
+  const localFields = validateFields(source.localChangedFields);
+  const serverFields = validateFields(source.serverChangedFields);
   if (localFields.length === 0) invalid();
   const common = {
     schemaVersion: 1 as const,
-    tenantId: input.tenantId,
-    resourceId: input.resourceId,
-    mutationId: input.mutationId,
-    resourceType: input.resourceType,
-    baseVersion: input.baseVersion,
-    serverVersion: input.serverVersion
+    tenantId: source.tenantId as string,
+    resourceId: source.resourceId as string,
+    mutationId: source.mutationId as string,
+    resourceType: source.resourceType as OfflineConflictResourceType,
+    baseVersion: source.baseVersion as number,
+    serverVersion: source.serverVersion as number
   };
 
-  if (input.serverVersion === input.baseVersion) {
+  if (source.serverVersion === source.baseVersion) {
     return Object.freeze({
       ...common,
       decision: "APPLY_LOCAL" as const,
@@ -92,7 +116,7 @@ export function evaluateOfflineConflict(input: OfflineConflictEvaluationInput) {
 
   const serverFieldSet = new Set(serverFields);
   const conflictingFields = localFields.filter(field => serverFieldSet.has(field)).sort();
-  if (SAFE_DISJOINT_MERGE_TYPES.has(input.resourceType) && conflictingFields.length === 0) {
+  if (SAFE_DISJOINT_MERGE_TYPES.has(source.resourceType as OfflineConflictResourceType) && conflictingFields.length === 0) {
     return Object.freeze({
       ...common,
       decision: "MERGE_DISJOINT_FIELDS" as const,
