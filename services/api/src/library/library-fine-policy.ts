@@ -107,7 +107,7 @@ export function assessLibraryFine(input: LibraryFineInput): LibraryFineAssessmen
       !Number.isSafeInteger(record.maximumFineMinor) || record.maximumFineMinor <= 0) {
     throw new RangeError("Daily rate and maximum fine must be positive safe integers in minor units.");
   }
-  if (!CURRENCY(record.currency)) {
+  if (!CURRENCY.test(record.currency)) {
     throw new TypeError("Currency must be an uppercase three-letter ISO 4217 code.");
   }
   const elapsedDays = Math.ceil((Date.parse(record.assessedAt) - Date.parse(record.dueAt)) / DAY_MS);
