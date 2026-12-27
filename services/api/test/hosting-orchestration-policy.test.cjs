@@ -39,9 +39,11 @@ test("production requires network isolation, backup and no demo data",()=>{
  assert.equal(evaluateHostingProvisioningPlan(m,{...plan,demoDataEnabled:true},context).reason,"PRODUCTION_DEMO_DATA_FORBIDDEN");
  assert.equal(evaluateHostingProvisioningPlan(m,{...plan,dataClassification:"restricted",recoveryPointHours:48},context).reason,"RECOVERY_OBJECTIVE_TOO_WEAK");
 });
-test("rejects suspended providers and unapproved plans",()=>{
+test("rejects draft, suspended and retired providers and unapproved plans",()=>{
  const m=createHostingProviderManifest(provider);
+ assert.equal(evaluateHostingProvisioningPlan(createHostingProviderManifest({...provider,status:"draft"}),plan,context).reason,"PROVIDER_SUSPENDED");
  assert.equal(evaluateHostingProvisioningPlan(createHostingProviderManifest({...provider,status:"suspended"}),plan,context).reason,"PROVIDER_SUSPENDED");
+ assert.equal(evaluateHostingProvisioningPlan(createHostingProviderManifest({...provider,status:"retired"}),plan,context).reason,"PROVIDER_SUSPENDED");
  assert.equal(evaluateHostingProvisioningPlan(m,{...plan,status:"draft"},context).reason,"PLAN_NOT_APPROVED");
 });
 
