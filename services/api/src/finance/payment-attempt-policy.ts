@@ -93,7 +93,7 @@ export function createPaymentAttemptPolicy(input: PaymentAttemptInput): PaymentA
   if (!Number.isSafeInteger(data.amountMinor) || data.amountMinor <= 0) {
     throw new TypeError("Payment amount must be a positive safe integer in minor currency units.");
   }
-  if (!CURRENCY(data.currency)) {
+  if (!CURRENCY.test(data.currency)) {
     throw new TypeError("Currency must be an uppercase three-letter ISO 4217 code.");
   }
   if (data.description !== undefined &&
