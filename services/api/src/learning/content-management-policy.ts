@@ -1,3 +1,5 @@
+import { types as utilTypes } from "node:util";
+
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const SHA256 = /^[a-f0-9]{64}$/;
 const MIME = /^(application\/pdf|application\/vnd\.openxmlformats-officedocument\.[a-z0-9.+-]+|application\/vnd\.oasis\.opendocument\.[a-z0-9.+-]+|text\/(plain|markdown|html)|image\/(png|jpeg|webp)|audio\/(mpeg|mp4|ogg)|video\/(mp4|webm))$/;
@@ -34,9 +36,36 @@ export type LearningContentDecision =
   | { readonly allowed: false; readonly code: "INVALID_INPUT" | "PERMISSION_REQUIRED" | "INVALID_TRANSITION" | "REASON_REQUIRED" | "VERSION_CONFLICT" };
 
 function plain(value: unknown): value is Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const proto = Object.getPrototypeOf(value);
-  return proto === Object.prototype || proto === null;
+  if (!value || typeof value !== "object" || Array.isArray(value) || utilTypes.isProxy(value)) return false;
+  try {
+    const proto = Object.getPrototypeOf(value);
+    if (proto !== Object.prototype && proto !== null) return false;
+    const keys = Reflect.ownKeys(value);
+    for (const key of keys) {
+      if (typeof key !== "string") return false;
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || descriptor.enumerable !== true || !("value" in descriptor)) return false;
+    }
+    return true;
+  } catch { return false; }
+}
+function safePermissions(value: unknown): readonly string[] | null {
+  if (!Array.isArray(value) || utilTypes.isProxy(value) || Object.getPrototypeOf(value) !== Array.prototype || value.length > 100) return null;
+  try {
+    const keys = Reflect.ownKeys(value);
+    if (keys.length !== value.length + 1 || !keys.includes("length")) return null;
+    const result: string[] = [];
+    const seen = new Set<string>();
+    for (let index = 0; index < value.length; index++) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+      if (!descriptor || descriptor.enumerable !== true || !("value" in descriptor) ||
+          typeof descriptor.value !== "string" || descriptor.value.trim() !== descriptor.value ||
+          descriptor.value.length < 1 || descriptor.value.length > 128 || seen.has(descriptor.value)) return null;
+      seen.add(descriptor.value);
+      result.push(descriptor.value);
+    }
+    return Object.freeze(result);
+  } catch { return null; }
 }
 function instant(value: unknown): value is string {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)) return false;
@@ -48,7 +77,7 @@ function text(value: unknown, min: number, max: number): value is string {
     !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value);
 }
 function hasPermission(permissions: readonly string[], permission: string): boolean {
-  return Array.isArray(permissions) && permissions.includes(permission);
+  return permissions.includes(permission);
 }
 function validExternalUrl(value: unknown): value is string {
   if (typeof value !== "string" || value.length > 2048) return false;
@@ -96,8 +125,9 @@ export function transitionLearningContent(
   now: string,
   reason?: string
 ): LearningContentDecision {
-  if (!plain(current) || current.schemaVersion !== 1 || !ID.test(actorSubjectId) || !instant(now) ||
-      !Array.isArray(actorPermissions) || actorPermissions.some(p => typeof p !== "string" || p.trim() !== p || p.length < 1 || p.length > 128) ||
+  const permissions = safePermissions(actorPermissions);
+  if (!plain(current) || !permissions || current.schemaVersion !== 1 || !ID.test(actorSubjectId) || !instant(now) ||
+      !safePermissions(actorPermissions) ||
       !ID.test(current.contentId) || !ID.test(current.courseOfferingId) || !ID.test(current.sourceRef) ||
       !Number.isSafeInteger(current.version) || current.version < 1 || !instant(current.createdAt) ||
       !["draft", "published", "archived"].includes(current.status)) {
@@ -105,13 +135,13 @@ export function transitionLearningContent(
   }
   if (action === "publish") {
     if (current.status !== "draft") return { allowed: false, code: "INVALID_TRANSITION" };
-    if (!hasPermission(actorPermissions, "learning.content.publish")) return { allowed: false, code: "PERMISSION_REQUIRED" };
+    if (!hasPermission(permissions, "learning.content.publish")) return { allowed: false, code: "PERMISSION_REQUIRED" };
     if (Date.parse(now) < Date.parse(current.createdAt)) return { allowed: false, code: "INVALID_INPUT" };
     return { allowed: true, content: Object.freeze({ ...current, status: "published", publishedBy: actorSubjectId, publishedAt: now }) };
   }
   if (action === "archive") {
     if (current.status !== "published") return { allowed: false, code: "INVALID_TRANSITION" };
-    if (!hasPermission(actorPermissions, "learning.content.archive")) return { allowed: false, code: "PERMISSION_REQUIRED" };
+    if (!hasPermission(permissions, "learning.content.archive")) return { allowed: false, code: "PERMISSION_REQUIRED" };
     if (!text(reason, 10, 500)) return { allowed: false, code: "REASON_REQUIRED" };
     if (Date.parse(now) < Date.parse(current.publishedAt ?? current.createdAt)) return { allowed: false, code: "INVALID_INPUT" };
     return { allowed: true, content: Object.freeze({ ...current, status: "archived", archivedBy: actorSubjectId, archivedAt: now, archiveReason: reason.trim() }) };
