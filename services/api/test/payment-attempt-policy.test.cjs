@@ -75,3 +75,33 @@ test("enforces terminal and refund transitions and immutable provider reference"
   assert.throws(() => validateProviderPaymentOutcome({ ...current, status: "succeeded", providerReference: "other-tx" }, outcome("refunded")), /reference/);
   assert.equal(validateProviderPaymentOutcome({ ...current, status: "succeeded" }, outcome("refunded")).status, "refunded");
 });
+
+test("rejects accessors without invoking payment or provider getters", () => {
+  let reads = 0;
+  const hostileIntent = { ...input };
+  Object.defineProperty(hostileIntent, "amountMinor", { enumerable: true, get() { reads += 1; return input.amountMinor; } });
+  assert.throws(() => createPaymentAttemptPolicy(hostileIntent), TypeError);
+  const hostileOutcome = outcome();
+  Object.defineProperty(hostileOutcome, "amountMinor", { enumerable: true, get() { reads += 1; return input.amountMinor; } });
+  assert.throws(() => validateProviderPaymentOutcome(current, hostileOutcome), TypeError);
+  assert.equal(reads, 0);
+});
+test("rejects symbols, hidden fields and proxy-backed state/outcomes", () => {
+  assert.throws(() => createPaymentAttemptPolicy({ ...input, [Symbol("hidden")]: true }), /symbol fields/);
+  const hidden = { ...input };
+  Object.defineProperty(hidden, "extra", { value: true });
+  assert.throws(() => createPaymentAttemptPolicy(hidden), /enumerable data properties/);
+  assert.throws(() => createPaymentAttemptPolicy(new Proxy(input, { ownKeys() { throw new Error("trap"); } })), /safely inspected/);
+  assert.throws(() => validateProviderPaymentOutcome(new Proxy(current, { getPrototypeOf() { throw new Error("trap"); } }), outcome()), /safely inspected/);
+  assert.throws(() => validateProviderPaymentOutcome(current, new Proxy(outcome(), { ownKeys() { throw new Error("trap"); } })), /safely inspected/);
+});
+test("rejects proxy descriptor spoofing rather than trusting a synthetic snapshot", () => {
+  const hostile = new Proxy({ ...input }, {
+    getOwnPropertyDescriptor(target, key) {
+      const descriptor = Reflect.getOwnPropertyDescriptor(target, key);
+      if (key === "paymentId" && descriptor) return { ...descriptor, value: "attacker-payment" };
+      return descriptor;
+    }
+  });
+  assert.throws(() => createPaymentAttemptPolicy(hostile), /safely inspected/);
+});
