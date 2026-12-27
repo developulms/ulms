@@ -38,3 +38,18 @@ test("rejects proxy-backed offline records and aggregate arrays before invoking 
  assert.throws(()=>recordOfflineSyncOutcome(queued,tenant,device,proxyResponse),BadRequestException);
  assert.equal(invoked,false);
 });
+
+
+test("rejects revoked Proxy arrays at device policy and record boundaries without leaking native TypeErrors",()=>{
+ const revokedTypes=Proxy.revocable(["user_preferences"],{});revokedTypes.revoke();
+ assert.throws(()=>createOfflineMutationEnvelope(input(),tenant,device,policy({allowedAggregateTypes:revokedTypes.proxy})),BadRequestException);
+ const revokedPolicy=Proxy.revocable(policy(),{});revokedPolicy.revoke();
+ assert.throws(()=>createOfflineMutationEnvelope(input(),tenant,device,revokedPolicy.proxy),BadRequestException);
+ const queued=envelope();
+ const revokedEnvelope=Proxy.revocable(queued,{});revokedEnvelope.revoke();
+ assert.throws(()=>recordOfflineSyncOutcome(revokedEnvelope.proxy,tenant,device,response()),BadRequestException);
+ const revokedResponse=Proxy.revocable(response(),{});revokedResponse.revoke();
+ assert.throws(()=>recordOfflineSyncOutcome(queued,tenant,device,revokedResponse.proxy),BadRequestException);
+ const revokedArray=Proxy.revocable(["user_preferences"],{});revokedArray.revoke();
+ assert.throws(()=>createOfflineMutationEnvelope(input(),tenant,device,policy({allowedAggregateTypes:revokedArray.proxy})),BadRequestException);
+});
