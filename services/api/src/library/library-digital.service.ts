@@ -9,7 +9,7 @@ import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { LibraryCatalogRecord } from "./library.types";
-import { CreateLibraryDigitalResourceInput, LibraryDigitalResource } from "./library-digital.types";
+import { CreateLibraryDigitalResourceInput, LibraryDigitalResource, UpdateLibraryDigitalResourceStatusInput } from "./library-digital.types";
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const ROLE = /^[a-z][a-z0-9._:-]{1,63}$/;
@@ -132,6 +132,20 @@ function exactInput(input: unknown): CreateLibraryDigitalResourceInput {
   });
 }
 
+function exactStatusInput(input: unknown): UpdateLibraryDigitalResourceStatusInput {
+  const value = snapshotRecord(input, "Digital resource status", ["status", "expectedUpdatedAt"]);
+  if (value.status !== "active" && value.status !== "suspended" && value.status !== "archived") {
+    throw new BadRequestException("Digital resource status must be active, suspended or archived.");
+  }
+  if (typeof value.expectedUpdatedAt !== "string" ||
+      !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/.test(value.expectedUpdatedAt) ||
+      !Number.isFinite(Date.parse(value.expectedUpdatedAt)) ||
+      new Date(value.expectedUpdatedAt).toISOString() !== value.expectedUpdatedAt) {
+    throw new BadRequestException("A canonical expected update timestamp is required.");
+  }
+  return Object.freeze({ status: value.status, expectedUpdatedAt: value.expectedUpdatedAt });
+}
+
 @Injectable()
 export class LibraryDigitalService {
   constructor(private readonly mongo: MongoService, private readonly tenant: TenantContextService,
@@ -189,6 +203,56 @@ export class LibraryDigitalService {
     const items=await this.resources.find(filter).sort({title:1,_id:1}).limit(limit).toArray();
     return {items,limit};
   }
+  async updateStatus(resourceId: string, input: UpdateLibraryDigitalResourceStatusInput) {
+    if (typeof resourceId !== "string" || !ID.test(resourceId)) {
+      throw new BadRequestException("A valid digital resource identifier is required.");
+    }
+    const safeInput = exactStatusInput(input);
+    const context = this.tenant.require();
+    this.auth.assertCurrentAllowed({type:"library-digital-resource",id:resourceId,tenantId:context.tenantId},
+      "library.digital-resource.manage",{requiredPermissions:["library.digital-resource.manage"]});
+    return this.mongo.withTransaction(async session => {
+      const current = await this.resources.findOne({_id:resourceId},session);
+      if (!current) throw new NotFoundException("Digital resource was not found in this tenant.");
+      if (current.updatedAt.toISOString() !== safeInput.expectedUpdatedAt) {
+        throw new ConflictException("Digital resource changed before its status update; reload and retry.");
+      }
+      if (current.status === safeInput.status) {
+        throw new ConflictException("Digital resource already has the requested status.");
+      }
+      if (current.status === "archived") {
+        throw new ConflictException("Archived digital resources cannot be reactivated or changed.");
+      }
+      const allowed = current.status === "active"
+        ? safeInput.status === "suspended" || safeInput.status === "archived"
+        : safeInput.status === "active" || safeInput.status === "archived";
+      if (!allowed) throw new ConflictException("The requested digital resource status transition is not permitted.");
+      const now = new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1));
+      if (safeInput.status === "active") {
+        const catalogRecord = await this.catalog.findOne({_id:current.catalogRecordId,status:"active"},session);
+        if (!catalogRecord || catalogRecord.materialType !== "digital") {
+          throw new ConflictException("A suspended resource cannot be reactivated without an active digital catalog record.");
+        }
+        if (current.licenceExpiresAt && current.licenceExpiresAt.getTime() <= now.getTime()) {
+          throw new ConflictException("An expired digital resource licence cannot be reactivated.");
+        }
+      }
+      const result = await this.resources.updateOne(
+        {_id:resourceId,status:current.status,updatedAt:current.updatedAt},
+        {$set:{status:safeInput.status,updatedAt:now,updatedBy:context.subjectId}},session
+      );
+      if (result.modifiedCount !== 1) {
+        throw new ConflictException("Digital resource changed before its status update; reload and retry.");
+      }
+      const eventType = safeInput.status === "archived" ? "library.digital-resource.archived"
+        : safeInput.status === "suspended" ? "library.digital-resource.suspended"
+        : "library.digital-resource.reactivated";
+      await this.outbox.append({eventType,schemaVersion:1,aggregateType:"library-digital-resource",aggregateId:resourceId,
+        payload:{previousStatus:current.status,status:safeInput.status,catalogRecordId:current.catalogRecordId}},session);
+      return {...current,status:safeInput.status,updatedAt:now,updatedBy:context.subjectId};
+    });
+  }
+
   async listAvailable(rawLimit?:string) {
     const context=this.tenant.require();
     this.auth.assertCurrentAllowed({type:"library-digital-resource-access",tenantId:context.tenantId},
