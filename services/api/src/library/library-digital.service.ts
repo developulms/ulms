@@ -186,12 +186,13 @@ export class LibraryDigitalService {
   }
   async list(input:{catalogRecordId?:string;query?:string;limit?:string;status?:string}={}) {
     const context=this.tenant.require();
-    this.auth.assertCurrentAllowed({type:"library-digital-resource-list",tenantId:context.tenantId},
-      "library.digital-resource.read",{requiredPermissions:["library.digital-resource.read"]});
     const limit=input.limit===undefined?50:Number(input.limit);
     if(!Number.isInteger(limit)||limit<1||limit>100)throw new BadRequestException("Limit must be from 1 to 100.");
     const status=input.status ?? "active";
     if(status!=="active"&&status!=="suspended"&&status!=="archived")throw new BadRequestException("Digital resource status filter is invalid.");
+    const permission=status==="active"?"library.digital-resource.read":"library.digital-resource.manage";
+    this.auth.assertCurrentAllowed({type:"library-digital-resource-list",tenantId:context.tenantId},
+      permission,{requiredPermissions:[permission]});
     const filter:Filter<LibraryDigitalResource>={status};
     if(input.catalogRecordId!==undefined) {
       if(!ID.test(input.catalogRecordId))throw new BadRequestException("A valid catalog record identifier is required.");
