@@ -7,6 +7,7 @@ import {
   UnauthorizedException
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
+import { types as utilTypes } from "node:util";
 import { IS_PUBLIC_ROUTE } from "../common/http/public.decorator";
 import { ALLOW_WITHOUT_TENANT } from "./allow-without-tenant.decorator";
 import { UlmsTenantRequest } from "./tenant.types";
@@ -33,7 +34,7 @@ function isTenantIdentifier(value: unknown): value is string {
 function readTenantMemberships(principal: object): readonly string[] {
   const subject = readOwnDataProperty(principal, "subjectId").value;
   const membershipsValue = readOwnDataProperty(principal, "tenantIds").value;
-  if (!isTenantIdentifier(subject) || !Array.isArray(membershipsValue)) {
+  if (!isTenantIdentifier(subject) || utilTypes.isProxy(membershipsValue) || !Array.isArray(membershipsValue)) {
     throw new UnauthorizedException("An authenticated tenant membership is required.");
   }
 
@@ -77,7 +78,7 @@ export class TenantContextGuard implements CanActivate {
 
     const request = context.switchToHttp().getRequest<UlmsTenantRequest>();
     const principal = request.user;
-    if (!principal || typeof principal !== "object" || Array.isArray(principal)) {
+    if (!principal || typeof principal !== "object" || utilTypes.isProxy(principal) || Array.isArray(principal)) {
       throw new UnauthorizedException("An authenticated tenant membership is required.");
     }
 

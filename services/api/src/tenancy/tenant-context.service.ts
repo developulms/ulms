@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { AsyncLocalStorage } from "node:async_hooks";
+import { types as utilTypes } from "node:util";
 import { UlmsAuthenticatedPrincipal, UlmsTenantContextValue } from "./tenant.types";
 
 const MAX_IDENTIFIER_LENGTH = 128;
@@ -24,7 +25,7 @@ function ownDataValue(value: object, key: string): unknown {
 
 function immutableStringList(value: unknown, label: string, maximum: number, required: boolean): readonly string[] | undefined {
   if (value === undefined && !required) return undefined;
-  if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype ||
+  if (utilTypes.isProxy(value) || !Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype ||
       (required && value.length === 0) || value.length > maximum) {
     throw new Error(`Tenant context principal contains invalid ${label}.`);
   }
@@ -58,7 +59,7 @@ function immutableStringList(value: unknown, label: string, maximum: number, req
 
 function immutableAttributes(value: unknown): UlmsAuthenticatedPrincipal["attributes"] {
   if (value === undefined) return undefined;
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
+  if (!value || typeof value !== "object" || utilTypes.isProxy(value) || Array.isArray(value)) {
     throw new Error("Tenant context principal contains invalid attributes.");
   }
   const prototype = Object.getPrototypeOf(value);
@@ -133,7 +134,7 @@ function immutablePrincipal(
   subjectId: string
 ): UlmsAuthenticatedPrincipal | undefined {
   if (principal === undefined) return undefined;
-  if (!principal || typeof principal !== "object" ||
+  if (!principal || typeof principal !== "object" || utilTypes.isProxy(principal) ||
       (Object.getPrototypeOf(principal) !== Object.prototype && Object.getPrototypeOf(principal) !== null) ||
       Object.getOwnPropertySymbols(principal).length > 0) {
     throw new Error("Tenant context principal is malformed.");
@@ -185,7 +186,7 @@ export class TenantContextService {
   private readonly storage = new AsyncLocalStorage<UlmsTenantContextValue>();
 
   run<T>(context: UlmsTenantContextValue, callback: () => T): T {
-    if (!context || typeof context !== "object" ||
+    if (!context || typeof context !== "object" || utilTypes.isProxy(context) ||
         (Object.getPrototypeOf(context) !== Object.prototype && Object.getPrototypeOf(context) !== null) ||
         Object.getOwnPropertySymbols(context).length > 0) {
       throw new Error("A valid tenant and subject are required to establish tenant context.");

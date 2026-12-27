@@ -275,3 +275,51 @@ test("tenant context rejects malformed or accessor-backed verified authenticatio
   }
   assert.equal(invoked, false);
 });
+
+test("tenant context rejects Proxy-backed and revoked Proxy envelopes and principals before reflection", () => {
+  const service = new TenantContextService();
+  const valid = { tenantId: "tenant-a", subjectId: "user-1",
+    principal: { subjectId: "user-1", tenantIds: ["tenant-a"] } };
+  const hostileEnvelope = new Proxy(valid, {
+    getPrototypeOf() { throw new Error("prototype trap"); },
+    ownKeys() { throw new Error("keys trap"); }
+  });
+  const revokedEnvelope = Proxy.revocable(valid, {});
+  revokedEnvelope.revoke();
+  const hostilePrincipal = new Proxy(valid.principal, {
+    getPrototypeOf() { throw new Error("prototype trap"); },
+    ownKeys() { throw new Error("keys trap"); }
+  });
+  const revokedPrincipal = Proxy.revocable(valid.principal, {});
+  revokedPrincipal.revoke();
+  assert.throws(() => service.run(hostileEnvelope, () => undefined));
+  assert.throws(() => service.run(revokedEnvelope.proxy, () => undefined));
+  for (const principal of [hostilePrincipal, revokedPrincipal.proxy]) {
+    assert.throws(() => service.run({ ...valid, principal }, () => undefined));
+  }
+});
+
+test("tenant context rejects Proxy-backed entitlement lists and attribute records without invoking traps", () => {
+  const service = new TenantContextService();
+  const hostileList = new Proxy(["tenant-a"], {
+    getPrototypeOf() { throw new Error("prototype trap"); },
+    ownKeys() { throw new Error("keys trap"); },
+    get() { throw new Error("get trap"); }
+  });
+  const revokedList = Proxy.revocable(["tenant-a"], {});
+  revokedList.revoke();
+  const hostileAttributes = new Proxy({ department: "science" }, {
+    getPrototypeOf() { throw new Error("prototype trap"); },
+    ownKeys() { throw new Error("keys trap"); }
+  });
+  const revokedAttributes = Proxy.revocable({ department: "science" }, {});
+  revokedAttributes.revoke();
+  for (const tenantIds of [hostileList, revokedList.proxy]) {
+    assert.throws(() => service.run({ tenantId: "tenant-a", subjectId: "user-1",
+      principal: { subjectId: "user-1", tenantIds } }, () => undefined));
+  }
+  for (const attributes of [hostileAttributes, revokedAttributes.proxy]) {
+    assert.throws(() => service.run({ tenantId: "tenant-a", subjectId: "user-1",
+      principal: { subjectId: "user-1", tenantIds: ["tenant-a"], attributes } }, () => undefined));
+  }
+});
