@@ -120,13 +120,36 @@ export function createPlatformConfigApproval(input: ConfigApprovalInput): Platfo
   return Object.freeze({ schemaVersion: 1, ...data });
 }
 export type PlatformConfigSyncIntent = Readonly<ConfigSyncInput & { schemaVersion: 1; status: "queued" }>;
-export function createPlatformConfigSyncIntent(input: ConfigSyncInput): PlatformConfigSyncIntent {
+export function createPlatformConfigSyncIntent(
+  input: ConfigSyncInput,
+  change: PlatformConfigChange,
+  approval: PlatformConfigApproval
+): PlatformConfigSyncIntent {
   const data = snapshotRecord(input, "Platform config sync intent") as unknown as ConfigSyncInput;
+  const changeData = snapshotRecord(change, "Approved platform config change");
+  const approvalData = snapshotRecord(approval, "Platform config approval");
   const allowed = new Set(["changeId", "revision", "target", "provider", "idempotencyKey", "requestedAt"]);
   if (Object.keys(data).some(key => !allowed.has(key))) throw new TypeError("Config sync intent contains unsupported fields.");
   if (!id(data.changeId) || !id(data.idempotencyKey)) throw new TypeError("Sync identifiers must be valid.");
   if (!Number.isSafeInteger(data.revision) || data.revision < 1) throw new TypeError("Sync revision must be positive.");
   if (!["development", "preview", "production"].includes(data.target) || data.provider !== "vercel") throw new TypeError("Unsupported deployment target.");
   if (!instant(data.requestedAt)) throw new TypeError("Sync timestamp must be valid UTC.");
+
+  // A sync intent is executable work: bind it to the exact immutable change
+  // and independent approval rather than trusting a caller-supplied change ID.
+  if (changeData.schemaVersion !== 1 || changeData.status !== "pending_approval" ||
+      changeData.changeId !== data.changeId || changeData.revision !== data.revision ||
+      changeData.environment !== data.target || !id(changeData.requestedBy) ||
+      !instant(changeData.requestedAt)) {
+    throw new TypeError("Sync intent must reference the exact pending configuration change.");
+  }
+  if (approvalData.schemaVersion !== 1 || approvalData.changeId !== data.changeId ||
+      approvalData.requesterId !== changeData.requestedBy || !id(approvalData.approverId) ||
+      approvalData.approverId === approvalData.requesterId ||
+      !id(approvalData.authorizationReference) || !id(approvalData.auditReference) ||
+      !instant(approvalData.approvedAt) || approvalData.approvedAt < changeData.requestedAt ||
+      data.requestedAt < approvalData.approvedAt) {
+    throw new TypeError("Sync intent requires matching independent approval and audit evidence.");
+  }
   return Object.freeze({ schemaVersion: 1, ...data, status: "queued" });
 }
