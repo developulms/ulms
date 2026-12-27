@@ -35,7 +35,7 @@ export interface OfflineMutationEnvelope {
 }
 function fail(message: string): never { throw new BadRequestException(message); }
 function strictRecord(value: unknown, allowed: readonly string[], required: readonly string[], field: string): Record<string, unknown> {
-  if (typeof value !== "object" || value === null || Array.isArray(value) || utilTypes.isProxy(value)) fail(field + " must be a plain object.");
+  if (typeof value !== "object" || value === null || utilTypes.isProxy(value) || Array.isArray(value)) fail(field + " must be a plain object.");
   try {
     const prototype = Object.getPrototypeOf(value);
     if (prototype !== Object.prototype && prototype !== null) fail(field + " must be a plain object.");
@@ -55,7 +55,7 @@ function strictRecord(value: unknown, allowed: readonly string[], required: read
   }
 }
 function strictAggregateTypes(value: unknown): string[] {
-  if (!Array.isArray(value) || utilTypes.isProxy(value) || Object.getPrototypeOf(value) !== Array.prototype || value.length < 1 || value.length > 3) fail("Device policy contains unsupported offline aggregate types.");
+  if (utilTypes.isProxy(value) || !Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype || value.length < 1 || value.length > 3) fail("Device policy contains unsupported offline aggregate types.");
   try {
     const keys = Reflect.ownKeys(value);
     if (keys.length !== value.length + 1 || !keys.includes("length")) fail("Device policy aggregate types must be dense and contain no extra properties.");
