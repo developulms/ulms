@@ -57,3 +57,13 @@ test("rejects Proxy-backed, sparse, accessor and decorated payment event history
   assert.equal(trapCalls,0);
   assert.equal(getterCalls,0);
 });
+
+test("rejects revoked Proxy records and event arrays as controlled policy errors",()=>{
+  const revokedRecord=Proxy.revocable(intentInput(),{});
+  revokedRecord.revoke();
+  assert.throws(()=>createPaymentIntent(revokedRecord.proxy,tenant),BadRequestException);
+  const revokedArray=Proxy.revocable([],{});
+  revokedArray.revoke();
+  const base=intent();
+  assert.throws(()=>applyVerifiedPaymentEvent({...base,events:revokedArray.proxy},event(),tenant,proof()),BadRequestException);
+});
