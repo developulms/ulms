@@ -130,27 +130,27 @@ export function verifyDeviceProofOfPossession(input: DeviceProofVerificationInpu
     return { allowed: false, code: "DEVICE_CHALLENGE_INVALID" };
   }
   if (!validId(expectedTenantId) || !validId(expectedSubjectId) || !validId(expectedDeviceId) ||
-      challenge.tenantId !== input.expectedTenantId ||
-      challenge.subjectId !== input.expectedSubjectId ||
-      challenge.deviceId !== input.expectedDeviceId) {
+      challenge.tenantId !== expectedTenantId ||
+      challenge.subjectId !== expectedSubjectId ||
+      challenge.deviceId !== expectedDeviceId) {
     return { allowed: false, code: "DEVICE_CHALLENGE_BINDING_MISMATCH" };
   }
-  if (!Number.isSafeInteger(now) || input.now < 0 ||
-      input.now < challenge.issuedAt - CLOCK_SKEW_MS || input.now >= challenge.expiresAt) {
+  if (!Number.isSafeInteger(now) || (now as number) < 0 ||
+      (now as number) < challenge.issuedAt - CLOCK_SKEW_MS || (now as number) >= challenge.expiresAt) {
     return { allowed: false, code: "DEVICE_CHALLENGE_EXPIRED_OR_INVALID_TIME" };
   }
-  if (typeof publicKeyPem !== "string" || input.publicKeyPem.length < 1 ||
-      input.publicKeyPem.length > 16_384 || typeof signatureValue !== "string" ||
-      !/^[A-Za-z0-9_-]{86}$/.test(input.signature)) {
+  if (typeof publicKeyPem !== "string" || publicKeyPem.length < 1 ||
+      publicKeyPem.length > 16_384 || typeof signatureValue !== "string" ||
+      !/^[A-Za-z0-9_-]{86}$/.test(signatureValue)) {
     return { allowed: false, code: "DEVICE_PROOF_FORMAT_INVALID" };
   }
   try {
-    const publicKey = createPublicKey(input.publicKeyPem);
+    const publicKey = createPublicKey(publicKeyPem);
     if (publicKey.asymmetricKeyType !== "ed25519") {
       return { allowed: false, code: "DEVICE_PUBLIC_KEY_ALGORITHM_UNSUPPORTED" };
     }
-    const signature = Buffer.from(input.signature, "base64url");
-    if (signature.length !== 64 || signature.toString("base64url") !== input.signature) {
+    const signature = Buffer.from(signatureValue as string, "base64url");
+    if (signature.length !== 64 || signature.toString("base64url") !== signatureValue) {
       return { allowed: false, code: "DEVICE_PROOF_FORMAT_INVALID" };
     }
     const allowed = verify(null, canonicalMessage(challenge), publicKey, signature);
