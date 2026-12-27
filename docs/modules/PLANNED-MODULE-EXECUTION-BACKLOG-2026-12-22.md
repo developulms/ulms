@@ -89,3 +89,8 @@ PR #1182 remains draft. Its persistent worker polling loop, privileged system-wo
 ### Learning attendance request-boundary hardening — PR #1183
 
 [PR #1183](https://github.com/developulms/ulms/pull/1183) extends the LRN attendance vertical slice by rejecting proxy-backed service inputs before reflective traps can run, snapshotting allowlisted own data properties and adding adversarial regression tests. It is draft and unmerged; it does not complete attendance lifecycle, grading/learning workflows or browser/replica-set acceptance.
+
+
+### People/staff assignment input hardening — PR #1184
+
+[PR #1184](https://github.com/developulms/ulms/pull/1184) rejects proxy-backed staff assignment records and evidence arrays before reflection traps can execute, with adversarial regression coverage. It is draft and unmerged. PPL-004 still requires trusted service integration, durable effective-dated persistence, overlap serialization, approval, calendar/DST handling and full acceptance.
