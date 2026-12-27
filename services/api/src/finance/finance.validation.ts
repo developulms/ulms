@@ -2,6 +2,7 @@ import { BadRequestException } from "@nestjs/common";
 import { FeeScheduleInput, FeeScheduleLine, FeeScheduleScope, UpdateFeeScheduleInput } from "./finance.types";
 
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+const ISO_4217_CURRENCIES = new Set(Intl.supportedValuesOf("currency"));
 const FEE_CODE = /^[A-Z][A-Z0-9_-]{1,23}$/;
 const FREQUENCIES = ["one-time", "per-term", "annual"] as const;
 const FEE_FIELDS = ["code", "label", "amountMinor", "frequency", "mandatory"] as const;
@@ -86,8 +87,8 @@ function validateCommon(input: unknown): asserts input is FeeScheduleInput {
       input.description.length > 2000) {
     throw new BadRequestException("Fee schedule description must be trimmed text up to 2,000 characters.");
   }
-  if (typeof input.currency !== "string" || !/^[A-Z]{3}$/.test(input.currency)) {
-    throw new BadRequestException("Currency must be a three-letter uppercase currency code.");
+  if (typeof input.currency !== "string" || !ISO_4217_CURRENCIES.has(input.currency)) {
+    throw new BadRequestException("Currency must be a recognized ISO 4217 currency code.");
   }
   const scope = validateScope(input.scope);
   const from = canonicalDate(input.effectiveFrom, "effectiveFrom");
