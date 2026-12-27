@@ -84,3 +84,40 @@ test("rejects non-Ed25519 public keys", () => {
     signature: value.signature, now: value.now + 1
   }).code, "DEVICE_PUBLIC_KEY_ALGORITHM_UNSUPPORTED");
 });
+
+
+test("rejects Proxy-backed, revoked and accessor-backed challenge creation inputs before reading claims",()=>{
+ let invoked=false;
+ const hostile=new Proxy({tenantId:"tenant-a",subjectId:"student-1",deviceId:"device-1",now:1000},{
+  get(){invoked=true;throw new Error("proof input getter trap");},
+  ownKeys(){invoked=true;throw new Error("proof input keys trap");}
+ });
+ assert.throws(()=>createDeviceProofChallenge(hostile),TypeError);
+ assert.equal(invoked,false);
+ const revoked=Proxy.revocable({tenantId:"tenant-a",subjectId:"student-1",deviceId:"device-1",now:1000},{});
+ revoked.revoke();
+ assert.throws(()=>createDeviceProofChallenge(revoked.proxy),TypeError);
+ const accessor={tenantId:"tenant-a",subjectId:"student-1",deviceId:"device-1",now:1000};
+ Object.defineProperty(accessor,"tenantId",{enumerable:true,get(){invoked=true;throw new Error("tenant getter");}});
+ assert.throws(()=>createDeviceProofChallenge(accessor),TypeError);
+ assert.equal(invoked,false);
+});
+
+test("fails closed on Proxy-backed and revoked proof envelopes and challenge records",()=>{
+ const value=fixture();
+ const common={
+  challenge:value.challenge,expectedTenantId:"tenant-a",expectedSubjectId:"student-1",
+  expectedDeviceId:"device-1",publicKeyPem:value.publicKeyPem,signature:value.signature,now:value.now+1
+ };
+ let invoked=false;
+ const hostile=new Proxy(common,{get(){invoked=true;throw new Error("verification input trap");}});
+ assert.equal(verifyDeviceProofOfPossession(hostile).code,"DEVICE_PROOF_INPUT_INVALID");
+ assert.equal(invoked,false);
+ const revoked=Proxy.revocable(common,{});revoked.revoke();
+ assert.equal(verifyDeviceProofOfPossession(revoked.proxy).code,"DEVICE_PROOF_INPUT_INVALID");
+ const hostileChallenge=new Proxy(value.challenge,{get(){invoked=true;throw new Error("challenge trap");}});
+ assert.equal(verifyDeviceProofOfPossession({...common,challenge:hostileChallenge}).code,"DEVICE_CHALLENGE_INVALID");
+ const revokedChallenge=Proxy.revocable(value.challenge,{});revokedChallenge.revoke();
+ assert.equal(verifyDeviceProofOfPossession({...common,challenge:revokedChallenge.proxy}).code,"DEVICE_CHALLENGE_INVALID");
+ assert.equal(invoked,false);
+});
