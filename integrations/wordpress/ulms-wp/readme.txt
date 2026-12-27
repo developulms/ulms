@@ -1,0 +1,59 @@
+=== ULMS University Gateway ===
+Contributors: developulms
+Tags: university, education, integration, academic
+Requires at least: 6.2
+Tested up to: 7.2
+Requires PHP: 8.0
+Stable tag: 0.1.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Connect WordPress institutional websites to the ULMS University Ecosystem.
+
+== Description ==
+
+ULMS University Gateway provides an institutional OIDC Authorization Code + PKCE account-linking flow, verified issuer and token signatures, secure user linking, tenant-selected read-only academic catalogue, published calendar and open admissions-intake views; a self-scoped student profile, enrollment and released-results portal; a self-service admissions application portal; and a public institution-name shortcode. ULMS remains authoritative for identity, tenant membership and permissions.
+
+== Installation ==
+
+1. Upload the packaged ZIP through Plugins > Add New > Upload Plugin.
+2. Activate ULMS University Gateway.
+3. Open Settings > ULMS University Gateway and configure the HTTPS ULMS API URL, OIDC issuer, public client ID and ULMS API audience.
+4. Register a public OIDC client with Authorization Code + PKCE S256 and the exact redirect URI shown in the settings page.
+5. Configure the ULMS API verifier with the matching issuer, audience and provider JWKS URI.
+6. Add [ulms_portal] to a WordPress page restricted to signed-in users. Add [ulms_student_portal] to a student page to show only the authenticated student's own linked profile, enrollments, eligible offerings and released results. Add [ulms_applicant_portal] to allow an authenticated applicant to submit to an open intake and view only their own applications.
+
+== Shortcodes ==
+
+[ulms_university]
+
+Displays the locally configured public institution name.
+
+[ulms_portal]
+
+Allows a signed-in WordPress user to link an institutional identity and view authorized academic catalogue, published calendar and open admissions intake metadata. ULMS supplies the authenticated user's verified tenant memberships and verifies tenant membership and permissions for each API request.
+
+[ulms_student_portal]
+
+Displays only the authenticated student's own linked profile, enrollments, eligible offerings and released results, subject to self-specific ULMS permissions.
+
+[ulms_applicant_portal]
+
+Allows an authenticated applicant to submit to an open intake and view only their own applications. ULMS validates the applicant identity, intake window and qualification requirements.
+
+== Security ==
+
+The plugin is a public OIDC client and does not accept a client secret or request a refresh token. It uses PKCE S256, state and nonce, validates RS256 signatures and binds the access-token subject to the verified ID-token subject. Access tokens are encrypted at rest using AES-256-GCM and sent only in server-side API request headers. ULMS token revocation is requested on unlink and WordPress logout when the API is reachable. No WordPress role grants ULMS access.
+
+The general portal exposes read-only catalogue, published calendar and open admissions intake metadata. The separate student portal exposes only self-scoped student profile, enrollment and released-result views through ULMS permissions. It does not expose other students' records, lecturer/staff personal records, reviewer application records or admissions decisions. Applicant submissions are limited to the authenticated user's own application. Production use requires a live institutional identity-provider and ULMS API configuration plus security and privacy review.
+
+== Changelog ==
+
+= 0.1.0 =
+* Initial independently testable plugin foundation.
+* Institutional OIDC Authorization Code + PKCE account linking and signed-token verification.
+* Self-scoped student profile, enrollment and released-results portal.
+* Applicant self-service application submission and application history.
+* Secure WordPress user-to-institutional-subject linking.
+* Tenant-selected read-only catalogue, calendar and admissions intake portal.
+* Public institution-name shortcode.

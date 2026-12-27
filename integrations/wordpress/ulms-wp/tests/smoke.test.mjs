@@ -1,0 +1,91 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const root = new URL('../', import.meta.url);
+const bootstrap = await readFile(new URL('ulms-wp.php', root), 'utf8');
+const client = await readFile(new URL('includes/class-ulms-wp-api-client.php', root), 'utf8');
+const plugin = await readFile(new URL('includes/class-ulms-wp-plugin.php', root), 'utf8');
+const oidc = await readFile(new URL('includes/class-ulms-wp-oidc-client.php', root), 'utf8');
+
+test('plugin declares expected identity and version', () => {
+  assert.match(bootstrap, /Plugin Name:\s*ULMS University Gateway/);
+  assert.match(bootstrap, /Version:\s*0\.1\.0/);
+  assert.match(bootstrap, /if \(!defined\('ABSPATH'\)\)/);
+});
+
+test('API client restricts URL to HTTPS and rejects embedded credentials', () => {
+  assert.match(client, /\$parts\['scheme'\].*https/s);
+  assert.match(client, /isset\(\$parts\['user'\]\)/);
+  assert.match(client, /isset\(\$parts\['pass'\]\)/);
+});
+
+test('liveness request uses fixed path, TLS verification, timeout and no redirects', () => {
+  assert.match(client, /\/api\/health\/live/);
+  assert.match(client, /'sslverify'\s*=>\s*true/);
+  assert.match(client, /'timeout'\s*=>\s*5/);
+  assert.match(client, /'redirection'\s*=>\s*0/);
+});
+
+test('admin action requires capability and nonce; shortcode escapes output', () => {
+  assert.match(plugin, /current_user_can\('manage_options'\)/);
+  assert.match(plugin, /check_admin_referer\('ulms_wp_check_connection'\)/);
+  assert.match(plugin, /esc_html\(\(string\) \$settings\['institution_name'\]\)/);
+});
+
+test('v1 transport is tenant-scoped, read-only and does not store credentials in shared settings', () => {
+  assert.match(client, /\/api\/v1/);
+  assert.match(client, /Authorization'\s*=>\s*'Bearer '/);
+  assert.match(client, /'X-Tenant-ID'/);
+  assert.match(client, /\/api\/auth\/session/);
+  assert.match(client, /\/api\/auth\/logout/);
+  assert.match(client, /\/student\/me\/profile/);
+  assert.match(client, /\/student\/me\/enrollments/);
+  assert.match(client, /\/student\/me\/available-offerings/);
+  assert.match(client, /\/student\/me\/released-results/);
+  assert.match(client, /\/admissions\/me\/applications/);
+  assert.match(client, /\/admissions\/applications/);
+  assert.match(client, /function post_v1/);
+  assert.match(client, /\/academic\/courses/);
+  assert.match(client, /\/academic\/calendars/);
+  assert.match(client, /\/admissions\/intakes/);
+  assert.match(plugin, /encrypt_token/);
+  assert.match(plugin, /add_option\(\$registry_key, \$user_id/);
+  assert.match(plugin, /ulms_wp_oidc_link_/);
+  assert.match(plugin, /wp_privacy_personal_data_exporters/);
+  assert.match(plugin, /wp_privacy_personal_data_erasers/);
+  assert.match(plugin, /handle_wordpress_logout/);
+  assert.match(plugin, /get_auth_session/);
+  assert.match(plugin, /delete_transient\(\$transient_key\)/);
+  assert.match(plugin, /current_user_can\('read'\)/);
+  assert.match(plugin, /wp_nonce_url\(admin_url\('admin-post.php\?action=ulms_wp_oidc_start'\)/);
+  assert.doesNotMatch(client + plugin, /MONGODB_URI|password\s*=/i);
+});
+
+
+test('OIDC client uses discovery, Authorization Code + PKCE S256 and validates signed identity tokens', () => {
+  assert.match(oidc, /code_challenge_method' => 'S256'/);
+  assert.match(oidc, /grant_type' => 'authorization_code'/);
+  assert.match(oidc, /openssl_verify/);
+  assert.match(oidc, /hash_equals\(\$expected_nonce/);
+  assert.match(oidc, /verify_access_token_subject/);
+  assert.match(oidc, /hash_equals\(\$subject, \$access_subject\)/);
+  assert.match(oidc, /at_hash/);
+  assert.doesNotMatch(oidc, /['"]client_secret['"]\s*=>|['"]refresh_token['"]\s*=>/i);
+});
+
+test('WordPress portals call only allowlisted read-only routes and render allowlisted fields', () => {
+  assert.match(plugin, /\[ulms_portal\]/);
+  assert.match(plugin, /\[ulms_student_portal\]/);
+  assert.match(plugin, /\[ulms_applicant_portal\]/);
+  assert.match(plugin, /handle_admissions_application/);
+  assert.match(plugin, /confirm_details/);
+  assert.match(plugin, /render_applicant_portal_shortcode/);
+  assert.match(plugin, /render_student_portal_shortcode/);
+  assert.match(plugin, /My released academic results/);
+  assert.match(plugin, /\/academic\/courses/);
+  assert.match(plugin, /\/academic\/calendars/);
+  assert.match(plugin, /\/admissions\/intakes/);
+  assert.match(plugin, /\['code', 'title', 'description'/);
+  assert.match(plugin, /esc_html\(\$value\)/);
+});

@@ -1,0 +1,137 @@
+name: ULMS WP Plugin CI
+
+on:
+  push:
+    branches: [main, "feature/ulms-wp-*"]
+    paths:
+      - "integrations/wordpress/ulms-wp/**"
+      - ".github/workflows/ulms-wp-ci.yml"
+  pull_request:
+    paths:
+      - "integrations/wordpress/ulms-wp/**"
+      - ".github/workflows/ulms-wp-ci.yml"
+
+concurrency:
+  group: ulms-wp-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  plugin-smoke:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: ['8.0', '8.2', '8.4']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-version }}
+      - name: PHP syntax lint
+        run: find integrations/wordpress/ulms-wp -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Static safety smoke tests
+        working-directory: integrations/wordpress/ulms-wp
+        run: node --test tests/smoke.test.mjs
+
+  wordpress-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install WordPress test environment
+        run: |
+          npm install --global npm@latest
+          npm install --no-save @wordpress/env@10
+      - name: Prepare WordPress.org distribution directory
+        run: cp -R integrations/wordpress/ulms-wp integrations/wordpress/ulms-university-gateway
+      - name: Configure isolated WordPress environment
+        run: |
+          cat > .wp-env.json <<'JSON'
+          {
+            "core": "WordPress/WordPress#7.2",
+            "plugins": ["./integrations/wordpress/ulms-university-gateway"],
+            "config": {
+              "WP_DEBUG": true,
+              "SCRIPT_DEBUG": true
+            }
+          }
+          JSON
+      - name: Start WordPress
+        run: timeout 300s npx wp-env start
+      - name: Activate plugin and verify runtime behavior
+        run: |
+          npx wp-env run cli wp plugin activate ulms-university-gateway
+          npx wp-env run cli wp eval '
+            if (!in_array("ulms-university-gateway/ulms-wp.php", get_option("active_plugins", []), true)) { fwrite(STDERR, "Plugin did not activate\n"); exit(1); }
+            if (!shortcode_exists("ulms_university")) { fwrite(STDERR, "Shortcode was not registered\n"); exit(1); }
+            update_option("ulms_wp_settings", ["api_base_url" => "https://api.example.edu", "institution_name" => "ULMS Test University"]);
+            $html = do_shortcode("[ulms_university]");
+            if (strpos($html, "ULMS Test University") === false) { fwrite(STDERR, "Shortcode did not render institution name\n"); exit(1); }
+            update_option("ulms_wp_settings", ["institution_name" => "<script>alert(1)</script>"]);
+            $html = do_shortcode("[ulms_university]");
+            if (strpos($html, "<script>") !== false) { fwrite(STDERR, "Shortcode output was not escaped\n"); exit(1); }
+            $plugin = new ULMS_WP_Plugin();
+            $clean = $plugin->sanitize_settings(["api_base_url" => "http://127.0.0.1", "institution_name" => "  Example  "]);
+            if ($clean["api_base_url"] !== "" || $clean["institution_name"] !== "Example") { fwrite(STDERR, "Settings sanitization failed\n"); exit(1); }
+            $captured = null;
+            $mock = static function ($pre, $args, $url) use (&$captured) {
+              if (strpos($url, "/api/v1/academic/courses") !== false) {
+                $captured = $args;
+                return ["headers" => [], "body" => "{\"items\":[]}", "response" => ["code" => 200, "message" => "OK"], "cookies" => [], "filename" => null];
+              }
+              return $pre;
+            };
+            add_filter("pre_http_request", $mock, 10, 3);
+            $api = (new ULMS_WP_API_Client())->get_v1("https://example.com", "/academic/courses", "test-token", "tenant-123", ["limit" => 10]);
+            remove_filter("pre_http_request", $mock, 10);
+            if (empty($api["ok"]) || empty($captured["headers"])) { fwrite(STDERR, "Tenant-scoped v1 API transport did not execute\n"); exit(1); }
+            $headers = array_change_key_case($captured["headers"], CASE_LOWER);
+            if (($headers["authorization"] ?? "") !== "Bearer test-token" || ($headers["x-tenant-id"] ?? "") !== "tenant-123") { fwrite(STDERR, "Bearer or tenant headers were not sent correctly\n"); exit(1); }
+            if (isset(get_option("ulms_wp_settings", [])["access_token"])) { fwrite(STDERR, "API credential was persisted\n"); exit(1); }
+            $blocked = (new ULMS_WP_API_Client())->get_v1("https://example.com", "/people", "test-token", "tenant-123");
+            if (!empty($blocked["ok"])) { fwrite(STDERR, "Unapproved API path was accepted\n"); exit(1); }
+            echo "WordPress runtime checks passed\n";
+          '
+          npx wp-env run cli wp eval-file /var/www/html/wp-content/plugins/ulms-university-gateway/tests/oidc-runtime.php
+          npx wp-env run cli wp eval-file /var/www/html/wp-content/plugins/ulms-university-gateway/tests/plugin-runtime.php
+      - name: Remove test-only files from Plugin Check scan
+        run: rm -rf integrations/wordpress/ulms-university-gateway/tests
+      - name: Run WordPress Plugin Check
+        run: |
+          npx wp-env run cli wp plugin install plugin-check --activate
+          npx wp-env run cli wp plugin check ulms-university-gateway --format=table | tee plugin-check.log
+          if grep -E "ERROR|WARNING" plugin-check.log; then echo "WordPress Plugin Check reported release blockers."; exit 1; fi
+      - name: Stop WordPress
+        if: always()
+        run: npx wp-env stop || true
+
+  package:
+    runs-on: ubuntu-latest
+    needs: [plugin-smoke, wordpress-runtime]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Build distributable plugin ZIP
+        run: |
+          cd integrations/wordpress
+          cp -R ulms-wp ulms-university-gateway
+          zip -r "${{ github.workspace }}/ulms-university-gateway-0.1.0.zip" ulms-university-gateway -x "ulms-university-gateway/tests/*"
+          unzip -t "${{ github.workspace }}/ulms-university-gateway-0.1.0.zip"
+          unzip -l "${{ github.workspace }}/ulms-university-gateway-0.1.0.zip"
+      - name: Upload plugin ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: ulms-university-gateway-0.1.0
+          path: ulms-university-gateway-0.1.0.zip
+          if-no-files-found: error
+          retention-days: 30

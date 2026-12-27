@@ -18,6 +18,8 @@ import { AcademicCourseController, AcademicCourseOfferingController } from "./co
 import { CourseOfferingService } from "./course-offering.service";
 import { AcademicCurriculumController } from "./curriculum.controller";
 import { AcademicCurriculumService } from "./curriculum.service";
+import { WordPressV1AcademicCourseController } from "../integrations/wordpress/v1-academic-course.controller";
+import { WordPressV1AcademicCalendarController } from "../integrations/wordpress/v1-academic-calendar.controller";
 
 @Module({
   imports: [MongoModule, TenantContextModule, OutboxModule],
@@ -30,7 +32,9 @@ import { AcademicCurriculumService } from "./curriculum.service";
     AcademicCalendarPolicyController,
     GradebookController,
     InstitutionalResourceController,
-    StudentEnrollmentController
+    StudentEnrollmentController,
+    WordPressV1AcademicCourseController,
+    WordPressV1AcademicCalendarController,
   ],
   providers: [
     AcademicCalendarService,
