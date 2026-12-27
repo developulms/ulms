@@ -17,6 +17,7 @@ test("creates immutable draft refund request against trusted settled payment con
 test("rejects unsettled, currency-mismatched and over-balance refunds", () => {
   assert.throws(() => createRefundRequest(input, { ...context, paymentStatus: "pending" }), TypeError);
   assert.throws(() => createRefundRequest({ ...input, currency: "USD" }, context), TypeError);
+  assert.throws(() => createRefundRequest({ ...input, currency: "ZZZ" }, { ...context, currency: "ZZZ" }), /recognized ISO 4217/);
   assert.throws(() => createRefundRequest({ ...input, amountMinor: 50001 }, context), TypeError);
 });
 test("validates amount, references and reason codes", () => {
