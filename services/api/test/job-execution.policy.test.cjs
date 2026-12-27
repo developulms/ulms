@@ -117,3 +117,26 @@ test("bounds array items, object properties, total payload nodes and aggregate t
   assert.throws(() => normalizeJobEnvelope(job({ payload: tooManyNodes }), "tenant-a"), BadRequestException);
   assert.throws(() => normalizeJobEnvelope(job({ payload: { first: "a".repeat(40000), second: "b".repeat(30000) } }), "tenant-a"), BadRequestException);
 });
+
+test("rejects proxy descriptor spoofing for job envelopes and nested payload arrays", () => {
+  const spoofedEnvelope = new Proxy(job(), {
+    getPrototypeOf() { return Object.prototype; },
+    ownKeys(target) { return Reflect.ownKeys(target); },
+    getOwnPropertyDescriptor(target, key) {
+      const descriptor = Reflect.getOwnPropertyDescriptor(target, key);
+      if (key === "jobId" && descriptor) return { ...descriptor, value: "attacker-job" };
+      return descriptor;
+    }
+  });
+  assert.throws(() => normalizeJobEnvelope(spoofedEnvelope, "tenant-a"), BadRequestException);
+  const spoofedArray = new Proxy(["safe"], {
+    getPrototypeOf() { return Array.prototype; },
+    ownKeys(target) { return Reflect.ownKeys(target); },
+    getOwnPropertyDescriptor(target, key) {
+      const descriptor = Reflect.getOwnPropertyDescriptor(target, key);
+      if (key === "0" && descriptor) return { ...descriptor, value: "attacker-value" };
+      return descriptor;
+    }
+  });
+  assert.throws(() => normalizeJobEnvelope(job({ payload: { items: spoofedArray } }), "tenant-a"), BadRequestException);
+});
