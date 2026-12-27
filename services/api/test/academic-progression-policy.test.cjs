@@ -68,3 +68,45 @@ test("rejects malformed policy versions and invalid whole-term thresholds", () =
     assert.deepEqual(evaluateAcademicProgression(candidate, snapshot()), { outcome: "invalid_input" });
   }
 });
+
+test("rejects Proxy-backed policy and snapshots before reflection traps execute", () => {
+  let invoked = false;
+  const hostilePolicy = new Proxy(policy, {
+    getPrototypeOf() { invoked = true; throw new Error("policy trap"); },
+    ownKeys() { invoked = true; throw new Error("policy trap"); }
+  });
+  const hostileSnapshot = new Proxy(snapshot(), {
+    getPrototypeOf() { invoked = true; throw new Error("snapshot trap"); },
+    ownKeys() { invoked = true; throw new Error("snapshot trap"); }
+  });
+  assert.deepEqual(evaluateAcademicProgression(hostilePolicy, snapshot()), { outcome: "invalid_input" });
+  assert.deepEqual(evaluateAcademicProgression(policy, hostileSnapshot), { outcome: "invalid_input" });
+  assert.equal(invoked, false);
+});
+
+test("rejects accessors, hidden fields, symbol keys and unsupported prototypes", () => {
+  let invoked = false;
+  const accessor = snapshot();
+  Object.defineProperty(accessor, "cumulativeGpa", {
+    enumerable: true, get() { invoked = true; return 4; }
+  });
+  assert.deepEqual(evaluateAcademicProgression(policy, accessor), { outcome: "invalid_input" });
+  const hidden = snapshot();
+  Object.defineProperty(hidden, "internal", { enumerable: false, value: true });
+  assert.deepEqual(evaluateAcademicProgression(policy, hidden), { outcome: "invalid_input" });
+  const symbolic = snapshot();
+  symbolic[Symbol("unexpected")] = true;
+  assert.deepEqual(evaluateAcademicProgression(policy, symbolic), { outcome: "invalid_input" });
+  assert.deepEqual(evaluateAcademicProgression(Object.assign(Object.create({ inherited: true }), policy), snapshot()),
+    { outcome: "invalid_input" });
+  assert.equal(invoked, false);
+});
+
+test("returns immutable decision records and reason arrays", () => {
+  const review = evaluateAcademicProgression(policy, snapshot({ activeAppeal: true }));
+  assert.equal(Object.isFrozen(review), true);
+  if (review.outcome === "review_required") assert.equal(Object.isFrozen(review.reasons), true);
+  const failed = evaluateAcademicProgression(policy, snapshot({ cumulativeGpa: 1 }));
+  assert.equal(Object.isFrozen(failed), true);
+  if (failed.outcome === "not_eligible") assert.equal(Object.isFrozen(failed.failedCriteria), true);
+});
