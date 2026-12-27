@@ -72,3 +72,11 @@ The overview/status presentation differs. Align status and evidence summaries fo
 4. Continue row-by-row source/test/evidence reconciliation for all 36 catalogue differences.
 5. Align the 16 workstream overview status/evidence fields in both native registers.
 6. Continue parallel implementation in the remaining workstreams while shared security, MongoDB and CI foundations are maintained.
+
+
+## Subsequent verified updates — 27 December 2026
+
+- LRN-001: the old diverged PR #1276 was superseded. The clean current-main PR #1277 merged successfully as commit a567b38956bed744e934722265b65bc097309c07. It adds a tenant-validated active course-offering selector to instructor assignment workflows. This is a bounded LRN-001 increment; broader course workspace, role-specific overview, replica-set and browser acceptance remain outstanding.
+- Finance: commit 6142d7b5f200dc024627f8ce7cb21a4b95797c8b adds rejection of proxy-backed payment receipt/settlement objects and rejects unsupported currency code ZZZ. This is input-policy hardening, not completion of payment collection, ledger posting, provider settlement or finance acceptance.
+- The current documentation PR #1280 has dependency review and repository governance successful; CodeQL successful; ULMS CI was still in progress at last poll. Do not merge until all required checks finish successfully and the branch is reviewed against current main.
+- The old PR #1276 should not be described as still open. Its branch was closed as superseded; the replacement #1277 is merged.
