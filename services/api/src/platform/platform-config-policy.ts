@@ -137,6 +137,10 @@ export function createPlatformConfigSyncIntent(
       Object.keys(approvalData).some(key => !approvalFields.has(key))) {
     throw new TypeError("Change or approval evidence contains unsupported fields.");
   }
+  const { schemaVersion: changeSchemaVersion, status: changeStatus, ...changeInput } = changeData;
+  const { schemaVersion: approvalSchemaVersion, ...approvalInput } = approvalData;
+  const verifiedChange = createPlatformConfigChange(changeInput as unknown as ConfigChangeInput);
+  const verifiedApproval = createPlatformConfigApproval(approvalInput as unknown as ConfigApprovalInput);
   const allowed = new Set(["changeId", "revision", "target", "provider", "idempotencyKey", "requestedAt"]);
   if (Object.keys(data).some(key => !allowed.has(key))) throw new TypeError("Config sync intent contains unsupported fields.");
   if (!id(data.changeId) || !id(data.idempotencyKey)) throw new TypeError("Sync identifiers must be valid.");
@@ -144,18 +148,15 @@ export function createPlatformConfigSyncIntent(
   if (!["development", "preview", "production"].includes(data.target) || data.provider !== "vercel") throw new TypeError("Unsupported deployment target.");
   if (!instant(data.requestedAt)) throw new TypeError("Sync timestamp must be valid UTC.");
 
-  if (changeData.schemaVersion !== 1 || changeData.status !== "pending_approval" ||
-      changeData.changeId !== data.changeId || changeData.revision !== data.revision ||
-      changeData.environment !== data.target || !id(changeData.requestedBy) ||
-      !instant(changeData.requestedAt)) {
+  if (changeSchemaVersion !== 1 || changeStatus !== "pending_approval" ||
+      verifiedChange.changeId !== data.changeId || verifiedChange.revision !== data.revision ||
+      verifiedChange.environment !== data.target) {
     throw new TypeError("Sync intent must reference the exact pending configuration change.");
   }
-  if (approvalData.schemaVersion !== 1 || approvalData.changeId !== data.changeId ||
-      approvalData.requesterId !== changeData.requestedBy || !id(approvalData.approverId) ||
-      approvalData.approverId === approvalData.requesterId ||
-      !id(approvalData.authorizationReference) || !id(approvalData.auditReference) ||
-      !instant(approvalData.approvedAt) || approvalData.approvedAt < changeData.requestedAt ||
-      data.requestedAt < approvalData.approvedAt) {
+  if (approvalSchemaVersion !== 1 || verifiedApproval.changeId !== data.changeId ||
+      verifiedApproval.requesterId !== verifiedChange.requestedBy ||
+      verifiedApproval.approvedAt < verifiedChange.requestedAt ||
+      data.requestedAt < verifiedApproval.approvedAt) {
     throw new TypeError("Sync intent requires matching independent approval and audit evidence.");
   }
   return Object.freeze({ schemaVersion: 1, ...data, status: "queued" });
