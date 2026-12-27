@@ -1126,24 +1126,45 @@ final class ULMS_WP_Plugin
             wp_die(esc_html__('Sign in to update your institutional notification preferences.', 'ulms-university-gateway'));
         }
         check_admin_referer('ulms_wp_save_notification_preferences');
-        $submitted = isset($_POST['preferences']) && is_array($_POST['preferences'])
-            ? map_deep(wp_unslash($_POST['preferences']), 'sanitize_text_field')
-            : [];
         $categories = ['academic', 'finance', 'service', 'system'];
         $channels = ['inApp', 'email', 'push'];
-        if (array_diff(array_keys($submitted), $categories) !== []) {
+        if (isset($_POST['preferences']) && !is_array($_POST['preferences'])) {
+            wp_die(esc_html__('The notification preference form has an invalid structure.', 'ulms-university-gateway'));
+        }
+        $raw_preferences = isset($_POST['preferences']) ? wp_unslash($_POST['preferences']) : [];
+        if (array_diff(array_keys($raw_preferences), $categories) !== []) {
             wp_die(esc_html__('The notification preference form contains unsupported categories.', 'ulms-university-gateway'));
         }
-        $preferences = [];
+
+        // Rebuild a strictly allowlisted scalar structure; never pass arbitrary posted arrays downstream.
+        $submitted = [];
         foreach ($categories as $category) {
-            $row = isset($submitted[$category]) && is_array($submitted[$category]) ? $submitted[$category] : [];
-            if (array_diff(array_keys($row), $channels) !== []) {
+            if (!array_key_exists($category, $raw_preferences)) {
+                continue;
+            }
+            $raw_row = $raw_preferences[$category];
+            if (!is_array($raw_row) || array_diff(array_keys($raw_row), $channels) !== []) {
                 wp_die(esc_html__('The notification preference form contains unsupported channels.', 'ulms-university-gateway'));
             }
             foreach ($channels as $channel) {
-                if (isset($row[$channel]) && (!is_string($row[$channel]) || $row[$channel] !== '1')) {
+                if (!array_key_exists($channel, $raw_row)) {
+                    continue;
+                }
+                if (!is_string($raw_row[$channel])) {
                     wp_die(esc_html__('The notification preference form contains an invalid value.', 'ulms-university-gateway'));
                 }
+                $value = sanitize_text_field($raw_row[$channel]);
+                if ($value !== '1') {
+                    wp_die(esc_html__('The notification preference form contains an invalid value.', 'ulms-university-gateway'));
+                }
+                $submitted[$category][$channel] = $value;
+            }
+        }
+
+        $preferences = [];
+        foreach ($categories as $category) {
+            $row = $submitted[$category] ?? [];
+            foreach ($channels as $channel) {
                 $preferences[$category][$channel] = $category === 'system' && $channel === 'inApp'
                     ? true
                     : (isset($row[$channel]) && $row[$channel] === '1');
