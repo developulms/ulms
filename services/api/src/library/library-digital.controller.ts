@@ -11,8 +11,8 @@ export class LibraryDigitalController {
   @Get()
   @RequireAccess({permissions:["library.digital-resource.read"]})
   @ApiOperation({summary:"List tenant-owned digital library resources"})
-  list(@Query("catalogRecordId") catalogRecordId?:string,@Query("query") query?:string,@Query("limit") limit?:string) {
-    return this.digital.list({catalogRecordId,query,limit});
+  list(@Query("catalogRecordId") catalogRecordId?:string,@Query("query") query?:string,@Query("limit") limit?:string,@Query("status") status?:string) {
+    return this.digital.list({catalogRecordId,query,limit,status});
   }
   @Get("available")
   @RequireAccess({permissions:["library.digital-resource.access"]})
