@@ -51,6 +51,8 @@ test("rejects invalid identifiers, idempotency key, amount, currency and descrip
   assert.throws(() => createPaymentAttemptPolicy({ ...input, amountMinor: 0 }), TypeError);
   assert.throws(() => createPaymentAttemptPolicy({ ...input, amountMinor: Number.MAX_SAFE_INTEGER + 1 }), TypeError);
   assert.throws(() => createPaymentAttemptPolicy({ ...input, currency: "eur" }), TypeError);
+  assert.throws(() => createPaymentAttemptPolicy({ ...input, currency: "ZZZ" }), TypeError);
+  assert.throws(() => validateProviderPaymentOutcome(current, outcome("succeeded", { currency: "ZZZ" })), /currency/);
   assert.throws(() => createPaymentAttemptPolicy({ ...input, description: " " }), TypeError);
   assert.throws(() => createPaymentAttemptPolicy({ ...input, extra: true }), TypeError);
 });
