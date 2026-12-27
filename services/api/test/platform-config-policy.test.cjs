@@ -58,3 +58,19 @@ test("Vercel sync intent is versioned and idempotent", () => {
     idempotencyKey: "sync-1", requestedAt: "2026-12-01T12:00:00Z"
   }), TypeError);
 });
+
+test("policy snapshots reject accessors, symbols and hostile proxy traps", () => {
+  let invoked = false;
+  const accessor = { ...base };
+  Object.defineProperty(accessor, "value", { enumerable: true, get() { invoked = true; throw new Error("getter executed"); } });
+  assert.throws(() => createPlatformConfigChange(accessor), TypeError);
+  assert.equal(invoked, false);
+  assert.throws(() => createPlatformConfigChange({ ...base, [Symbol("hidden")]: true }), /symbol fields/);
+  const hostile = new Proxy(base, { ownKeys() { throw new Error("proxy trap"); } });
+  assert.throws(() => createPlatformConfigChange(hostile), /safely inspected/);
+  const approval = new Proxy({
+    changeId: "change-1", requesterId: "admin-1", approverId: "admin-2",
+    approvedAt: "2026-12-01T11:00:00Z", authorizationReference: "grant-1", auditReference: "audit-1"
+  }, { getPrototypeOf() { throw new Error("proxy trap"); } });
+  assert.throws(() => createPlatformConfigApproval(approval), /safely inspected/);
+});
