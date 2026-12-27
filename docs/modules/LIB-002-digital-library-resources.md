@@ -49,3 +49,7 @@ This increment does **not** close the acceptance items above. Provider host allo
 ### Timestamp validator correction — 27 December 2026
 
 The first exact-head workspace test run exposed an incorrectly escaped timestamp regular expression in the lifecycle compare-and-set input validator. The validator now uses the intended canonical UTC ISO-8601 pattern, and stale canonical timestamps reach the concurrency conflict check rather than being rejected as malformed input. The regression is included in the next exact-head full API test run.
+
+### Inactive resource listing authorization — 27 December 2026
+
+Managed list queries for suspended or archived resources now require `library.digital-resource.manage`; ordinary active-resource reads continue to require `library.digital-resource.read`. This prevents a read-only role from enumerating inactive licence/resource inventory. A regression test verifies active reads remain available to readers while suspended/archived filters are denied without the manager grant.
