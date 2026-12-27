@@ -85,7 +85,7 @@ function strictRecord(value: unknown, allowed: readonly string[], required: read
 }
 
 /** Bounds and snapshots event history before any event lookup is performed. */
-function safeEventHistory(value: unknown): readonly unknown[] {
+function safeEventHistory(value: unknown): readonly VerifiedPaymentEvent[] {
   if (utilTypes.isProxy(value) || !Array.isArray(value)) fail("Payment event history must be a plain data array.");
   try {
     if (Object.getPrototypeOf(value) !== Array.prototype) fail("Payment event history must be a plain data array.");
@@ -104,7 +104,7 @@ function safeEventHistory(value: unknown): readonly unknown[] {
       }
       snapshot.push(descriptor.value);
     }
-    return Object.freeze(snapshot);
+    return Object.freeze(snapshot) as readonly VerifiedPaymentEvent[];
   } catch (error) {
     if (error instanceof BadRequestException) throw error;
     return fail("Payment event history could not be safely inspected.");
