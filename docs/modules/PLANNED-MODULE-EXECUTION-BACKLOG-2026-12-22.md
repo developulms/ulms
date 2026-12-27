@@ -84,3 +84,8 @@ A new current-mainline MAC proposal was opened as [PR #1182](https://github.com/
 - adds service-boundary adversarial tests and replica-set integration coverage.
 
 PR #1182 remains draft. Its persistent worker polling loop, privileged system-worker queue boundary, approval workflow, provider registry/adapters, credential broker, deployment execution, rollback and full E2E acceptance remain outstanding. The older #1066 branch still has the 0059 collision and stale base; it is not a safe integration candidate.
+
+
+### Learning attendance request-boundary hardening — PR #1183
+
+[PR #1183](https://github.com/developulms/ulms/pull/1183) extends the LRN attendance vertical slice by rejecting proxy-backed service inputs before reflective traps can run, snapshotting allowlisted own data properties and adding adversarial regression tests. It is draft and unmerged; it does not complete attendance lifecycle, grading/learning workflows or browser/replica-set acceptance.
