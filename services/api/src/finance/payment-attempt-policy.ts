@@ -45,10 +45,25 @@ export type PaymentAttemptState = Readonly<{
   status: PaymentAttemptStatus;
 }>;
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const prototype = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
+function snapshotRecord(value: unknown, label: string): Record<string, unknown> {
+  try {
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError(label + " must be a plain object.");
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) throw new TypeError(label + " must be a plain object.");
+    const snapshot: Record<string, unknown> = Object.create(null);
+    for (const key of Reflect.ownKeys(value)) {
+      if (typeof key !== "string") throw new TypeError(label + " contains unsupported symbol fields.");
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || !descriptor.enumerable || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+        throw new TypeError(label + " must contain only enumerable data properties.");
+      }
+      snapshot[key] = descriptor.value;
+    }
+    return snapshot;
+  } catch (error) {
+    if (error instanceof TypeError && /must be|contains unsupported/.test(error.message)) throw error;
+    throw new TypeError(label + " could not be safely inspected.");
+  }
 }
 
 function assertIdentifier(value: unknown, label: string): asserts value is string {
@@ -60,26 +75,26 @@ function assertIdentifier(value: unknown, label: string): asserts value is strin
  * must come from trusted server context, not this caller-controlled payload.
  */
 export function createPaymentAttemptPolicy(input: PaymentAttemptInput): PaymentAttempt {
-  if (!isPlainObject(input)) throw new TypeError("Payment attempt must be a plain object.");
+  const data = snapshotRecord(input, "Payment attempt") as unknown as PaymentAttemptInput;
   const allowed = new Set(["paymentId", "invoiceId", "providerId", "idempotencyKey", "amountMinor", "currency", "description"]);
   const forbidden = new Set(["tenantId", "accountId", "studentId", "userId", "status", "roles", "permissions", "ledgerEntryId"]);
-  for (const key of Object.keys(input)) {
+  for (const key of Object.keys(data)) {
     if (!allowed.has(key) || forbidden.has(key)) throw new TypeError("Payment attempt contains an unsupported or security-owned field.");
   }
-  assertIdentifier(input.paymentId, "Payment ID");
-  assertIdentifier(input.invoiceId, "Invoice ID");
-  assertIdentifier(input.providerId, "Provider ID");
-  if (typeof input.idempotencyKey !== "string" || !IDEMPOTENCY_KEY.test(input.idempotencyKey)) {
+  assertIdentifier(data.paymentId, "Payment ID");
+  assertIdentifier(data.invoiceId, "Invoice ID");
+  assertIdentifier(data.providerId, "Provider ID");
+  if (typeof data.idempotencyKey !== "string" || !IDEMPOTENCY_KEY.test(data.idempotencyKey)) {
     throw new TypeError("A valid payment idempotency key is required.");
   }
-  if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor <= 0) {
+  if (!Number.isSafeInteger(data.amountMinor) || data.amountMinor <= 0) {
     throw new TypeError("Payment amount must be a positive safe integer in minor currency units.");
   }
-  if (typeof input.currency !== "string" || !CURRENCY.test(input.currency)) {
+  if (typeof data.currency !== "string" || !CURRENCY.test(data.currency)) {
     throw new TypeError("Currency must be an uppercase three-letter ISO 4217 code.");
   }
-  if (input.description !== undefined &&
-      (typeof input.description !== "string" || input.description.trim().length === 0 || input.description.length > 500)) {
+  if (data.description !== undefined &&
+      (typeof data.description !== "string" || data.description.trim().length === 0 || data.description.length > 500)) {
     throw new TypeError("Payment description must be non-empty text of at most 500 characters.");
   }
   const attempt: {
@@ -88,15 +103,15 @@ export function createPaymentAttemptPolicy(input: PaymentAttemptInput): PaymentA
     description?: string; status: "initiated";
   } = {
     schemaVersion: 1,
-    paymentId: input.paymentId,
-    invoiceId: input.invoiceId,
-    providerId: input.providerId,
-    idempotencyKey: input.idempotencyKey,
-    amountMinor: input.amountMinor,
-    currency: input.currency,
+    paymentId: data.paymentId,
+    invoiceId: data.invoiceId,
+    providerId: data.providerId,
+    idempotencyKey: data.idempotencyKey,
+    amountMinor: data.amountMinor,
+    currency: data.currency,
     status: "initiated"
   };
-  if (input.description !== undefined) attempt.description = input.description.trim();
+  if (data.description !== undefined) attempt.description = data.description.trim();
   return Object.freeze(attempt);
 }
 
@@ -110,17 +125,23 @@ export function validateProviderPaymentOutcome(
   current: PaymentAttemptState,
   outcome: NormalizedProviderOutcome
 ): Readonly<PaymentAttemptState> {
-  if (!isPlainObject(current) || !isPlainObject(outcome)) throw new TypeError("Payment state and provider outcome must be plain objects.");
-  assertIdentifier(current.paymentId, "Payment ID");
-  assertIdentifier(current.providerId, "Current provider ID");
-  assertIdentifier(outcome.providerId, "Outcome provider ID");
-  if (current.providerId !== outcome.providerId) throw new Error("Provider identity does not match the payment attempt.");
-  if (!Number.isSafeInteger(current.amountMinor) || current.amountMinor <= 0 ||
-      !Number.isSafeInteger(outcome.amountMinor) || outcome.amountMinor <= 0 ||
-      current.amountMinor !== outcome.amountMinor) throw new Error("Provider outcome amount does not match the payment attempt.");
-  if (typeof current.currency !== "string" || !CURRENCY.test(current.currency) ||
-      outcome.currency !== current.currency) throw new Error("Provider outcome currency does not match the payment attempt.");
-  if (typeof outcome.providerReference !== "string" || !PROVIDER_REFERENCE.test(outcome.providerReference)) {
+  const state = snapshotRecord(current, "Payment state") as unknown as PaymentAttemptState;
+  const result = snapshotRecord(outcome, "Provider outcome") as unknown as NormalizedProviderOutcome;
+  const stateAllowed = new Set(["paymentId", "providerId", "providerReference", "amountMinor", "currency", "status"]);
+  const outcomeAllowed = new Set(["providerId", "providerReference", "status", "amountMinor", "currency"]);
+  if (Object.keys(state).some(key => !stateAllowed.has(key)) || Object.keys(result).some(key => !outcomeAllowed.has(key))) {
+    throw new TypeError("Payment state or provider outcome contains unsupported fields.");
+  }
+  assertIdentifier(state.paymentId, "Payment ID");
+  assertIdentifier(state.providerId, "Current provider ID");
+  assertIdentifier(result.providerId, "Outcome provider ID");
+  if (state.providerId !== result.providerId) throw new Error("Provider identity does not match the payment attempt.");
+  if (!Number.isSafeInteger(state.amountMinor) || state.amountMinor <= 0 ||
+      !Number.isSafeInteger(result.amountMinor) || result.amountMinor <= 0 ||
+      state.amountMinor !== result.amountMinor) throw new Error("Provider outcome amount does not match the payment attempt.");
+  if (typeof state.currency !== "string" || !CURRENCY.test(state.currency) ||
+      result.currency !== state.currency) throw new Error("Provider outcome currency does not match the payment attempt.");
+  if (typeof result.providerReference !== "string" || !PROVIDER_REFERENCE.test(result.providerReference)) {
     throw new TypeError("Provider transaction reference is invalid.");
   }
   const allowed: Record<PaymentAttemptStatus, readonly string[]> = {
@@ -132,18 +153,18 @@ export function validateProviderPaymentOutcome(
     cancelled: [],
     refunded: []
   };
-  if (!allowed[current.status]?.includes(outcome.status)) {
+  if (!allowed[state.status]?.includes(result.status)) {
     throw new Error("Provider outcome is not an allowed payment state transition.");
   }
-  if (current.providerReference && current.providerReference !== outcome.providerReference) {
+  if (state.providerReference && state.providerReference !== result.providerReference) {
     throw new Error("Provider transaction reference cannot change after assignment.");
   }
   return Object.freeze({
-    paymentId: current.paymentId,
-    providerId: current.providerId,
-    providerReference: outcome.providerReference,
-    amountMinor: current.amountMinor,
-    currency: current.currency,
-    status: outcome.status
+    paymentId: state.paymentId,
+    providerId: state.providerId,
+    providerReference: result.providerReference,
+    amountMinor: state.amountMinor,
+    currency: state.currency,
+    status: result.status
   });
 }
