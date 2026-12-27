@@ -41,3 +41,23 @@ test("approval evidence requires independent approver and audit references", () 
     approvedAt: "2026-12-20T10:10:00Z", authorizationReference: "grant-1", auditReference: "audit-1"
   }), TypeError);
 });
+test("rejects accessor properties without invoking their getters", () => {
+  let invoked = false;
+  const hostile = { ...input };
+  Object.defineProperty(hostile, "amountMinor", { enumerable: true, get() { invoked = true; throw new Error("getter executed"); } });
+  assert.throws(() => createRefundRequest(hostile, context), TypeError);
+  assert.equal(invoked, false);
+});
+test("converts Proxy reflection traps into controlled validation errors", () => {
+  const hostileInput = new Proxy(input, { ownKeys() { throw new Error("trap"); } });
+  const hostileContext = new Proxy(context, { getPrototypeOf() { throw new Error("trap"); } });
+  assert.throws(() => createRefundRequest(hostileInput, context), /safely inspected/);
+  assert.throws(() => createRefundRequest(input, hostileContext), /safely inspected/);
+});
+test("rejects symbol and non-enumerable fields", () => {
+  const withSymbol = { ...input, [Symbol("hidden")]: "unexpected" };
+  const withHidden = { ...input };
+  Object.defineProperty(withHidden, "hidden", { value: true });
+  assert.throws(() => createRefundRequest(withSymbol, context), /symbol fields/);
+  assert.throws(() => createRefundRequest(withHidden, context), /enumerable data properties/);
+});
