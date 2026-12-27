@@ -66,7 +66,7 @@ test("reports currency and direction mismatches separately", () => {
     baseLine({ lineId: "currency-line", currency: "USD" }),
     baseLine({ lineId: "direction-line", direction: "outflow" })
   ]);
-  assert.deepEqual(result.lines.map(line => line.status), ["direction_mismatch", "currency_mismatch"]);
+  assert.deepEqual(result.lines.map(line => line.status), ["currency_mismatch", "direction_mismatch"]);
   assert.equal(result.matchedCount, 0);
   assert.equal(result.exceptionCount, 2);
   assert.equal(result.totalsByCurrency.length, 2);
