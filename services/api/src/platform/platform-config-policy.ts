@@ -121,13 +121,43 @@ export function createPlatformConfigApproval(input: ConfigApprovalInput): Platfo
   return Object.freeze({ schemaVersion: 1, ...data });
 }
 export type PlatformConfigSyncIntent = Readonly<ConfigSyncInput & { schemaVersion: 1; status: "queued" }>;
-export function createPlatformConfigSyncIntent(input: ConfigSyncInput): PlatformConfigSyncIntent {
+export function createPlatformConfigSyncIntent(
+  input: ConfigSyncInput,
+  change: PlatformConfigChange,
+  approval: PlatformConfigApproval
+): PlatformConfigSyncIntent {
   const data = snapshotRecord(input, "Platform config sync intent") as unknown as ConfigSyncInput;
+  const changeData = snapshotRecord(change, "Approved platform config change");
+  const approvalData = snapshotRecord(approval, "Platform config approval");
+  const changeFields = new Set(["schemaVersion", "changeId", "key", "environment", "operation",
+    "valueKind", "value", "secretReference", "revision", "requestedBy", "requestedAt", "status"]);
+  const approvalFields = new Set(["schemaVersion", "changeId", "requesterId", "approverId",
+    "approvedAt", "authorizationReference", "auditReference"]);
+  if (Object.keys(changeData).some(key => !changeFields.has(key)) ||
+      Object.keys(approvalData).some(key => !approvalFields.has(key))) {
+    throw new TypeError("Change or approval evidence contains unsupported fields.");
+  }
+  const { schemaVersion: changeSchemaVersion, status: changeStatus, ...changeInput } = changeData;
+  const { schemaVersion: approvalSchemaVersion, ...approvalInput } = approvalData;
+  const verifiedChange = createPlatformConfigChange(changeInput as unknown as ConfigChangeInput);
+  const verifiedApproval = createPlatformConfigApproval(approvalInput as unknown as ConfigApprovalInput);
   const allowed = new Set(["changeId", "revision", "target", "provider", "idempotencyKey", "requestedAt"]);
   if (Object.keys(data).some(key => !allowed.has(key))) throw new TypeError("Config sync intent contains unsupported fields.");
   if (!id(data.changeId) || !id(data.idempotencyKey)) throw new TypeError("Sync identifiers must be valid.");
   if (!Number.isSafeInteger(data.revision) || data.revision < 1) throw new TypeError("Sync revision must be positive.");
   if (!["development", "preview", "production"].includes(data.target) || data.provider !== "vercel") throw new TypeError("Unsupported deployment target.");
   if (!instant(data.requestedAt)) throw new TypeError("Sync timestamp must be valid UTC.");
+
+  if (changeSchemaVersion !== 1 || changeStatus !== "pending_approval" ||
+      verifiedChange.changeId !== data.changeId || verifiedChange.revision !== data.revision ||
+      verifiedChange.environment !== data.target) {
+    throw new TypeError("Sync intent must reference the exact pending configuration change.");
+  }
+  if (approvalSchemaVersion !== 1 || verifiedApproval.changeId !== data.changeId ||
+      verifiedApproval.requesterId !== verifiedChange.requestedBy ||
+      verifiedApproval.approvedAt < verifiedChange.requestedAt ||
+      data.requestedAt < verifiedApproval.approvedAt) {
+    throw new TypeError("Sync intent requires matching independent approval and audit evidence.");
+  }
   return Object.freeze({ schemaVersion: 1, ...data, status: "queued" });
 }
