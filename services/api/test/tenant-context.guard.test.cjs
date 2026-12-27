@@ -73,3 +73,27 @@ test("tenant guard rejects empty, padded, oversized and non-string tenant select
     );
   }
 });
+
+
+test("tenant guard rejects proxy-backed header maps without invoking traps", () => {
+  let invoked = false;
+  const headers = new Proxy({ "x-tenant-id": "university-a" }, {
+    get() { invoked = true; throw new Error("header get trap"); },
+    getOwnPropertyDescriptor() { invoked = true; throw new Error("header descriptor trap"); }
+  });
+  const principal = { subjectId: "user-1", tenantIds: ["university-a"], activeTenantId: "university-a" };
+  assert.throws(() => guard().canActivate(contextFor({ headers, user: principal })), BadRequestException);
+  assert.equal(invoked, false);
+});
+
+test("tenant guard rejects accessor-backed tenant selector headers without invoking getters", () => {
+  let invoked = false;
+  const headers = {};
+  Object.defineProperty(headers, "x-tenant-id", {
+    enumerable: true,
+    get() { invoked = true; throw new Error("tenant header getter"); }
+  });
+  const principal = { subjectId: "user-1", tenantIds: ["university-a"], activeTenantId: "university-a" };
+  assert.throws(() => guard().canActivate(contextFor({ headers, user: principal })), UnauthorizedException);
+  assert.equal(invoked, false);
+});
