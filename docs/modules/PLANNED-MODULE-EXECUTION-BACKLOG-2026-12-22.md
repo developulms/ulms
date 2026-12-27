@@ -99,3 +99,8 @@ PR #1182 remains draft. Its persistent worker polling loop, privileged system-wo
 ### People/responsibility assignment input hardening — PR #1185
 
 [PR #1185](https://github.com/developulms/ulms/pull/1185) adds proxy-safe input handling for PPL-003 date-only responsibility records and conflict arrays. It is draft and unmerged; durable assignment persistence, tenant authorization, overlap serialization, approval and audit/outbox acceptance remain open.
+
+
+### Learning content policy hardening — PR #1186
+
+[PR #1186](https://github.com/developulms/ulms/pull/1186) rejects proxy-backed learning content records and permission arrays, validates own data properties and snapshots bounded permissions before publish/archive policy decisions. It is draft and unmerged. LRN-001 still needs durable file storage, malware scanning, content version persistence, course-membership authorization, delivery controls and full acceptance.
