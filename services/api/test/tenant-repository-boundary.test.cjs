@@ -20,6 +20,7 @@ const explicitlyPrivilegedPaths = [
   "platform-admin/platform-demo-data-approval.repository.ts",
   "platform-admin/platform-admin-grant-inventory.repository.ts",
   "platform-admin/platform-audit-read.repository.ts",
+  "platform-admin/platform-hosting-provider.repository.ts",
   "platform-admin/tenant-registry-lifecycle.repository.ts",
   "platform-admin/mad-overview.repository.ts"
 ];
@@ -51,7 +52,7 @@ test("raw MongoDB collection access is restricted to explicit infrastructure bou
     [
       "Tenant-owned and domain code must use TenantMongoCollectionFactory.",
       "Raw collection access is reserved for the tenant collection factory, schema migrations,",
-      "the platform identity directory and token-revocation writer, the global outbox repository, the dedicated agent-worker execution, read-only tool/identity and one-time approval-consumption boundaries, the signed system-worker credential verifier, the append-only platform audit writer, the platform demo dataset and approval repositories, and the read-only platform MAD aggregate repository.",
+      "the platform identity directory and token-revocation writer, the global outbox repository, the dedicated agent-worker execution, read-only tool/identity and one-time approval-consumption boundaries, the signed system-worker credential verifier, the append-only platform audit writer, the platform demo dataset and approval repositories, the platform hosting-provider registry repository, and the read-only platform MAD aggregate repository.",
       "Platform grant inventory reads, platform audit reads and writes, demo-data approval operations, and MAD aggregate reads are isolated behind dedicated repository boundaries."
     ].join(" ")
   );
