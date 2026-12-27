@@ -56,6 +56,7 @@ test("rejects unsafe monetary values and malformed currencies", () => {
     assert.throws(() => createVerifiedPaymentReceipt({ ...valid, amountMinor }), TypeError);
   }
   assert.throws(() => createVerifiedPaymentReceipt({ ...valid, currency: "eur" }), TypeError);
+  assert.throws(() => createVerifiedPaymentReceipt({ ...valid, currency: "ZZZ" }), TypeError);
 });
 
 test("requires canonical valid UTC timestamps and issue time after settlement", () => {
