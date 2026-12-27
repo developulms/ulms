@@ -1,3 +1,5 @@
+import { types as utilTypes } from "node:util";
+
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const IDEMPOTENCY_KEY = /^[A-Za-z0-9][A-Za-z0-9._:-]{15,127}$/;
 const CURRENCY = /^[A-Z]{3}$/;
@@ -47,7 +49,7 @@ export type PaymentAttemptState = Readonly<{
 
 function snapshotRecord(value: unknown, label: string): Record<string, unknown> {
   try {
-    if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError(label + " must be a plain object.");
+    if (!value || typeof value !== "object" || Array.isArray(value) || utilTypes.isProxy(value)) throw new TypeError(label + " must be a plain object.");
     const prototype = Object.getPrototypeOf(value);
     if (prototype !== Object.prototype && prototype !== null) throw new TypeError(label + " must be a plain object.");
     const snapshot: Record<string, unknown> = Object.create(null);
