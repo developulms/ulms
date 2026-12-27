@@ -31,3 +31,24 @@ test("requires score, feedback and canonical optimistic concurrency", () => {
     score: 10, feedback: "Good work.", expectedUpdatedAt: "yesterday"
   }), BadRequestException);
 });
+
+
+test("rejects accessors, symbol fields and hostile proxy traps without invoking getters", () => {
+  let invoked = false;
+  const accessor = { maximumPoints: 100, passPercentage: 50 };
+  Object.defineProperty(accessor, "maximumPoints", {
+    enumerable: true,
+    get() { invoked = true; throw new Error("getter executed"); }
+  });
+  assert.throws(() => validateCreateLearningGradebookScheme(accessor), BadRequestException);
+  assert.equal(invoked, false);
+
+  assert.throws(() => validateCreateLearningGradebookScheme({
+    maximumPoints: 100, passPercentage: 50, [Symbol("hidden")]: true
+  }), BadRequestException);
+
+  const hostile = new Proxy({ maximumPoints: 100, passPercentage: 50 }, {
+    ownKeys() { throw new Error("proxy trap"); }
+  });
+  assert.throws(() => validateCreateLearningGradebookScheme(hostile), BadRequestException);
+});
