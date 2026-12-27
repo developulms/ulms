@@ -318,7 +318,7 @@ test("outbox writer rejects Proxy-backed event envelopes and payload values befo
     await assert.rejects(fixture.writer.append(hostileEvent, fixture.session), /ordinary data record/);
     await assert.rejects(fixture.writer.append(revokedEvent.proxy, fixture.session), /ordinary data record/);
     for (const payload of [hostilePayload, revokedPayload.proxy, { values: hostileArray }, { values: revokedArray.proxy }]) {
-      await assert.rejects(fixture.writer.append({ ...base, payload: payload.values ? payload : payload }, fixture.session));
+      await assert.rejects(fixture.writer.append({ ...base, payload }, fixture.session));
     }
   });
   assert.equal(invoked, false);
