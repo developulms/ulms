@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import { Db } from "mongodb";
 import { defineMigration } from "./define-migration";
 
+const ISO_4217_CURRENCIES = [...new Set(Intl.supportedValuesOf("currency"))].sort();
 const scopeSchema = {
   bsonType: "object",
   additionalProperties: false,
@@ -22,7 +23,7 @@ const scheduleValidator = {
       tenantId: { bsonType: "string", minLength: 2, maxLength: 128 },
       name: { bsonType: "string", minLength: 2, maxLength: 160 },
       description: { bsonType: "string", maxLength: 2000 },
-      currency: { bsonType: "string", pattern: "^[A-Z]{3}$" },
+      currency: { bsonType: "string", enum: ISO_4217_CURRENCIES },
       scope: scopeSchema,
       scopeKey: { bsonType: "string", minLength: 3, maxLength: 260 },
       effectiveFrom: { bsonType: "date" },
@@ -64,7 +65,7 @@ const versionValidator = {
       version: { bsonType: "int", minimum: 1 },
       name: { bsonType: "string", minLength: 2, maxLength: 160 },
       description: { bsonType: "string", maxLength: 2000 },
-      currency: { bsonType: "string", pattern: "^[A-Z]{3}$" },
+      currency: { bsonType: "string", enum: ISO_4217_CURRENCIES },
       scope: scopeSchema,
       scopeKey: { bsonType: "string", minLength: 3, maxLength: 260 },
       effectiveFrom: { bsonType: "date" },
@@ -104,7 +105,7 @@ const scopeGuardValidator = {
       _id: { bsonType: "string", minLength: 3, maxLength: 400 },
       tenantId: { bsonType: "string", minLength: 2, maxLength: 128 },
       scopeKey: { bsonType: "string", minLength: 3, maxLength: 260 },
-      currency: { bsonType: "string", pattern: "^[A-Z]{3}$" },
+      currency: { bsonType: "string", enum: ISO_4217_CURRENCIES },
       revision: { bsonType: "int", minimum: 0 },
       updatedAt: { bsonType: "date" }
     }
