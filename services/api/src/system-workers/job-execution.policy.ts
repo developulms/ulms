@@ -1,10 +1,15 @@
 import { BadRequestException } from "@nestjs/common";
+import { types as utilTypes } from "node:util";
 
 const JOB_TYPE = /^[a-z][a-z0-9.-]{2,119}$/;
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const MAX_PAYLOAD_BYTES = 64 * 1024;
 const MAX_DEPTH = 12;
+const MAX_ARRAY_ITEMS = 100;
 const MAX_OBJECT_PROPERTIES = 100;
+const MAX_PAYLOAD_NODES = 500;
+
+type PayloadBudget = { nodes: number };
 
 export interface JobRetryPolicy {
   readonly maxAttempts: number;
@@ -27,7 +32,7 @@ function snapshotRecord(value: unknown, field: string, allowedKeys?: readonly st
   let keys: (string | symbol)[];
   let descriptors: PropertyDescriptorMap;
   try {
-    if (!value || typeof value !== "object" || Array.isArray(value)) {
+    if (!value || typeof value !== "object" || Array.isArray(value) || utilTypes.isProxy(value)) {
       throw new BadRequestException(`${field} must be a plain object.`);
     }
     prototype = Object.getPrototypeOf(value);
@@ -58,8 +63,10 @@ function snapshotRecord(value: unknown, field: string, allowedKeys?: readonly st
   return snapshot;
 }
 
-function snapshotJsonValue(value: unknown, depth: number): unknown {
+function snapshotJsonValue(value: unknown, depth: number, budget: PayloadBudget): unknown {
   if (depth > MAX_DEPTH) throw new BadRequestException("Job payload exceeds the maximum nesting depth.");
+  budget.nodes += 1;
+  if (budget.nodes > MAX_PAYLOAD_NODES) throw new BadRequestException("Job payload exceeds the maximum node count.");
   if (value === null || typeof value === "string" || typeof value === "boolean") return value;
   if (typeof value === "number") {
     if (!Number.isFinite(value)) throw new BadRequestException("Job payload contains a non-finite number.");
@@ -67,7 +74,7 @@ function snapshotJsonValue(value: unknown, depth: number): unknown {
   }
   try {
     if (Array.isArray(value)) {
-      if (Object.getPrototypeOf(value) !== Array.prototype) {
+      if (utilTypes.isProxy(value) || Object.getPrototypeOf(value) !== Array.prototype) {
         throw new BadRequestException("Job payload arrays must use the standard array prototype.");
       }
       const lengthDescriptor = Object.getOwnPropertyDescriptor(value, "length");
@@ -76,6 +83,7 @@ function snapshotJsonValue(value: unknown, depth: number): unknown {
         throw new BadRequestException("Job payload arrays have an invalid length descriptor.");
       }
       const arrayLength = lengthDescriptor.value as number;
+      if (arrayLength > MAX_ARRAY_ITEMS) throw new BadRequestException("Job payload arrays exceed the maximum item count.");
       const keys = Reflect.ownKeys(value);
       if (keys.length !== arrayLength + 1 ||
           keys.some((key) => key !== "length" &&
@@ -90,7 +98,7 @@ function snapshotJsonValue(value: unknown, depth: number): unknown {
             !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
           throw new BadRequestException("Job payload arrays must be dense data arrays.");
         }
-        result.push(snapshotJsonValue(descriptor.value, depth + 1));
+        result.push(snapshotJsonValue(descriptor.value, depth + 1, budget));
       }
       return result;
     }
@@ -100,7 +108,7 @@ function snapshotJsonValue(value: unknown, depth: number): unknown {
       if (key === "__proto__" || key === "prototype" || key === "constructor") {
         throw new BadRequestException("Job payload contains a prohibited property.");
       }
-      result[key] = snapshotJsonValue(nested, depth + 1);
+      result[key] = snapshotJsonValue(nested, depth + 1, budget);
     }
     return result;
   } catch (error) {
@@ -149,7 +157,8 @@ export function normalizeJobEnvelope(input: unknown, trustedTenantId: unknown): 
   if (typeof value.jobType !== "string" || !JOB_TYPE.test(value.jobType)) {
     throw new BadRequestException("Job type is invalid.");
   }
-  const payload = snapshotJsonValue(value.payload, 0);
+  const payloadBudget: PayloadBudget = { nodes: 0 };
+  const payload = snapshotJsonValue(value.payload, 0, payloadBudget);
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     throw new BadRequestException("Job payload must be a plain object.");
   }
