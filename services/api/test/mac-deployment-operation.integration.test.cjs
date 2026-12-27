@@ -6,6 +6,7 @@ const { TenantContextService } = require("../dist/tenancy/tenant-context.service
 const { TenantMongoCollectionFactory } = require("../dist/tenancy/tenant-mongo-collection.factory");
 const { MacDeploymentOperationService } = require("../dist/mac/mac-deployment-operation.service");
 const { OutboxWriter } = require("../dist/events/outbox-writer");
+const { macDeploymentOperationsMigration } = require("../dist/database/migrations/0061-mac-deployment-operations");
 
 const uri = process.env.MONGODB_REPLICA_SET_TEST_URI;
 const databaseName = process.env.MONGODB_REPLICA_SET_TEST_DATABASE || "ulms_mac_deployment_integration_test";
@@ -45,8 +46,10 @@ test("MAC deployment operation persistence enforces tenant isolation, CAS, idemp
 
     try {
       await raw.deleteMany({});
-      await raw.createIndex({ operationId: 1 }, { name: "uq_mac_deployment_operation_id", unique: true });
-      await raw.createIndex({ tenantId: 1, idempotencyKey: 1 }, { name: "uq_mac_deployment_tenant_idempotency", unique: true });
+      await macDeploymentOperationsMigration.up(database);
+      const migrationIndexes = await raw.listIndexes().toArray();
+      assert.ok(migrationIndexes.some(index => index.name === "uq_mac_deployment_tenant_operation"));
+      assert.ok(migrationIndexes.some(index => index.name === "uq_mac_deployment_tenant_idempotency"));
       await service.onModuleInit();
 
       let hostileTrapCalls = 0;
