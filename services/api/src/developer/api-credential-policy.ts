@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { types as utilTypes } from "node:util";
 import { BadRequestException, ConflictException, ForbiddenException } from "@nestjs/common";
 
 const ID=/^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$/;
@@ -18,18 +19,21 @@ export interface ApiCredentialRecord {
 export interface ApiCredentialDecision {readonly allowed:boolean;readonly reason:"allowed"|"invalid_credential"|"revoked"|"not_yet_valid"|"expired"|"scope_denied"|"tenant_denied"|"environment_denied"|"quota_exceeded";readonly remaining:number;readonly windowResetsAt:string|null;}
 function fail(message:string):never{throw new BadRequestException(message);}
 function strictRecord(value:unknown,allowed:readonly string[],required:readonly string[],field:string):Record<string,unknown>{
- if(typeof value!=="object"||value===null||Array.isArray(value))fail(field+" must be a plain object.");
- const proto=Object.getPrototypeOf(value);if(proto!==Object.prototype&&proto!==null)fail(field+" must be a plain object.");
- const keys=Reflect.ownKeys(value);if(keys.some(k=>typeof k!=="string"||!allowed.includes(k)))fail(field+" contains unsupported fields.");
- for(const key of keys){const d=Object.getOwnPropertyDescriptor(value,key);if(!d||d.enumerable!==true||!("value" in d))fail(field+" must contain only enumerable data properties.");}
- for(const key of required)if(!Object.prototype.hasOwnProperty.call(value,key))fail(field+"."+key+" is required.");
- return value as Record<string,unknown>;
+ if(typeof value!=="object"||value===null||Array.isArray(value)||utilTypes.isProxy(value))fail(field+" must be a plain object.");
+ try{
+  const proto=Object.getPrototypeOf(value);if(proto!==Object.prototype&&proto!==null)fail(field+" must be a plain object.");
+  const snapshot:Record<string,unknown>=Object.create(null) as Record<string,unknown>;
+  const keys=Reflect.ownKeys(value);if(keys.some(k=>typeof k!=="string"||!allowed.includes(k)))fail(field+" contains unsupported fields.");
+  for(const key of keys){const d=Object.getOwnPropertyDescriptor(value,key);if(!d||d.enumerable!==true||!("value" in d))fail(field+" must contain only enumerable data properties.");snapshot[key]=d.value;}
+  for(const key of required)if(!Object.prototype.hasOwnProperty.call(snapshot,key))fail(field+"."+key+" is required.");
+  return snapshot;
+ }catch(error){if(error instanceof BadRequestException||error instanceof ConflictException||error instanceof ForbiddenException)throw error;fail(field+" could not be safely inspected.");}
 }
 function identifier(v:unknown,field:string):string{if(typeof v!=="string"||!ID.test(v)||v.trim()!==v)fail(field+" must be a valid identifier.");return v;}
 function instant(v:unknown,field:string):string{if(typeof v!=="string"||v.length>40)fail(field+" must be a canonical UTC ISO timestamp.");const d=new Date(v);if(!Number.isFinite(d.getTime())||d.toISOString()!==v)fail(field+" must be a canonical UTC ISO timestamp.");return v;}
 function positive(v:unknown,field:string,min:number,max:number):number{if(typeof v!=="number"||!Number.isSafeInteger(v)||v<min||v>max)fail(field+" must be a safe integer between "+min+" and "+max+".");return v;}
 function strictStringArray(value:unknown,field:string,min:number,max:number,pattern:RegExp):string[]{
- if(!Array.isArray(value)||Object.getPrototypeOf(value)!==Array.prototype||value.length<min||value.length>max)fail(field+" must be a bounded array.");
+ if(!Array.isArray(value)||utilTypes.isProxy(value)||Object.getPrototypeOf(value)!==Array.prototype||value.length<min||value.length>max)fail(field+" must be a bounded array.");
  const keys=Reflect.ownKeys(value);if(keys.length!==value.length+1||!keys.includes("length"))fail(field+" must be dense and contain no extra properties.");
  const values:string[]=[];
  for(let index=0;index<value.length;index++){
