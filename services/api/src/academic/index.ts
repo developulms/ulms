@@ -8,3 +8,5 @@ export * from "./academic-organization.service";
 export * from "./timetable.types";
 export * from "./timetable.validation";
 export * from "./timetable.service";
+
+export * from "./progression-policy";
