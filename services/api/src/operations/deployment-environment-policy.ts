@@ -29,7 +29,7 @@ function snapshotArray(value:unknown,maximum:number):unknown[]|null{
   const length=Object.getOwnPropertyDescriptor(value,"length")?.value;
   if(!Number.isSafeInteger(length)||length<0||length>maximum)return null;
   const keys=Reflect.ownKeys(value);
-  if(keys.length!==length+1||keys.some(key=>key!=="length"&&(typeof key!=="string"||!/^(0|[1-9]\\d*)$/.test(key)||Number(key)>=length)))return null;
+  if(keys.length!==length+1||keys.some(key=>key!=="length"&&(typeof key!=="string"||!/^(0|[1-9]\d*)$/.test(key)||Number(key)>=length)))return null;
   const result:unknown[]=[];
   for(let i=0;i<length;i++){
    const descriptor=Object.getOwnPropertyDescriptor(value,String(i));
