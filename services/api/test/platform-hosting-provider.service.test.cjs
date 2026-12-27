@@ -34,7 +34,7 @@ test("maps duplicate provider identifiers to a conflict",async()=>{
 });
 test("lists a bounded authorized provider inventory",async()=>{
  const {service,calls}=setup();const result=await service.list({principal,limit:"25",offset:"5"});
- assert.deepEqual(result,{items:[],limit:25,offset:5});assert.equal(calls.authorization,1);assert.deepEqual(calls.lists[0].slice(0,2),[5,25]);
+ assert.deepEqual(result,{items:[],limit:25,offset:5});assert.equal(calls.authorization,1);assert.deepEqual({offset:calls.lists[0].offset,limit:calls.lists[0].limit},{offset:5,limit:25});
 });
 test("rejects invalid pagination before reading the registry",async()=>{
  const {service,calls}=setup();await assert.rejects(service.list({principal,limit:"1000"}),e=>e instanceof BadRequestException);
