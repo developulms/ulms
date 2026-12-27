@@ -242,3 +242,156 @@ A release is not activated merely because code is committed or CI passes. Stagin
 - LearnDash overview: https://docs.nexcess.com/software/learndash/introducing-learndash/
 
 Research reviewed 26 December 2026. Competitor capabilities and WordPress.com plan availability may change; verify again before public launch.
+
+
+---
+
+## 10. Expanded global competitive assessment (27 December 2026)
+
+### 10.1 Competitive categories and positioning
+
+The competitive set must be assessed by category. A course-authoring LMS, a WordPress-to-Moodle bridge, an identity/SSO connector and a university-wide gateway do not solve the same problem. Feature-count comparisons across these categories are misleading.
+
+| Competitor/category | Established strengths to respect | ULMS differentiation opportunity | Important caveat |
+|---|---|---|---|
+| Tutor LMS | Course authoring, quizzes, assignments, instructor/student dashboards, certificates and course commerce | Institution-wide identity, admissions and student-service gateway connected to authoritative ULMS records | Do not claim ULMS replaces its course-authoring experience unless a separate learning-delivery scope is implemented |
+| LifterLMS | Courses, memberships, learner progress, certificates, ecommerce and extension ecosystem | Connect WordPress to a multi-domain university platform rather than duplicate all course/membership functions | LifterLMS is extensible; compare real integrations, not only marketing pages |
+| LearnDash | Structured courses, lessons, topics, quizzes, progress, certificates and reporting | University lifecycle and tenant-authoritative service integration | It is a mature LMS product, not a direct equivalent to an institutional gateway |
+| Edwiser Bridge | WordPress–Moodle integration, user/course synchronization and commerce workflows | Multi-domain ULMS service integration, university-owned system-of-record boundaries and standards adapters | It is a direct integration comparator; verify supported synchronization directions and paid add-ons before procurement comparisons |
+| miniOrange OAuth/OIDC SSO | Identity-provider connectivity, account mapping and role mapping | Extend authenticated access into ULMS-authorized academic and institutional services | Do not claim our OIDC account-linking implementation is full SSO or broader IdP coverage |
+| Moodle web services | External service/API integration for Moodle | Treat Moodle as a possible peer/adapter target while ULMS remains independently extensible | Moodle is a platform/API ecosystem, not a WordPress plugin competitor |
+| Native WordPress / Multisite | Publishing, content types, REST API, multisite site management | University-specific publishing toolkit plus ULMS tenant-bound connected mode | WordPress Multisite is not equivalent to ULMS multi-tenancy |
+
+**Positioning statement:** ULMS University Gateway aims to make WordPress a university's public publishing and service-access edge for a broader institutional technology ecosystem. Its defensible advantage is the combination of standalone university publishing, tenant-aware connection to an authoritative university platform, and independently versioned interoperability adapters—not a claim that no competitor offers any of these individual features.
+
+### 10.2 Product modes and architecture
+
+Maintain two integrated product modes:
+
+1. **Standalone University Mode:** university identity/presentation, announcements, academic programmes, faculties/departments, events, public catalogue content, Gutenberg blocks, shortcodes and editorial workflows. It remains useful without a ULMS backend.
+2. **Connected ULMS Mode:** institution-authorized identity linking and self-scoped student/applicant services, plus additional domains only when backend contracts and permissions are implemented.
+
+WordPress owns editorial content selected by the institution. ULMS remains authoritative for identity membership, admissions decisions/applications, enrolments, student records, results, finance, teaching assignments, permissions and audit. Never connect the plugin directly to MongoDB or infer ULMS authority from WordPress roles.
+
+### 10.3 Capability comparison: evidence-based status
+
+| Capability | Repository evidence/status | Release interpretation |
+|---|---|---|
+| Standalone announcements/programmes/departments/events | Implemented on `feature/ulms-wp-standalone-modules` | Feature-branch implementation; not yet a released plugin |
+| Five dynamic Gutenberg blocks and shortcodes | Documented in the standalone feature branch | Verify editor/runtime/accessibility behavior in CI |
+| OIDC Authorization Code + PKCE S256 account linking | Implemented in connected-gateway branch | Account linking is not equivalent to full institutional SSO |
+| RS256/JWKS validation and issuer/subject binding | Implemented and covered by synthetic tests | Real institutional IdP registration and end-to-end validation remain required |
+| Encrypted short-lived access-token storage | Implemented | Refresh-token rotation and provider-initiated/single logout remain gaps |
+| Tenant memberships selected from ULMS session | Implemented | Negative cross-tenant and revoked-membership acceptance tests remain required |
+| Student self-service profile, enrolments, eligible offerings and released results | Implemented against self-scoped backend methods | Must be validated against a real tenant and permissions |
+| Applicant intake/application submission and own application history | Implemented against backend validation | Admissions review/decision and document workflows remain gaps |
+| Notification inbox/read state/preferences | UI and API integration code present | Delivery channels and exact-head Plugin Check acceptance still require validation |
+| Lecturer/staff self-service | Not implemented | Requires trusted subject-to-lecturer mapping and self-scoped backend APIs |
+| LTI 1.3 / LTI Advantage | Research and architecture direction only | Not implemented or conformant |
+| Edu-API | Research and architecture direction only | Not implemented or conformant |
+| SCIM / OneRoster | Evaluation targets | Not implemented or conformant |
+| Multisite/multi-campus tenant isolation | Design requirements documented | Acceptance tests and supported deployment behavior not yet proven |
+| Production IdP, staging deployment and university acceptance | Not evidenced | Must remain release blockers until completed |
+
+Status labels must be used consistently: **planned**, **in progress**, **implemented on a branch**, **merged**, **CI-verified at an exact commit**, **staging-verified**, and **production-accepted** are distinct states. Never aggregate them into a single "complete" count.
+
+### 10.4 Global interoperability strategy
+
+Implement standards as separate adapters with separate security profiles:
+
+- **OpenID Connect/OAuth 2.0:** institutional identity federation and API authorization. Keep WordPress account linking distinct from an IdP acting as a complete SSO broker.
+- **LTI 1.3 Core:** learning-tool launch and platform/tool interoperability. Select roles deliberately and validate issuer, audience, deployment, state, nonce, key rotation, replay resistance and service scopes.
+- **LTI Advantage:** add only the services required by target institutions (for example deep linking, assignment/grade services and roster services); pursue relevant 1EdTech conformance evidence before claiming compatibility.
+- **Edu-API 1.0:** higher-education entity and REST data exchange. Use explicit ULMS domain mappings, tenant filters, least-privilege OAuth client credentials, paging, incremental reconciliation, pseudonymous identifiers and audit.
+- **SCIM:** evaluate for institution-managed identity provisioning and lifecycle.
+- **OneRoster:** evaluate where K–12 or mixed education partners require it.
+- **Calendar interoperability:** use stable iCalendar-compatible feeds where institutions need calendar subscriptions.
+
+LTI and Edu-API are complementary, not interchangeable: LTI integrates learning tools; Edu-API exchanges institutional data. Do not expose one generic endpoint that conflates their trust models.
+
+### 10.5 Security, privacy and enterprise quality requirements
+
+- Every sensitive request must be authorized by ULMS using the authenticated subject, tenant membership and domain permission; client-supplied tenant identifiers are selectors, never proof of access.
+- Bind WordPress identity links to exact issuer/subject pairs; do not link by email alone.
+- Keep secrets server-side behind a credential-provider/broker interface; do not store long-lived client secrets in ordinary WordPress options.
+- Validate API destinations against SSRF, DNS rebinding and redirect risks; require TLS verification and bounded timeouts/response sizes.
+- Use explicit input allowlists and scalar/type validation; escape at output context; reject unknown preference categories/channels.
+- Never put private student/applicant data in shared caches, public REST routes, analytics payloads or unredacted logs.
+- Test logout, unlink, account deletion, privacy export/erase, revocation, key rotation, expired credentials and tenant-membership changes.
+- Test multisite site switching, shared WordPress users, tenant mismatch, network activation, deactivation and per-site cache isolation.
+- Maintain supported WordPress/PHP matrices, dependency inventory/SBOM, accessibility checks, localization, performance budgets, backup/recovery and rollback.
+- Treat WordPress Plugin Check and WordPress.org review as release gates, not as substitutes for penetration testing or institutional acceptance.
+
+### 10.6 Immediate repository audit findings (27 December 2026)
+
+The inspected PR history records two independent blockers against the exact head of `feature/ulms-wp-event-range-validation` (`eaacfc0cf0bd3d15483c15e0f246decccc088ecc`), from workflow run `52003778584`:
+
+1. The Node smoke suite failed at parse time with `SyntaxError: Invalid regular expression flags` in the notification-preferences route assertion. A parse-time failure means no smoke tests execute.
+2. WordPress Plugin Check reported `WordPress.Security.ValidatedSanitizedInput.InputNotSanitized` for `$_POST['preferences']` in `handle_save_notification_preferences` (reported at installed-plugin line 1130).
+
+These must be fixed and re-run on the exact new head. The existing source on the standalone feature branch already uses a literal `includes('/notifications/preferences/me')` assertion, but the event-range PR head and its exact workflow source must be checked independently; never assume a fix on a sibling branch fixes a stacked PR.
+
+A separate event-date validation PR (#1172) adds rejection of orphaned and reversed event ranges. Its date-range code is useful, but the PR is not merge-ready while the above exact-head smoke and Plugin Check blockers remain.
+
+### 10.7 Parallel engineering work programme
+
+Run these tracks concurrently, with explicit dependency gates and no duplicate implementation:
+
+| Workstream | Scope | Completion evidence |
+|---|---|---|
+| WP-01 Release/CI hardening | Fix smoke parse failures, PHP lint, WordPress runtime and Plugin Check | Green exact-head CI matrix and retained logs |
+| WP-02 Input/security hardening | Notification preference allowlists, nonce/capability checks, SSRF, cache, token and privacy controls | Unit tests plus negative security tests |
+| WP-03 Standalone publishing | Content schemas, blocks, shortcodes, validation, editorial UX, accessibility and localization | WordPress runtime and editor tests |
+| WP-04 Identity federation | Real IdP setup, issuer/audience/resource verification, key rotation, logout/revocation | End-to-end staging IdP tests |
+| WP-05 Student services | Profile, enrolments, offerings, results and account lifecycle | Self-scope and cross-tenant integration tests |
+| WP-06 Admissions | Application submission/history, supporting documents and review/decision contracts | Domain integration and authorization tests |
+| WP-07 Lecturer/staff | Trusted identity mapping, teaching assignments, attendance/timetable and role-specific UI | Backend contract plus self-scope tests |
+| WP-08 Notifications | Inbox/read state/preferences plus delivery-provider ownership in ULMS | API, preference validation and delivery integration tests |
+| WP-09 Public data integration | Public announcements/catalogue feeds and least-privilege credential broker | Secret-manager-backed integration and cache tests |
+| WP-10 LTI | LTI 1.3 core and selected Advantage services | Conformance fixtures and 1EdTech validation evidence |
+| WP-11 Edu-API | Domain mappings, OAuth client credentials, tenant filters and synchronization | Contract/conformance tests |
+| WP-12 Enterprise WordPress | Multisite, multi-campus, theme/hosting compatibility and migrations | Deployment matrix and isolation tests |
+| WP-13 Accessibility/localization | Keyboard, screen-reader, contrast, language and RTL support | Automated and manual accessibility acceptance |
+| WP-14 Operations/distribution | Readme, licensing, SBOM, release archive, rollback, vulnerability disclosure | Reproducible release and directory-readiness review |
+| WP-15 Observability/performance | Redacted diagnostics, health states, budgets and safe retries | Load/chaos tests and privacy review |
+| WP-16 Documentation/product | Requirements traceability, API contracts, admin guides and competitor revalidation | Docs/code/test parity and versioned research |
+
+Parallel work must respect dependencies: WP-04 identity and WP-02 authorization are prerequisites for private connected services; WP-07 requires trusted backend mapping; WP-10/WP-11 require separate standards adapters; WP-12 must not be declared complete until tenant isolation is proven.
+
+### 10.8 Competitive scorecard and honest claims
+
+Use a repeatable scorecard for each competitor and release candidate:
+
+- Functional scope and depth (not just feature presence).
+- Higher-education domain coverage.
+- API and standards interoperability.
+- Tenant and institutional data isolation.
+- Identity federation and account lifecycle.
+- Accessibility and localization.
+- WordPress core/PHP/theme/hosting compatibility.
+- Security, privacy and distribution compliance.
+- Performance, operational support and upgrade safety.
+- Documentation, developer experience and extension ecosystem.
+- Evidence quality: vendor documentation, source code, reproducible tests, independent review and real deployment.
+
+Do not publish an unqualified "better than all competitors" claim. Use a dated, sourced comparison and clearly distinguish observed facts from ULMS roadmap hypotheses.
+
+### 10.9 Primary global references
+
+- Tutor LMS: https://wordpress.org/plugins/tutor/
+- LifterLMS: https://wordpress.org/plugins/lifterlms/
+- LearnDash: https://www.learndash.com/
+- Edwiser Bridge: https://wordpress.org/plugins/edwiser-bridge/
+- miniOrange WordPress OAuth/OIDC: https://plugins.miniorange.com/wordpress-sso
+- Moodle web services: https://docs.moodle.org/dev/Web_services
+- WordPress Plugin Handbook: https://developer.wordpress.org/plugins/
+- WordPress Plugin Check: https://wordpress.org/plugins/plugin-check/
+- 1EdTech standards: https://www.1edtech.org/standards
+- LTI standards: https://standards.1edtech.org/lti/
+- Edu-API: https://standards.1edtech.org/edu-api/specifications/standards/v1p0/
+- OpenID Connect Core: https://openid.net/specs/openid-connect-core-1_0.html
+- OAuth 2.0 Security Best Current Practice: https://www.rfc-editor.org/rfc/rfc9700
+- SCIM specifications: https://www.rfc-editor.org/rfc/rfc7644
+- OneRoster: https://www.1edtech.org/standards/oneroster
+
+Research snapshot: 27 December 2026. Competitor features, pricing, plan restrictions and standards versions change; revalidate primary vendor documentation and test current releases before procurement or public claims.
