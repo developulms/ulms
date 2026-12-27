@@ -56,7 +56,7 @@ These are twelve merged implementation increments, not twelve completed modules.
 - Original #398: LRN-001 learning activity input-boundary hardening merged.
 
 ### MAC-004 lifecycle safety follow-up — open, not accepted
-The merged #1190 registry initially permitted active/suspended registration with a single hosting grant + MFA. This does not satisfy the existing MAC-004 policy contract requiring independent approval before activation. Follow-up PR #1193 is open and restricts new registrations to draft, expands the strict lifecycle validator in migration 0063, and keeps non-active providers blocked by the provisioning evaluator. Its exact-head CI and replica-set workflows are running. Do not treat any provider as activated or connected; independent activation/suspension/retirement approval, credential broker, adapters, deployment execution and rollback remain outstanding.
+The merged #1190 registry initially permitted active/suspended registration with a single hosting grant + MFA. This does not satisfy the existing MAC-004 policy contract requiring independent approval before activation. Follow-up PR #1193 merged as `cbbab8c8dde1c62a6a8512e70f12784c9eb0faae` after exact-head CodeQL, governance, dependency review, API image, typecheck/build and tests passed. It restricts new registrations to draft and expands the strict lifecycle validator in migration 0063. No provider is activated or connected; independent activation/suspension/retirement approval, credential broker, adapters, deployment execution and rollback remain outstanding.
 
 ### Original repository parity
 - ACA-007 policy port merged in original PR #399 after CodeQL, canonical-register, dependency, both verify and both replica-set workflows passed.
@@ -67,3 +67,11 @@ The merged #1190 registry initially permitted active/suspended registration with
 
 ### Programme accounting
 The canonical catalogue still contains 91 unique modules; all 91 are labeled In progress and 0 are verified through the live-acceptance register. The label is a roadmap classification, not a completion claim. The catalogue source and mirror were fetched with matching blob SHA `67f9365b31017a0b3de8f5fe6766fdde782092af` after the MAC-004 lifecycle correction note was added. The two repositories retain different runtime source layouts and require architecture-aware subsystem ports.
+
+
+## Latest mainline verification — 2026-12-27
+
+- Development `main` at `a73f74ac1f9baa05349187edaf9f21db905ffc4a`: repository governance, ULMS continuous integration and CodeQL push workflows all completed successfully.
+- Original `main` at `f5c43907e2941982ae529a580447d5f98720d8cb`: repository governance, ULMS CI, dependency vulnerability audit and CodeQL push workflows all completed successfully.
+- These are mainline workflow results for the observed commits. They do not replace exact-head module-specific replica-set/browser acceptance or production/live acceptance.
+- Latest continuation also includes development PR #1193 (MAC-004 draft-only registration safety correction) merged as `cbbab8c8dde1c62a6a8512e70f12784c9eb0faae`; original PR #399 (ACA-007 policy port) merged as `b541260dc1d5dc4ac65b552edfd5cf137aaf42fb`; and original PR #400 (PLT-006 server policy port) merged as `61e2fe9139ade43ea3b817e3ccf1398075288640`. Earlier entries describing these PRs as open or pending are superseded by their merge records.
