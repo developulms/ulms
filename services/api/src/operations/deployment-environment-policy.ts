@@ -7,6 +7,16 @@ const ENVIRONMENTS=["development","preview","production"] as const;
 type Environment=typeof ENVIRONMENTS[number];
 type SafeRecord=Record<string,unknown>;
 
+export interface DeploymentEnvironmentPlan{
+ readonly planId:string;readonly version:number;readonly environment:Environment;readonly status:"draft"|"approved"|"retired";
+ readonly projectId:string;readonly artifactSha256:string;readonly configRevision:number;
+ readonly createdBy:string;readonly approvedBy:string;readonly deployedBy:string;readonly approvedAt:string;
+ readonly variables:readonly {readonly key:string;readonly kind:"literal"|"secret-reference";readonly value:string}[];
+ readonly promotionEvidence?:{readonly sourceEnvironment:Environment;readonly artifactSha256:string;readonly verifiedAt:string};
+ readonly rollbackArtifactSha256?:string;readonly demoDataEnabled:boolean;
+}
+
+
 function snapshotRecord(value:unknown,allowedKeys:readonly string[],requiredKeys:readonly string[]=allowedKeys):SafeRecord|null{
  try{
   if(!value||typeof value!=="object"||Array.isArray(value)||utilTypes.isProxy(value))return null;
