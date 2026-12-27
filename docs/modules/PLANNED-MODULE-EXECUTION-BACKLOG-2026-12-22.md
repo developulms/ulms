@@ -71,3 +71,16 @@ All six are draft, unmerged pull requests. No production deployment, live public
 3. Complete DEV-002 server-side secret lifecycle and atomic distributed quotas; complete MAD-001 telemetry ingestion and durable alert/incident lifecycle.
 4. Continue LRN-001 instructor/content/activity workflows, LIB-005 financial posting/waivers, and the remaining finance, records, people, communications and offline vertical slices in parallel according to their dependency contracts.
 5. Update canonical module rows only when code, persistence, authorization, API/UI, tests and operational acceptance evidence exists. Passing a policy-only PR is not module acceptance.
+
+
+### MAC current-mainline integration — PR #1182
+
+A new current-mainline MAC proposal was opened as [PR #1182](https://github.com/developulms/ulms/pull/1182). It replaces the stale-base proposal in #1066 for integration review:
+- preserves the already registered learning attendance migrations 0059 and 0060, and allocates MAC indexes as 0061;
+- registers the MAC module on current mainline;
+- derives tenant and actor from the authenticated tenant context rather than trusting request-supplied identity;
+- validates and snapshots bounded deployment payloads;
+- writes operation creation, lifecycle and worker-lease events transactionally through the existing outbox;
+- adds service-boundary adversarial tests and replica-set integration coverage.
+
+PR #1182 remains draft. Its persistent worker polling loop, privileged system-worker queue boundary, approval workflow, provider registry/adapters, credential broker, deployment execution, rollback and full E2E acceptance remain outstanding. The older #1066 branch still has the 0059 collision and stale base; it is not a safe integration candidate.
