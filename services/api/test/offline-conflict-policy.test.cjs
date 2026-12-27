@@ -106,3 +106,10 @@ test("rejects proxy-backed conflict records and changed-field arrays before invo
  const sparse=[];sparse.length=1;
  assert.throws(()=>evaluateOfflineConflict({...base,localChangedFields:sparse}),TypeError);
 });
+
+
+test("rejects revoked changed-field Proxy arrays before Array.isArray inspection", () => {
+  const revoked = Proxy.revocable(["body"], {});
+  revoked.revoke();
+  assert.throws(() => evaluateOfflineConflict({ ...base, localChangedFields: revoked.proxy }), TypeError);
+});
