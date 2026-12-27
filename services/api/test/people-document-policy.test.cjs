@@ -61,3 +61,52 @@ test("rejects invalid identifiers, empty names and zero-byte objects", () => {
   assert.throws(() => createPeopleDocumentMetadata({ ...valid(), originalFilename: "" }));
   assert.throws(() => createPeopleDocumentMetadata({ ...valid(), sizeBytes: 0 }));
 });
+
+
+test("rejects accessor properties without executing getters", () => {
+  let getterCalls = 0;
+  const input = valid();
+  Object.defineProperty(input, "subjectResourceId", {
+    enumerable: true,
+    configurable: true,
+    get() { getterCalls += 1; return "student-001"; }
+  });
+  assert.throws(() => createPeopleDocumentMetadata(input));
+  assert.equal(getterCalls, 0);
+});
+
+test("rejects hidden, symbol, inherited and unexpected metadata fields", () => {
+  const hidden = valid();
+  Object.defineProperty(hidden, "extra", { value: "hidden", enumerable: false });
+  assert.throws(() => createPeopleDocumentMetadata(hidden));
+
+  const symbolField = { ...valid(), [Symbol("unexpected")]: "value" };
+  assert.throws(() => createPeopleDocumentMetadata(symbolField));
+
+  const inherited = Object.assign(Object.create({ documentId: "inherited" }), valid());
+  assert.throws(() => createPeopleDocumentMetadata(inherited));
+
+  assert.throws(() => createPeopleDocumentMetadata({ ...valid(), unexpected: true }));
+});
+
+test("rejects proxy-backed metadata before reflection", () => {
+  let trapCalls = 0;
+  const hostile = new Proxy(valid(), {
+    getPrototypeOf() { trapCalls += 1; throw new Error("blocked"); },
+    ownKeys() { trapCalls += 1; throw new Error("blocked"); },
+    getOwnPropertyDescriptor() { trapCalls += 1; throw new Error("blocked"); }
+  });
+  assert.throws(() => createPeopleDocumentMetadata(hostile));
+  assert.equal(trapCalls, 0);
+});
+
+test("snapshots caller data before validation and freezes an independent result", () => {
+  const input = valid();
+  const result = createPeopleDocumentMetadata(input);
+  input.subjectResourceId = "student-999";
+  input.storageObjectKey = "anotherOpaqueKey_0123456789";
+  assert.equal(result.subjectResourceId, "student-001");
+  assert.equal(result.storageObjectKey, "opaqueObjectKey_0123456789");
+  assert.notEqual(result, input);
+  assert.equal(Object.isFrozen(result), true);
+});
