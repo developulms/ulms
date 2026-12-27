@@ -49,6 +49,24 @@ test("MAC deployment operation persistence enforces tenant isolation, CAS, idemp
       await raw.createIndex({ tenantId: 1, idempotencyKey: 1 }, { name: "uq_mac_deployment_tenant_idempotency", unique: true });
       await service.onModuleInit();
 
+      let hostileTrapCalls = 0;
+      const hostileInput = new Proxy({}, { get() { hostileTrapCalls += 1; throw new Error("input trap"); } });
+      await assert.rejects(asTenant(tenantId, () => service.create(hostileInput)),
+        error => error && error.getStatus && error.getStatus() === 409);
+      assert.equal(hostileTrapCalls, 0, "proxy-backed request rejected before traps run");
+
+      const hostilePayload = new Proxy({}, { ownKeys() { hostileTrapCalls += 1; throw new Error("payload trap"); } });
+      await assert.rejects(asTenant(tenantId, () => service.create({
+        operationId: "operation-mac-hostile-payload-0001", tenantId, idempotencyKey: "idem-mac-hostile-payload-0001",
+        actorId: subjectId, occurredAt: t0, reason: "Reject hostile deployment payload.", payload: hostilePayload
+      })), error => error && error.getStatus && error.getStatus() === 409);
+      assert.equal(hostileTrapCalls, 0, "nested proxy-backed payload rejected before traps run");
+
+      await assert.rejects(asTenant(tenantId, () => service.create({
+        operationId: "operation-mac-spoofed-actor-0001", tenantId, idempotencyKey: "idem-mac-spoofed-actor-0001",
+        actorId: "spoofed-actor", occurredAt: t0, reason: "Reject spoofed deployment actor.", payload: { environment: "test" }
+      })), error => error && error.getStatus && error.getStatus() === 403);
+
       const created = await asTenant(tenantId, () => service.create({
         operationId,
         tenantId,
@@ -131,6 +149,8 @@ test("MAC deployment operation persistence enforces tenant isolation, CAS, idemp
       }, "2026-12-23T10:04:01Z", 1), "worker-mac-integration-02");
       assert.equal(reclaimed.lease.workerId, "worker-mac-integration-02");
       assert.equal(reclaimed.lease.fencingToken, 2);
+      assert.ok(await database.collection("outbox_events").countDocuments({ tenantId, aggregateId: operationId }) >= 5,
+        "operation state changes and worker lease claims emit transactional outbox events");
     } finally {
       const outbox = database.collection("outbox_events");
       const eventRows = await outbox.find({ tenantId, aggregateId: operationId }).toArray();
