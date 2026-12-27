@@ -249,3 +249,8 @@ The separate WP plugin (#1167), MAC worker lifecycle (#1066), COM-002 (#1171) an
 ## PPL-003 responsibility assignment hardening — 2026-12-27
 
 [PR #1185](https://github.com/developulms/ulms/pull/1185) rejects proxy-backed responsibility records and arrays before reflection traps execute. It is a partial policy-security increment; PPL-003 remains In progress.
+
+
+## LRN-001 content policy hardening — 2026-12-27
+
+[PR #1186](https://github.com/developulms/ulms/pull/1186) hardens learning content creation and lifecycle policy against proxy/accessor-backed inputs and untrusted permission arrays. It is a partial policy-security increment; LRN-001 remains In progress.
