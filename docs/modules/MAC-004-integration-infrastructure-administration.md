@@ -16,15 +16,21 @@ MAC-004 gives authorized platform operators a governed administration surface fo
 - Independent approval by a different actor before activation.
 - Tests for unsafe endpoints, secret handling, scope, capability, revision and lifecycle invariants.
 
+## Provider registry API increment (2026-12-27)
+
+- A privileged MAC-only registry API now records strict provider capability manifests in MongoDB Native (migration 0062), with secret-reference-only metadata, platform hosting grant/recent-MFA authorization and integrity-hashed audit evidence.
+- New registrations are constrained to the draft state. Direct activation or suspension is rejected; activation must wait for the independent MAC-004 approval workflow.
+- The registry describes provider capabilities only. It does not resolve credentials, connect to a provider or provision infrastructure.
+
 ## Not yet implemented
 
 - Authenticated MAC controller/workspace and complete permission catalogue/provisioning.
-- Durable MongoDB registration/revision repository, unique indexes, transactions and transactional outbox.
+- Durable MongoDB registration/revision history and transactional outbox (initial strict registry, unique indexes and transactional audit write exist; versioned revisions/outbox remain outstanding).
 - Runtime adapter registry, provider enablement and tenant-aware capability enforcement.
 - Concrete provider connectors, credential resolution/rotation and network egress controls.
 - Infrastructure/hosting orchestration, deployment operation lifecycle and provider-specific health checks.
 - Circuit breakers, quotas, timeout budgets, retries, telemetry and MAD health projections.
-- Approval/revocation workflow integration with IAM-005, MFA step-up and immutable IAM-007 audit writer.
+- Independent activation/suspension/retirement approval workflow integration with IAM-005, MFA step-up and immutable IAM-007 audit writer. The registry API currently permits draft registration only.
 - Provider conformance suites and real replica-set, cross-tenant HTTP and browser acceptance.
 
 ## Security boundaries
