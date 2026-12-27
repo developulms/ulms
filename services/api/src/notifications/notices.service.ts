@@ -7,6 +7,7 @@ import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { CreateNoticeInput, NoticeConcurrencyInput, NoticeStatus, ScheduleNoticeInput, TenantNotice, UpdateNoticeInput } from "./notices.types";
 import { TenantNoticeAudience } from "./audiences.types";
+import { NoticeAudienceRecipientResolver } from "./notice-audience-recipient-resolver";
 import { validateCreateNotice, validateNoticeConcurrency, validateScheduleNotice, validateUpdateNotice } from "./notices.validation";
 
 @Injectable()
@@ -16,7 +17,8 @@ export class NoticesService {
     private readonly context: TenantContextService,
     private readonly authorization: AuthorizationService,
     private readonly collections: TenantMongoCollectionFactory,
-    private readonly outbox: OutboxWriter
+    private readonly outbox: OutboxWriter,
+    private readonly audienceRecipients: NoticeAudienceRecipientResolver
   ) {}
 
   private get notices() {
@@ -108,6 +110,7 @@ export class NoticesService {
       if (current.status !== "draft") throw new ConflictException("Only draft notices can be scheduled.");
       const audience = await this.audiences.findOne({ noticeId }, session);
       if (!audience) throw new ConflictException("An explicit audience policy is required before scheduling a notice.");
+      await this.audienceRecipients.resolve(audience, session);
       if (current.updatedAt.toISOString() !== input.expectedUpdatedAt) throw new ConflictException("Notice changed before scheduling; reload and retry.");
       const scheduledAt = new Date(input.scheduledAt);
       const now = new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1));
@@ -136,6 +139,7 @@ export class NoticesService {
       if (current.status !== "draft") throw new ConflictException("Only draft notices can be published immediately.");
       const audience = await this.audiences.findOne({ noticeId }, session);
       if (!audience) throw new ConflictException("An explicit audience policy is required before publishing a notice.");
+      await this.audienceRecipients.resolve(audience, session);
       if (current.updatedAt.toISOString() !== input.expectedUpdatedAt) throw new ConflictException("Notice changed before publication; reload and retry.");
       const now = new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1));
       const result = await this.notices.updateOne(
