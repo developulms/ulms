@@ -61,16 +61,26 @@ test("rejects symbol and non-enumerable fields", () => {
   assert.throws(() => createRefundRequest(withSymbol, context), /symbol fields/);
   assert.throws(() => createRefundRequest(withHidden, context), /enumerable data properties/);
 });
-
 test("accepts valid UTC instants and rejects normalized dates and control characters", () => {
   assert.equal(createRefundRequest({ ...input, requestedAt: "2026-12-20T10:00:00.123Z" }, context).requestedAt, "2026-12-20T10:00:00.123Z");
   assert.throws(() => createRefundRequest({ ...input, requestedAt: "2026-02-30T10:00:00Z" }, context), TypeError);
   assert.throws(() => createRefundRequest({ ...input, reason: "Invalid" + String.fromCharCode(1) + "rationale" }, context), TypeError);
 });
-
 test("binds refund payment, learner and account to trusted payment context", () => {
   assert.throws(() => createRefundRequest({ ...input, paymentId: "payment-other" }, context), /trusted original payment context/);
   assert.throws(() => createRefundRequest({ ...input, learnerId: "learner-other" }, context), /trusted original payment context/);
   assert.throws(() => createRefundRequest({ ...input, accountReference: "account-other" }, context), /trusted original payment context/);
   assert.throws(() => createRefundRequest(input, { ...context, paymentId: "payment-other" }), /trusted original payment context/);
+});
+test("requires canonical UTC whole seconds or exactly three fractional digits", () => {
+  for (const requestedAt of ["2026-12-20T10:00:00Z", "2026-12-20T10:00:00.123Z"]) {
+    assert.equal(createRefundRequest({ ...input, requestedAt }, context).requestedAt, requestedAt);
+  }
+  for (const requestedAt of ["2026-12-20T10:00:00.1Z", "2026-12-20T10:00:00.12Z", "2026-12-20T10:00:00+01:00", "2026-02-30T10:00:00.000Z"]) {
+    assert.throws(() => createRefundRequest({ ...input, requestedAt }, context), TypeError);
+  }
+  assert.throws(() => validateRefundApproval({
+    refundId: "refund-001", requesterId: "staff-1", approverId: "staff-2",
+    approvedAt: "2026-12-20T10:10:00.12Z", authorizationReference: "grant-1", auditReference: "audit-1"
+  }), TypeError);
 });
