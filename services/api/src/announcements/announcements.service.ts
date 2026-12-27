@@ -6,6 +6,7 @@ import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { AnnouncementAudienceScope, AnnouncementStatus, CreateAnnouncementInput, TenantAnnouncement } from "./announcements.types";
+import { AnnouncementAudienceResolver } from "./announcement-audience-resolver";
 
 const KINDS = new Set(["TENANT", "ROLE", "COHORT", "USER", "DEPARTMENT", "CAMPUS"]);
 const VISIBILITIES = new Set(["INTERNAL", "PUBLIC"]);
@@ -45,7 +46,8 @@ export class AnnouncementsService {
     private readonly mongo: MongoService,
     private readonly context: TenantContextService,
     private readonly collections: TenantMongoCollectionFactory,
-    private readonly outbox: OutboxWriter
+    private readonly outbox: OutboxWriter,
+    private readonly audienceResolver: AnnouncementAudienceResolver
   ) {}
   private get announcements() {
     return this.collections.forCollection<TenantAnnouncement>("tenant_announcements");
@@ -99,11 +101,17 @@ export class AnnouncementsService {
       publishedAt: null, withdrawnAt: null
     };
     return this.mongo.withTransaction(async session => {
+      // Scheduled announcements are publication commitments: resolve their explicit
+      // audience in the same transaction and fail before any write if it is unsafe.
+      const resolvedRecipientCount = item.status === "SCHEDULED"
+        ? (await this.audienceResolver.resolve(item.audience, session)).length
+        : null;
       await this.announcements.insertOne(item, session);
       await this.outbox.append({
         eventType: "communications.announcement.created", schemaVersion: 1,
         aggregateType: "tenant-announcement", aggregateId: item._id,
-        payload: { status: item.status, visibility: item.visibility, version: item.version }
+        payload: { status: item.status, visibility: item.visibility, version: item.version,
+          audienceScopeCount: item.audience.length, resolvedRecipientCount }
       }, session);
       return this.toResponse(item);
     });
@@ -130,6 +138,11 @@ export class AnnouncementsService {
       if (action === "withdraw" && current.status !== "PUBLISHED") {
         throw new ConflictException("Only published announcements can be withdrawn.");
       }
+      // Re-resolve at the publication boundary, not just at draft creation or
+      // scheduling. Membership changes therefore cannot broaden or empty delivery.
+      const resolvedRecipientCount = action === "publish"
+        ? (await this.audienceResolver.resolve(current.audience, session)).length
+        : null;
       const update = await this.announcements.updateOne(
         { _id: id, version: expectedVersion, status: current.status },
         { $set: { status: nextStatus, updatedAt: now,
@@ -142,7 +155,8 @@ export class AnnouncementsService {
       await this.outbox.append({
         eventType: action === "publish" ? "communications.announcement.published" : "communications.announcement.withdrawn",
         schemaVersion: 1, aggregateType: "tenant-announcement", aggregateId: id,
-        payload: { actorSubjectId: subjectId, version: updated.version }
+        payload: { actorSubjectId: subjectId, version: updated.version,
+          ...(action === "publish" ? { audienceScopeCount: updated.audience.length, resolvedRecipientCount } : {}) }
       }, session);
       return this.toResponse(updated);
     });

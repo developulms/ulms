@@ -6,6 +6,7 @@ function fixture(existing = null) {
   const context = { require: () => ({ tenantId: "tenant-a", subjectId: "operator-a" }) };
   const rows = new Map(existing ? [[existing._id, structuredClone(existing)]] : []);
   const events = [];
+  const audienceResolutions = [];
   const session = { id: "session" };
   const collection = {
     insertOne: async item => { rows.set(item._id, structuredClone(item)); },
@@ -34,9 +35,13 @@ function fixture(existing = null) {
   const service = new AnnouncementsService(
     { withTransaction: callback => callback(session) }, context,
     { forCollection: () => collection },
-    { append: async (event, usedSession) => { events.push({ event, usedSession }); } }
+    { append: async (event, usedSession) => { events.push({ event, usedSession }); } },
+    { resolve: async (audience, usedSession) => {
+      audienceResolutions.push({ audience, usedSession });
+      return ["student-1"];
+    } }
   );
-  return { service, rows, events, session };
+  return { service, rows, events, session, audienceResolutions };
 }
 const base = { title: "Registration opens", body: "Registration begins Monday.", audience: [{ kind: "ROLE", tenantId: "tenant-a", targetId: "STUDENT" }] };
 
@@ -92,6 +97,46 @@ test("publishes a draft with optimistic version and transactional event", async 
   assert.equal(f.events.at(-1).event.eventType, "communications.announcement.published");
 });
 
+
+test("scheduled announcements resolve the explicit audience before persisting or publishing an outbox event", async () => {
+  const f = fixture();
+  const scheduled = await f.service.create({ ...base, publishAt: new Date(Date.now() + 60 * 60 * 1000).toISOString() });
+  assert.equal(f.audienceResolutions.length, 1);
+  assert.equal(f.audienceResolutions[0].usedSession, f.session);
+  assert.deepEqual(f.audienceResolutions[0].audience, scheduled.audience);
+  assert.equal(f.events[0].event.payload.resolvedRecipientCount, 1);
+  assert.equal(f.events[0].event.payload.audienceScopeCount, 1);
+});
+
+test("scheduled creation fails closed before writes when no active recipients resolve", async () => {
+  const f = fixture();
+  f.service.audienceResolver.resolve = async () => { throw new Error("no active tenant members"); };
+  await assert.rejects(f.service.create({ ...base, publishAt: new Date(Date.now() + 60 * 60 * 1000).toISOString() }), /no active tenant members/);
+  assert.equal(f.rows.size, 0);
+  assert.equal(f.events.length, 0);
+});
+
+test("publication re-resolves the audience in the transition transaction before state or outbox changes", async () => {
+  const f = fixture();
+  const created = await f.service.create(base);
+  const published = await f.service.transition(created.id, "publish", 1);
+  assert.equal(published.status, "PUBLISHED");
+  assert.equal(f.audienceResolutions.length, 1);
+  assert.equal(f.audienceResolutions[0].usedSession, f.session);
+  assert.equal(f.events.at(-1).event.payload.resolvedRecipientCount, 1);
+  assert.equal(f.events.at(-1).event.payload.audienceScopeCount, 1);
+});
+
+test("publication fails closed when audience resolution is unavailable and creates no publish event", async () => {
+  const f = fixture();
+  const created = await f.service.create(base);
+  f.service.audienceResolver.resolve = async () => { throw new Error("cohort resolution unavailable"); };
+  await assert.rejects(f.service.transition(created.id, "publish", 1), /cohort resolution unavailable/);
+  assert.equal(f.rows.get(created.id).status, "DRAFT");
+  assert.equal(f.rows.get(created.id).version, 1);
+  assert.equal(f.events.length, 1);
+  assert.equal(f.events[0].event.eventType, "communications.announcement.created");
+});
 test("prevents scheduled announcements from publishing before their scheduled time", async () => {
   const f = fixture();
   const scheduled = await f.service.create({
