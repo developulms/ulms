@@ -405,3 +405,17 @@ No production deployment or production acceptance was performed in this checkpoi
 - PR #1085 head 03b0c15323fb0a8d3e8901fc6572816c6955f720: all six observed checks passed; draft/unmerged.
 - PR #1086 head 0309ab7c071338df05e0191345dec04f3d36e084: all six observed checks passed; draft/unmerged.
 - Neither change marks its full module complete or constitutes production acceptance.
+
+
+## Current-main refresh — 27 December 2026
+
+This dated refresh supersedes the **status counts only** in the 19 December kickoff baseline above. The original workstream scope and ordering remain unchanged.
+
+- Canonical catalogue: **91 atomic modules across 16 workstreams; 91 In Progress, 0 Planned, 0 fully implemented and verified**.
+- Live-acceptance register: **0 modules verified**. In Progress is a delivery label that includes partial foundations and does not imply implementation completeness.
+- Mainline inspected at commit `378748e1376b44726213b68aeee075d7a13801d1`; its ULMS CI, CodeQL and repository-governance workflows passed for that exact commit.
+- All 16 workstreams remain active: Application Shell; Authentication and Identity; MAC; MAD; Admissions; Academic Administration; Gradebook and Results; Learning and Assessment; Finance; Library; Student Services; Staff and Faculty; Communication; Reporting and Analytics; PWA and Offline Experience; Device SDK and Integrations.
+- The 91-module catalogue and the 16-workstream register are complementary: module IDs/dependencies/status/acceptance belong to the catalogue; user-journey/frontend scope belongs here. Neither a workspace route nor a partial PR is module acceptance.
+- See `docs/modules/catalog.md`, `docs/frontend/91-module-live-acceptance-register.md`, and `docs/research/ULMS-WHOLE-ECOSYSTEM-EXECUTION-ADDENDUM-2026-12-26.md` for current row-level scope and acceptance boundaries.
+
+Do not rewrite the dated 19 December kickoff counts as if they were current. Keep the dated history and use this refresh as the latest status snapshot until a newer exact-mainline reconciliation is recorded.
