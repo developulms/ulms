@@ -5,12 +5,14 @@ const { NoticeAudienceRecipientResolver } = require("../dist/notifications/notic
 
 function setup(rows, tenantId = "university-a") {
   const calls = [];
+  const sessions = [];
   const resolver = new NoticeAudienceRecipientResolver({
     forCollection(name) {
       assert.equal(name, "tenant_memberships");
       return {
-        find(filter) {
+        find(filter, session) {
           calls.push(filter);
+          sessions.push(session);
           return {
             sort() { return this; },
             limit(value) { calls.push({ limit: value }); return this; },
@@ -20,7 +22,7 @@ function setup(rows, tenantId = "university-a") {
       };
     }
   }, { require: () => ({ tenantId, subjectId: "admin-1" }) });
-  return { resolver, calls };
+  return { resolver, calls, sessions };
 }
 
 const audience = {
@@ -106,4 +108,13 @@ test("fails closed on malformed, duplicate or oversized persisted selectors befo
     await assert.rejects(resolver.resolve(policy), ServiceUnavailableException);
     assert.equal(calls.length, 0);
   }
+});
+
+test("uses the caller transaction session for tenant membership resolution", async () => {
+  const { resolver, sessions } = setup([
+    { tenantId: "university-a", subjectId: "user-2", status: "active", roles: ["student"] }
+  ]);
+  const session = { id: "notice-transaction" };
+  await resolver.resolve(audience, session);
+  assert.equal(sessions[0], session);
 });
