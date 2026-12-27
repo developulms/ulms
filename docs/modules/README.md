@@ -244,3 +244,8 @@ The separate WP plugin (#1167), MAC worker lifecycle (#1066), COM-002 (#1171) an
 ## PPL-004 staff assignment hardening — 2026-12-27
 
 [PR #1184](https://github.com/developulms/ulms/pull/1184) adds proxy-safe staff assignment policy input validation and adversarial tests. This is a partial security increment; PPL-004 remains In progress.
+
+
+## PPL-003 responsibility assignment hardening — 2026-12-27
+
+[PR #1185](https://github.com/developulms/ulms/pull/1185) rejects proxy-backed responsibility records and arrays before reflection traps execute. It is a partial policy-security increment; PPL-003 remains In progress.
