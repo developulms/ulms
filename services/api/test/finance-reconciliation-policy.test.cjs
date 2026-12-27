@@ -117,7 +117,18 @@ test("rejects unsafe currency totals rather than silently overflowing", () => {
   assert.throws(() => preview(settlementLines, sourceRecords), /safe integer range/);
 });
 
-test("does not execute hostile proxy reflection traps", () => {
-  const hostile = new Proxy({}, { getPrototypeOf() { throw new Error("proxy trap"); } });
-  assert.throws(() => createReconciliationPreview(hostile), /proxy trap/);
+test("rejects proxy-backed preview records and arrays before reflection traps execute", () => {
+  let invoked = false;
+  const hostileRecord = new Proxy({}, {
+    getPrototypeOf() { invoked = true; throw new Error("record prototype trap"); },
+    ownKeys() { invoked = true; throw new Error("record keys trap"); }
+  });
+  const hostileArray = new Proxy([], {
+    getPrototypeOf() { invoked = true; throw new Error("array prototype trap"); },
+    ownKeys() { invoked = true; throw new Error("array keys trap"); },
+    get() { invoked = true; throw new Error("array get trap"); }
+  });
+  assert.throws(() => createReconciliationPreview(hostileRecord), /plain object/);
+  assert.throws(() => createReconciliationPreview({ settlementLines: hostileArray, sourceRecords: [] }), /dense native array/);
+  assert.equal(invoked, false);
 });
