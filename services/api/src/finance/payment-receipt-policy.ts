@@ -1,3 +1,5 @@
+import { types as utilTypes } from "node:util";
+
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const RECEIPT_NUMBER = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,63}$/;
 const CURRENCY = /^[A-Z]{3}$/;
@@ -27,7 +29,7 @@ export type PaymentReceipt = Readonly<{
 }>;
 
 function plain(value: unknown): value is Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  if (!value || typeof value !== "object" || Array.isArray(value) || utilTypes.isProxy(value)) return false;
   const prototype = Object.getPrototypeOf(value);
   return prototype === Object.prototype || prototype === null;
 }
