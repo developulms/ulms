@@ -2,8 +2,10 @@
 
 **Status:** In progress — metadata validation policy only. This is not a document storage or upload implementation.
 
-## Initial delivered policy
-`services/api/src/people/people-document-policy.ts` defines supported document categories (identity, qualification, employment, professional credential and other), restrictive access scopes, an allowlist of PDF/JPEG/PNG media types, bounded size (25 MiB), safe filename validation, opaque storage keys, SHA-256 digest validation and explicit retention policy/timestamp metadata. Returned metadata is immutable and schema-versioned.
+## Delivered metadata policy
+`services/api/src/people/people-document-policy.ts` defines supported document categories (identity, qualification, employment, professional credential and other), restrictive access scopes, an allowlist of PDF/JPEG/PNG media types, bounded size (25 MiB), safe filename validation, opaque storage keys, SHA-256 integrity digest validation and explicit retention policy/timestamp metadata. Returned metadata is immutable and schema-versioned.
+
+The policy now snapshots only exact own enumerable data properties before reading fields. It rejects accessors without executing getters, symbols, hidden/extra fields, inherited/custom prototypes and Proxy objects before reflection. Regression tests cover getter non-execution, hostile Proxy traps, unexpected object shapes and mutation of caller-owned data after invocation.
 
 The policy deliberately does not upload files, scan content, grant access, decide legal retention periods, or delete objects. Those responsibilities must be implemented by trusted adapters and lifecycle services.
 
