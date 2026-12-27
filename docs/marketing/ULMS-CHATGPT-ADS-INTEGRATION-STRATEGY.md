@@ -237,3 +237,8 @@ Adopt ChatGPT Ads in the ULMS marketing strategy now as a **planned channel**, w
 The first technical work should be channel-neutral: campaign landing pages, UTM governance, lead-source attribution and privacy-safe event architecture. This delivers value even if ChatGPT Ads self-service is not yet available to the Uganda-based legal entity.
 
 Do not make the ULMS WordPress plugin dependent on ChatGPT Ads. Keep the plugin focused on university publishing and secure ULMS connectivity; integrate advertising measurement only as an optional, consent-aware marketing extension on public pages.
+
+
+## Relationship to the ULMS marketing capability
+
+This provider-specific plan is one connector strategy within the broader [ULMS Marketing, Advertising & Growth Architecture](ULMS-MARKETING-ADVERTISING-GROWTH-ARCHITECTURE.md). That architecture defines both external promotion of ULMS and the separate multi-tenant campaign-management capability offered inside ULMS. The shared provider-neutral roadmap is [workstream-marketing-advertising-growth.md](../roadmap/workstream-marketing-advertising-growth.md). ChatGPT Ads remains optional and gated by advertiser-country eligibility, account/API access, privacy review and explicit human approval; it is not a dependency of the institutional campaign workspace.
