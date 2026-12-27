@@ -193,8 +193,10 @@ export function normalizeJobEnvelope(input: unknown, trustedTenantId: unknown): 
 
 /** attempt is one-based: the first retry uses baseDelayMs. */
 export function calculateRetryDelayMs(attempt: number, policy: JobRetryPolicy): number {
-  if (!Number.isSafeInteger(attempt) || attempt < 1 || attempt >= policy.maxAttempts) {
+  const verifiedPolicy = normalizeRetryPolicy(policy);
+  if (!Number.isSafeInteger(attempt) || attempt < 1 || attempt >= verifiedPolicy.maxAttempts) {
     throw new BadRequestException("Retry attempt is outside the configured retry window.");
   }
-  return Math.min(policy.maxDelayMs, Math.round(policy.baseDelayMs * Math.pow(policy.multiplier, attempt - 1)));
+  return Math.min(verifiedPolicy.maxDelayMs,
+    Math.round(verifiedPolicy.baseDelayMs * Math.pow(verifiedPolicy.multiplier, attempt - 1)));
 }
