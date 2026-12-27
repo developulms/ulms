@@ -20,3 +20,8 @@ The API foundation provides tenant-owned catalog records for books, journals, th
 - Integration with circulation, holds, reservations, fines and student/staff identity.
 
 LIB-001 is **In progress**, not accepted. The API and responsive catalog workspace are a foundation, not complete catalog-and-holdings management.
+
+
+### Catalog write-boundary hardening
+
+Catalog creation snapshots a plain own-data-property payload before use, rejects unknown/caller-controlled fields (including tenant identity), rejects accessors and Proxy-backed records/arrays, and accepts only dense bounded creator/subject arrays. The service uses the validated detached snapshot for persistence and the transactional outbox. Regression tests cover tenant-field injection, throwing getters, proxy traps, sparse arrays and proxy-backed arrays. This hardens the catalog API input boundary; it does not complete holdings, circulation, tenant replica-set acceptance or end-to-end library lifecycle requirements.
