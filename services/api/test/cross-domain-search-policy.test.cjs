@@ -131,3 +131,38 @@ test("rejects sparse or accessor-backed candidate arrays", () => {
   assert.throws(() => validateSearchCandidates(accessor, context(), now), BadRequestException);
   assert.equal(invoked, false);
 });
+
+
+test("rejects proxy-backed trusted records and request arrays before invoking traps", () => {
+  let invoked = false;
+  const proxyContext = new Proxy(context(), {
+    get() { invoked = true; throw new Error("proxy get trap must not execute"); },
+    ownKeys() { invoked = true; throw new Error("proxy ownKeys trap must not execute"); }
+  });
+  assert.throws(() => buildCrossDomainSearchPlan({ query: "course" }, proxyContext, now), BadRequestException);
+  assert.equal(invoked, false);
+
+  const proxyRequest = new Proxy({ query: "course" }, {
+    get() { invoked = true; throw new Error("proxy request get trap must not execute"); }
+  });
+  assert.throws(() => buildCrossDomainSearchPlan(proxyRequest, context(), now), BadRequestException);
+  assert.equal(invoked, false);
+
+  const proxyTypes = new Proxy(["course"], {
+    get() { invoked = true; throw new Error("proxy array get trap must not execute"); }
+  });
+  assert.throws(() => buildCrossDomainSearchPlan({ query: "course", resourceTypes: proxyTypes }, context(), now), BadRequestException);
+  assert.equal(invoked, false);
+
+  const proxyProjection = new Proxy(projection(), {
+    ownKeys() { invoked = true; throw new Error("proxy projection trap must not execute"); }
+  });
+  assert.throws(() => createSearchIndexProjection(proxyProjection, publisher(), now), BadRequestException);
+  assert.equal(invoked, false);
+
+  const proxyKeywords = new Proxy(["computing"], {
+    getOwnPropertyDescriptor() { invoked = true; throw new Error("proxy keyword trap must not execute"); }
+  });
+  assert.throws(() => createSearchIndexProjection(projection({ keywords: proxyKeywords }), publisher(), now), BadRequestException);
+  assert.equal(invoked, false);
+});

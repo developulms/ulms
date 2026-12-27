@@ -1,3 +1,4 @@
+import { types as utilTypes } from "node:util";
 import { BadRequestException, ForbiddenException } from "@nestjs/common";
 
 const RESOURCE_TYPES = new Set(["course", "course_offering", "learning_resource", "announcement", "library_resource", "report"]);
@@ -11,21 +12,28 @@ function bad(message: string): never { throw new BadRequestException(message); }
 function forbidden(message: string): never { throw new ForbiddenException(message); }
 
 function strictRecord(value: unknown, allowed: readonly string[], required: readonly string[], field: string): Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) bad(field + " must be a plain object.");
-  const prototype = Object.getPrototypeOf(value);
-  if (prototype !== Object.prototype && prototype !== null) bad(field + " must be a plain object.");
-  const keys = Reflect.ownKeys(value);
-  if (keys.some(key => typeof key !== "string" || !allowed.includes(key))) bad(field + " contains unsupported properties.");
-  for (const key of keys as string[]) {
-    const descriptor = Object.getOwnPropertyDescriptor(value, key);
-    if (!descriptor || descriptor.enumerable !== true || !("value" in descriptor)) bad(field + " must contain only enumerable data properties.");
+  if (!value || typeof value !== "object" || Array.isArray(value) || utilTypes.isProxy(value)) bad(field + " must be a plain object.");
+  try {
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) bad(field + " must be a plain object.");
+    const snapshot: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+    const keys = Reflect.ownKeys(value);
+    if (keys.some(key => typeof key !== "string" || !allowed.includes(key))) bad(field + " contains unsupported properties.");
+    for (const key of keys as string[]) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || descriptor.enumerable !== true || !("value" in descriptor)) bad(field + " must contain only enumerable data properties.");
+      snapshot[key] = descriptor.value;
+    }
+    for (const key of required) if (!Object.prototype.hasOwnProperty.call(snapshot, key)) bad(field + " is missing " + key + ".");
+    return snapshot;
+  } catch (error) {
+    if (error instanceof BadRequestException || error instanceof ForbiddenException) throw error;
+    bad(field + " could not be safely inspected.");
   }
-  for (const key of required) if (!Object.prototype.hasOwnProperty.call(value, key)) bad(field + " is missing " + key + ".");
-  return value as Record<string, unknown>;
 }
 
 function strictStringArray(value: unknown, field: string, min: number, max: number, pattern: RegExp): string[] {
-  if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype || value.length < min || value.length > max) bad(field + " must be a bounded ordinary array.");
+  if (!Array.isArray(value) || utilTypes.isProxy(value) || Object.getPrototypeOf(value) !== Array.prototype || value.length < min || value.length > max) bad(field + " must be a bounded ordinary array.");
   const keys = Reflect.ownKeys(value);
   if (keys.length !== value.length + 1 || !keys.includes("length")) bad(field + " must be dense and contain no extra properties.");
   const result: string[] = [];
