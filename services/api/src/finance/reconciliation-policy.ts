@@ -1,3 +1,5 @@
+import { types as utilTypes } from "node:util";
+
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,191}$/;
 const CURRENCY = /^[A-Z]{3}$/;
 const DIRECTIONS = new Set(["inflow", "outflow"]);
@@ -34,7 +36,7 @@ export type ReconciliationPreview = Readonly<{
 }>;
 
 function plain(value: unknown): value is Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  if (!value || typeof value !== "object" || Array.isArray(value) || utilTypes.isProxy(value)) return false;
   const prototype = Object.getPrototypeOf(value);
   return prototype === Object.prototype || prototype === null;
 }
@@ -49,7 +51,7 @@ function assertFields(value: Record<string, unknown>, allowed: Set<string>, labe
   }
 }
 function assertDenseArray(value: unknown, label: string): asserts value is unknown[] {
-  if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype || Reflect.ownKeys(value).length !== value.length + 1) {
+  if (!Array.isArray(value) || utilTypes.isProxy(value) || Object.getPrototypeOf(value) !== Array.prototype || Reflect.ownKeys(value).length !== value.length + 1) {
     throw new TypeError(label + " must be a dense native array.");
   }
   for (let index = 0; index < value.length; index += 1) {
