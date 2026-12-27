@@ -239,3 +239,8 @@ The separate WP plugin (#1167), MAC worker lifecycle (#1066), COM-002 (#1171) an
 ## Learning attendance hardening — 2026-12-27
 
 [PR #1183](https://github.com/developulms/ulms/pull/1183) hardens the attendance service request boundary against proxy-backed inputs and adds adversarial tests. It is a partial security increment only; the LRN attendance module remains in progress.
+
+
+## PPL-004 staff assignment hardening — 2026-12-27
+
+[PR #1184](https://github.com/developulms/ulms/pull/1184) adds proxy-safe staff assignment policy input validation and adversarial tests. This is a partial security increment; PPL-004 remains In progress.
