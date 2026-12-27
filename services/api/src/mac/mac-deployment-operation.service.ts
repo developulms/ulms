@@ -267,7 +267,7 @@ export class MacDeploymentOperationService implements OnModuleInit {
         : { "lease.fencingToken": expectedFencingToken };
       const result = await this.store.updateOne(
         { tenantId, operationId, state: "queued", version: operation.version, ...leaseFilter },
-        { $set: { lease, updatedAt: asOf }, $inc: { version: 1 } } as UpdateFilter<DeploymentOperation>,
+        { $set: { lease, updatedAt: asOf }, $inc: { version: 1 } } as unknown as UpdateFilter<DeploymentOperation>,
         session
       );
       if (result.modifiedCount !== 1) throw new ConflictException("Worker lease was claimed or operation changed concurrently.");
