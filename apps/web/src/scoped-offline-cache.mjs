@@ -271,19 +271,38 @@ export function createIndexedDbOfflineStorage({
   }
   let databasePromise;
   const database = () => {
-    if (!databasePromise) databasePromise = new Promise((resolve, reject) => {
-      const request = indexedDBFactory.open(databaseName, 1);
-      request.onupgradeneeded = () => {
-        const db = request.result;
-        if (!db.objectStoreNames.contains("entries")) {
-          const store = db.createObjectStore("entries", { keyPath: "key" });
-          store.createIndex("scope", "scope", { unique: false });
-          store.createIndex("expiresAt", "expiresAt", { unique: false });
-        }
-      };
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error || new Error("OFFLINE_DATABASE_OPEN_FAILED"));
-    });
+    if (!databasePromise) {
+      let connectionPromise;
+      const attempt = new Promise((resolve, reject) => {
+        const request = indexedDBFactory.open(databaseName, 1);
+        request.onupgradeneeded = () => {
+          const db = request.result;
+          if (!db.objectStoreNames.contains("entries")) {
+            const store = db.createObjectStore("entries", { keyPath: "key" });
+            store.createIndex("scope", "scope", { unique: false });
+            store.createIndex("expiresAt", "expiresAt", { unique: false });
+          }
+        };
+        request.onsuccess = () => {
+          const db = request.result;
+          db.onversionchange = () => {
+            try { db.close(); }
+            finally {
+              if (databasePromise === connectionPromise) databasePromise = undefined;
+            }
+          };
+          resolve(db);
+        };
+        request.onerror = () => reject(request.error || new Error("OFFLINE_DATABASE_OPEN_FAILED"));
+      });
+      // A transient browser storage failure must not permanently poison this adapter.
+      // Version changes also invalidate the cached connection so later operations reopen it.
+      connectionPromise = attempt.catch(error => {
+        if (databasePromise === connectionPromise) databasePromise = undefined;
+        throw error;
+      });
+      databasePromise = connectionPromise;
+    }
     return databasePromise;
   };
   const run = async (mode, operation) => {

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bindScopedOfflineCacheLifecycle, createScopedOfflineCache } from "./scoped-offline-cache.mjs";
+import { bindScopedOfflineCacheLifecycle, createScopedOfflineCache, createIndexedDbOfflineStorage } from "./scoped-offline-cache.mjs";
 
 function memoryStorage() {
   const entries = new Map();
@@ -323,4 +323,70 @@ test("public cache writes retain the original tenant and subject when caller inp
   await pending;
   assert.deepEqual(await cache.get(base), { title: "stable scope" });
   assert.equal(await cache.get({ ...base, tenantId: "tenant-b", subjectId: "user-2" }), null);
+});
+
+
+test("retries IndexedDB database opening after a transient failure", async () => {
+  let attempts = 0;
+  const database = {
+    transaction() {
+      const transaction = { objectStore() { return { get() { return { result: null }; } }; } };
+      queueMicrotask(() => transaction.oncomplete?.());
+      return transaction;
+    }
+  };
+  const indexedDBFactory = {
+    open() {
+      attempts += 1;
+      const request = {};
+      queueMicrotask(() => {
+        if (attempts === 1) {
+          request.error = new Error("temporary storage failure");
+          request.onerror?.();
+        } else {
+          request.result = database;
+          request.onsuccess?.();
+        }
+      });
+      return request;
+    }
+  };
+  const storage = createIndexedDbOfflineStorage({ indexedDBFactory, keyRange: { only: value => value } });
+  await assert.rejects(storage.get("offline-key"), /temporary storage failure/);
+  assert.equal(await storage.get("offline-key"), null);
+  assert.equal(attempts, 2);
+});
+
+
+test("reopens the IndexedDB connection after a version-change event", async () => {
+  let attempts = 0;
+  const connections = [];
+  const indexedDBFactory = {
+    open() {
+      attempts += 1;
+      const database = {
+        closed: false,
+        close() { this.closed = true; },
+        transaction() {
+          const transaction = { objectStore() { return { get() { return { result: null }; } }; } };
+          queueMicrotask(() => transaction.oncomplete?.());
+          return transaction;
+        }
+      };
+      connections.push(database);
+      const request = {};
+      queueMicrotask(() => {
+        request.result = database;
+        request.onsuccess?.();
+      });
+      return request;
+    }
+  };
+  const storage = createIndexedDbOfflineStorage({ indexedDBFactory, keyRange: { only: value => value } });
+  assert.equal(await storage.get("offline-key"), null);
+  assert.equal(attempts, 1);
+  connections[0].onversionchange();
+  assert.equal(connections[0].closed, true);
+  assert.equal(await storage.get("offline-key"), null);
+  assert.equal(attempts, 2);
 });
