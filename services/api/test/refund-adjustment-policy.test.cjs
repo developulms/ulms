@@ -74,3 +74,16 @@ test("binds refund payment, learner and account to trusted payment context", () 
   assert.throws(() => createRefundRequest({ ...input, accountReference: "account-other" }, context), /trusted original payment context/);
   assert.throws(() => createRefundRequest(input, { ...context, paymentId: "payment-other" }), /trusted original payment context/);
 });
+
+test("requires canonical UTC whole seconds or exactly three fractional digits", () => {
+  for (const requestedAt of ["2026-12-20T10:00:00Z", "2026-12-20T10:00:00.123Z"]) {
+    assert.equal(createRefundRequest({ ...input, requestedAt }, context).requestedAt, requestedAt === "2026-12-20T10:00:00Z" ? "2026-12-20T10:00:00.000Z" : requestedAt);
+  }
+  for (const requestedAt of ["2026-12-20T10:00:00.1Z", "2026-12-20T10:00:00.12Z", "2026-12-20T10:00:00+01:00", "2026-02-30T10:00:00.000Z"]) {
+    assert.throws(() => createRefundRequest({ ...input, requestedAt }, context), TypeError);
+  }
+  assert.throws(() => validateRefundApproval({
+    refundId: "refund-001", requesterId: "staff-1", approverId: "staff-2",
+    approvedAt: "2026-12-20T10:10:00.12Z", authorizationReference: "grant-1", auditReference: "audit-1"
+  }), TypeError);
+});
