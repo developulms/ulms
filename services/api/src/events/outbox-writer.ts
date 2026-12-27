@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
+import { types as utilTypes } from "node:util";
 import { ClientSession, Document } from "mongodb";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
@@ -12,6 +13,30 @@ const MAX_PAYLOAD_NODES = 10_000;
 const MAX_AGGREGATE_TYPE_LENGTH = 128;
 const MAX_AGGREGATE_ID_LENGTH = 256;
 const BLOCKED_KEYS = new Set(["__proto__", "prototype", "constructor"]);
+
+function snapshotOutboxEvent(input: unknown): NewOutboxEvent {
+  if (!input || typeof input !== "object" || utilTypes.isProxy(input) || Array.isArray(input)) {
+    throw new Error("Outbox event must be an ordinary data record.");
+  }
+  try {
+    const prototype = Object.getPrototypeOf(input);
+    if (prototype !== Object.prototype && prototype !== null) throw new Error();
+    const allowed = new Set(["eventType", "schemaVersion", "aggregateType", "aggregateId", "payload"]);
+    const keys = Reflect.ownKeys(input);
+    if (keys.length !== allowed.size || keys.some((key) => typeof key !== "string" || !allowed.has(key))) {
+      throw new Error();
+    }
+    const values: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+    for (const key of keys as string[]) {
+      const descriptor = Object.getOwnPropertyDescriptor(input, key);
+      if (!descriptor || descriptor.enumerable !== true || !("value" in descriptor)) throw new Error();
+      values[key] = descriptor.value;
+    }
+    return values as unknown as NewOutboxEvent;
+  } catch {
+    throw new Error("Outbox event must contain only own enumerable data properties.");
+  }
+}
 
 function snapshotJsonDocument(input: unknown): Document {
   let nodes = 0;
@@ -50,6 +75,7 @@ function snapshotJsonDocument(input: unknown): Document {
       return value;
     }
     if (typeof value !== "object") throw new Error("Outbox payload must contain only JSON-compatible values.");
+    if (utilTypes.isProxy(value)) throw new Error("Outbox payload must not contain Proxy-backed values.");
     if (ancestors.has(value)) throw new Error("Outbox payload must not contain cycles.");
     ancestors.add(value);
 
@@ -122,14 +148,15 @@ export class OutboxWriter {
     if (!session || session.hasEnded || !session.inTransaction()) {
       throw new Error("A live MongoDB transaction session is required to append an outbox event.");
     }
-    if (!/^[a-z][a-z0-9_.-]{2,127}$/.test(event.eventType)) {
+    const source = snapshotOutboxEvent(event);
+    if (!/^[a-z][a-z0-9_.-]{2,127}$/.test(source.eventType)) {
       throw new Error("Invalid outbox event type.");
     }
-    if (!Number.isInteger(event.schemaVersion) || event.schemaVersion < 1) {
+    if (!Number.isInteger(source.schemaVersion) || event.schemaVersion < 1) {
       throw new Error("Outbox schemaVersion must be a positive integer.");
     }
     if (
-      typeof event.aggregateType !== "string" ||
+      typeof source.aggregateType !== "string" ||
       event.aggregateType.length === 0 ||
       event.aggregateType.length > MAX_AGGREGATE_TYPE_LENGTH ||
       event.aggregateType !== event.aggregateType.trim()
@@ -137,7 +164,7 @@ export class OutboxWriter {
       throw new Error("Outbox aggregate type must be a non-empty, trimmed string of at most 128 characters.");
     }
     if (
-      typeof event.aggregateId !== "string" ||
+      typeof source.aggregateId !== "string" ||
       event.aggregateId.length === 0 ||
       event.aggregateId.length > MAX_AGGREGATE_ID_LENGTH ||
       event.aggregateId !== event.aggregateId.trim()
@@ -145,14 +172,14 @@ export class OutboxWriter {
       throw new Error("Outbox aggregate identifier must be a non-empty, trimmed string of at most 256 characters.");
     }
 
-    const payload = snapshotJsonDocument(event.payload);
+    const payload = snapshotJsonDocument(source.payload);
     const tenantId = this.tenantContext.tenantId;
     const eventId = randomUUID();
     const now = new Date();
     const record: OutboxEvent = {
       _id: eventId,
       tenantId,
-      eventType: event.eventType,
+      eventType: source.eventType,
       schemaVersion: event.schemaVersion,
       aggregateType: event.aggregateType,
       aggregateId: event.aggregateId,
