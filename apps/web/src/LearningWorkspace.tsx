@@ -137,7 +137,7 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
       setCourseSpacesState("unavailable");
       setCourseSpacesMessage("Your session has expired. Sign in again to access course spaces.");
       setOfferingState("unauthorized");
-      setMessage("Your session has expired. Sign in again to access learning assignments and submissions.");
+      setMessage("Your session has expired. Sign in again to access course offerings, assignments and submissions.");
     };
     window.addEventListener("ulms:tenant-context-changed", handleTenantChange);
     window.addEventListener("ulms:session-expired", handleSessionExpired);
