@@ -24,7 +24,7 @@ test("fails closed when terminal loan evidence is ambiguous, stale or assessed b
 
 test("rejects proxy-backed charge evidence and event arrays before invoking traps",()=>{
  let invoked=false;
- const current=checkout();
+ const current=returnLibraryLoan(checkout(),tenant,{expectedVersion:1,returnedAt:"2026-12-16T10:00:00.000Z",returnedBy:"librarian-002",reason:"Returned for proxy evidence test"});
  const proxyInput=new Proxy(input(),{get(){invoked=true;throw new Error("charge input trap must not execute");}});
  assert.throws(()=>assessLibraryCharges(proxyInput,tenant,current,policy(),null),BadRequestException);
  assert.equal(invoked,false);
