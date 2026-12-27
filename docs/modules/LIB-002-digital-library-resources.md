@@ -44,3 +44,8 @@ The current-main LIB-002 replacement branch now adds a tenant-scoped MongoDB Nat
 - Tests cover transactional creation, role/licence/parent filtering, hostile input snapshots, lifecycle transitions, stale writes and terminal archive.
 
 This increment does **not** close the acceptance items above. Provider host allowlists/adapters, license registry linkage to the existing policy evaluator, atomic concurrency leases, provider entitlements/delivery, lifecycle controls in the frontend, MAC/MAD administration/observability, offline/device integration, replica-set cross-tenant/concurrency tests and browser accessibility/E2E remain outstanding. Exact-head CI is pending; this is not a verified or completed module.
+
+
+### Timestamp validator correction — 27 December 2026
+
+The first exact-head workspace test run exposed an incorrectly escaped timestamp regular expression in the lifecycle compare-and-set input validator. The validator now uses the intended canonical UTC ISO-8601 pattern, and stale canonical timestamps reach the concurrency conflict check rather than being rejected as malformed input. The regression is included in the next exact-head full API test run.
