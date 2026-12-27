@@ -1,4 +1,5 @@
 import { ForbiddenException, Injectable, ServiceUnavailableException } from "@nestjs/common";
+import type { ClientSession } from "mongodb";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { TenantNoticeAudience } from "./audiences.types";
@@ -34,7 +35,7 @@ export class NoticeAudienceRecipientResolver {
     private readonly context: TenantContextService
   ) {}
 
-  async resolve(audience: TenantNoticeAudience): Promise<string[]> {
+  async resolve(audience: TenantNoticeAudience, session?: ClientSession): Promise<string[]> {
     if (!audience || typeof audience !== "object" ||
       (audience.matchMode !== "any" && audience.matchMode !== "all") ||
       !validSelectors(audience.roleCodes, /^[a-z][a-z0-9._:-]{1,63}$/) ||
@@ -67,7 +68,7 @@ export class NoticeAudienceRecipientResolver {
       : { $or: dimensions };
     const rows = await this.collections
       .forCollection<TenantMembership>("tenant_memberships")
-      .find({ tenantId, status: "active", ...selector })
+      .find({ tenantId, status: "active", ...selector }, session)
       .sort({ subjectId: 1 })
       .limit(MAX_RECIPIENTS + 1)
       .toArray();
