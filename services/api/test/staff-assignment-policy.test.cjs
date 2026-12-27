@@ -41,3 +41,20 @@ test("rejects accessor-backed existing assignments without invoking getters",()=
  assert.throws(()=>validateStaffAssignment(input(),availability,[unsafe]),BadRequestException);
  assert.equal(invoked,false);
 });
+
+
+test("rejects proxy-backed assignment records and arrays before invoking reflection traps",()=>{
+ let trapCalls=0;
+ const hostileInput=new Proxy(input(),{getPrototypeOf(){trapCalls+=1;throw new Error("prototype trap");}});
+ assert.throws(()=>validateStaffAssignment(hostileInput,availability,[]),BadRequestException);
+ assert.equal(trapCalls,0);
+ const hostileAvailability=new Proxy(availability,{ownKeys(){trapCalls+=1;throw new Error("array keys trap");}});
+ assert.throws(()=>validateStaffAssignment(input(),hostileAvailability,[]),BadRequestException);
+ assert.equal(trapCalls,0);
+ const hostileWindow=new Proxy(availability[0],{getOwnPropertyDescriptor(){trapCalls+=1;throw new Error("window descriptor trap");}});
+ assert.throws(()=>validateStaffAssignment(input(),[hostileWindow],[]),BadRequestException);
+ assert.equal(trapCalls,0);
+ const hostileExisting=new Proxy([assignment()],{getPrototypeOf(){trapCalls+=1;throw new Error("existing array prototype trap");}});
+ assert.throws(()=>validateStaffAssignment(input(),availability,hostileExisting),BadRequestException);
+ assert.equal(trapCalls,0);
+});
