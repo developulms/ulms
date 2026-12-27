@@ -1540,3 +1540,19 @@ All five increments remain **partial module work**, not module completion. The p
 **Cross-repository parity:** these five policy hardening increments are confirmed on developulms/ulms only at this checkpoint. Their equivalent source/test changes have not been verified in helloinnovators4/ulms; do not claim source-code parity from mirrored documentation. Port each increment only after mapping the companion repository's corresponding module contracts, file layout, tests and toolchain.
 
 The 25 December global research checkpoint is merged in both repositories (primary PR #1160; companion PR #391). Research/documentation parity is not runtime or source parity.
+
+
+## Parallel delivery checkpoint — 27 December 2026
+
+The current development-repository delivery programme has three concurrent backend/security tracks in addition to the previously recorded WordPress gateway work:
+
+| Track | Development repository evidence | Latest exact-head status at checkpoint | Acceptance boundary |
+|---|---|---|---|
+| LIB-002 digital library | [PR #1249](https://github.com/developulms/ulms/pull/1249), head `145fd29080b4d48398e57481f7d55844b8f80528` | Governance and dependency review passed; API image, CodeQL and full CI running. An earlier full API run exposed three lifecycle-test failures from a malformed timestamp regex; fixed in `0b218c42`, with documentation follow-up at the recorded PR head. | Partial lifecycle implementation only; provider adapters, frontend lifecycle controls, real entitlements, replica-set cross-tenant/concurrency tests and browser acceptance remain open. |
+| COM-002 audience targeting | [PR #1169](https://github.com/developulms/ulms/pull/1169), head `991b318814ecc88c751f7d4df3b7c56418dbf8c8` | Governance passed; API image, CodeQL and full CI running; dependency review pending. | Persisted selectors are now strictly validated before membership queries. Cohort resolution remains fail-closed pending authoritative tenant-scoped enrolment integration. |
+| MAC-002 platform configuration | [PR #743](https://github.com/developulms/ulms/pull/743), head `cc40e8a677723f86dcfc7387b6eb924817068543` | Workspace test/build running; governance and TypeScript/JavaScript analysis queued at checkpoint. | Policy-contract hardening only. PR is stacked on the older execution branch and GitHub reports dirty/non-mergeable ancestry; no merge until safely reconciled and exact-head CI passes. |
+| WordPress gateway | [PR #1167](https://github.com/developulms/ulms/pull/1167), head `95888dc1f3ae0df191b5a052f84179b4deb1efeb` | Exact-head PHP 8.0/8.2/8.4 smoke, WordPress runtime, Plugin Check, API validation and packaging passed. | Draft remains open; external IdP, WordPress.org/release, production and wider integration acceptance remain outstanding. |
+
+**Repository parity boundary:** the original repository's current tree uses the legacy `DOCS/` layout and does not contain the corresponding development-repository paths `services/api/src/library/library-digital.service.ts`, `services/api/src/notifications/notice-audience-recipient-resolver.ts` or `services/api/src/platform/platform-config-policy.ts`. Therefore the source-code increments above are currently committed only to `developulms/ulms`; this checkpoint mirrors their evidence and acceptance status, not executable source parity. Do not copy these files into the original repository without reconciling its distinct package layout, API architecture, toolchain, tests and tenant foundation.
+
+The 91-module catalogue remains 91 In Progress / 0 Planned / 0 fully verified at the current recorded checkpoint. In Progress includes partial foundations. No module completion, production deployment, or live replica-set/provider acceptance is inferred from these PRs. No draft PR was merged in this checkpoint.
