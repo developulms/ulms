@@ -20,3 +20,50 @@ test("rejects future event/verification timestamps and cross-tenant processing",
 test("requires provider reference before applying events",()=>{const p=createPaymentIntent(intentInput(),tenant);assert.throws(()=>applyVerifiedPaymentEvent(p,event(),tenant,proof()),BadRequestException);});
 test("rejects verified payment events that predate intent creation or occur after expiry",()=>{const p=intent();assert.throws(()=>applyVerifiedPaymentEvent(p,event({occurredAt:"2026-12-01T09:59:59.999Z",receivedAt:"2026-12-01T10:00:00.000Z"}),tenant,proof({verifiedAt:"2026-12-01T10:00:00.000Z"})),BadRequestException);assert.throws(()=>applyVerifiedPaymentEvent(p,event({occurredAt:"2026-12-02T10:00:00.001Z",receivedAt:"2026-12-02T10:00:01.000Z"}),tenant,proof({verifiedAt:"2026-12-02T10:00:00.500Z"})),BadRequestException);});
 test("accepts delayed delivery when the provider event occurred inside the intent validity window",()=>{const p=intent();const delayed=applyVerifiedPaymentEvent(p,event({occurredAt:"2026-12-02T09:59:59.000Z",receivedAt:"2026-12-02T10:05:00.000Z"}),tenant,proof({verifiedAt:"2026-12-02T10:04:59.000Z"}));assert.equal(delayed.status,"authorized");assert.equal(delayed.events[0].occurredAt,"2026-12-02T09:59:59.000Z");});
+
+test("rejects Proxy-backed intent, event and verification records without invoking traps",()=>{
+  let trapCalls=0;
+  const hostile=value=>new Proxy(value,{getPrototypeOf(){trapCalls++;throw new Error("prototype trap");},ownKeys(){trapCalls++;throw new Error("keys trap");},getOwnPropertyDescriptor(){trapCalls++;throw new Error("descriptor trap");}});
+  assert.throws(()=>createPaymentIntent(hostile(intentInput()),tenant),BadRequestException);
+  assert.throws(()=>bindProviderPaymentReference(createPaymentIntent(intentInput(),tenant),tenant,hostile({providerPaymentRef:"provider-payment-001"})),BadRequestException);
+  assert.throws(()=>applyVerifiedPaymentEvent(intent(),hostile(event()),tenant,proof()),BadRequestException);
+  assert.throws(()=>applyVerifiedPaymentEvent(intent(),event(),tenant,hostile(proof())),BadRequestException);
+  assert.equal(trapCalls,0);
+});
+test("rejects accessor, symbol and non-enumerable record fields without invoking getters",()=>{
+  let getterCalls=0;
+  const accessor=intentInput();
+  Object.defineProperty(accessor,"intentId",{enumerable:true,get(){getterCalls++;return "intent-001";}});
+  const symbolField={...intentInput(),[Symbol("hidden")]:true};
+  const nonEnumerable={...intentInput()};
+  Object.defineProperty(nonEnumerable,"hidden",{value:true,enumerable:false});
+  assert.throws(()=>createPaymentIntent(accessor,tenant),BadRequestException);
+  assert.throws(()=>createPaymentIntent(symbolField,tenant),BadRequestException);
+  assert.throws(()=>createPaymentIntent(nonEnumerable,tenant),BadRequestException);
+  assert.equal(getterCalls,0);
+});
+test("rejects Proxy-backed, sparse, accessor and decorated payment event history",()=>{
+  let trapCalls=0,getterCalls=0;
+  const proxyEvents=new Proxy([],{get(){trapCalls++;throw new Error("array get trap");},ownKeys(){trapCalls++;throw new Error("array keys trap");}});
+  const base=intent();
+  assert.throws(()=>applyVerifiedPaymentEvent({...base,events:proxyEvents},event(),tenant,proof()),BadRequestException);
+  const sparse=[];sparse.length=1;
+  assert.throws(()=>applyVerifiedPaymentEvent({...base,events:sparse},event(),tenant,proof()),BadRequestException);
+  const accessor=[{providerEventId:"prior-event"}];
+  Object.defineProperty(accessor,"0",{enumerable:true,get(){getterCalls++;return {providerEventId:"prior-event"};}});
+  assert.throws(()=>applyVerifiedPaymentEvent({...base,events:accessor},event(),tenant,proof()),BadRequestException);
+  const decorated=[];decorated.extra="unexpected";
+  assert.throws(()=>applyVerifiedPaymentEvent({...base,events:decorated},event(),tenant,proof()),BadRequestException);
+  assert.equal(trapCalls,0);
+  assert.equal(getterCalls,0);
+});
+
+test("rejects revoked Proxy records and event arrays as controlled policy errors",()=>{
+  const revokedRecord=Proxy.revocable(intentInput(),{});
+  revokedRecord.revoke();
+  assert.throws(()=>createPaymentIntent(revokedRecord.proxy,tenant),BadRequestException);
+  const revokedArray=Proxy.revocable([],{});
+  revokedArray.revoke();
+  const base=intent();
+  assert.throws(()=>applyVerifiedPaymentEvent({...base,events:revokedArray.proxy},event(),tenant,proof()),BadRequestException);
+});
