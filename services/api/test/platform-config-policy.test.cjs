@@ -20,6 +20,14 @@ test("secrets are references only and sensitive names reject plaintext", () => {
   });
   assert.equal(secret.secretReference, "secret://vault/ulms/database-password#v4");
   assert.throws(() => createPlatformConfigChange({ ...base, key: "DATABASE_PASSWORD" }), TypeError);
+  assert.throws(() => createPlatformConfigChange({ ...base, key: "AWS_ACCESS_KEY_ID" }), TypeError);
+  for (const secretReference of [
+    "secret://vault/../outside", "secret://vault/ulms//password", "secret://vault/ulms/./password"
+  ]) {
+    assert.throws(() => createPlatformConfigChange({
+      ...base, valueKind: "secret_reference", value: undefined, secretReference
+    }), TypeError);
+  }
   assert.throws(() => createPlatformConfigChange({
     ...base, valueKind: "secret_reference", value: "raw-secret",
     secretReference: "secret://vault/secret"
