@@ -62,31 +62,48 @@ test("fails closed on hostile proxy reflection for records and arrays", () => {
   const badPrototype = new Proxy(base, {
     getPrototypeOf() { throw new Error("prototype trap"); }
   });
-  assert.throws(() => normalizeResponsibilityAssignment(badPrototype), /safely inspected/);
+  assert.throws(() => normalizeResponsibilityAssignment(badPrototype), /non-proxy object/);
 
   const badKeys = new Proxy(base, {
     ownKeys() { throw new Error("ownKeys trap"); }
   });
-  assert.throws(() => normalizeResponsibilityAssignment(badKeys), /safely inspected/);
+  assert.throws(() => normalizeResponsibilityAssignment(badKeys), /non-proxy object/);
 
   const badDescriptor = new Proxy(base, {
     getOwnPropertyDescriptor() { throw new Error("descriptor trap"); }
   });
-  assert.throws(() => normalizeResponsibilityAssignment(badDescriptor), /safely inspected/);
+  assert.throws(() => normalizeResponsibilityAssignment(badDescriptor), /non-proxy object/);
 
   const badArray = new Proxy([assignment()], {
     ownKeys() { throw new Error("array ownKeys trap"); }
   });
-  assert.throws(() => findResponsibilityAssignmentConflicts(badArray), /safely inspected/);
+  assert.throws(() => findResponsibilityAssignmentConflicts(badArray), /non-proxy plain array/);
 });
 
 
 test("fails closed on revoked proxy records and arrays", () => {
   const record = Proxy.revocable(assignment(), {});
   record.revoke();
-  assert.throws(() => normalizeResponsibilityAssignment(record.proxy), /safely inspected/);
+  assert.throws(() => normalizeResponsibilityAssignment(record.proxy), /non-proxy object/);
 
   const values = Proxy.revocable([assignment()], {});
   values.revoke();
-  assert.throws(() => findResponsibilityAssignmentConflicts(values.proxy), /safely inspected/);
+  assert.throws(() => findResponsibilityAssignmentConflicts(values.proxy), /non-proxy plain array/);
+});
+
+
+test("rejects proxy-backed responsibility records and arrays before executing reflection traps",()=>{
+ let trapCalls=0;
+ const hostileRecords=[
+  new Proxy(assignment(),{getPrototypeOf(){trapCalls+=1;throw new Error("prototype trap");}}),
+  new Proxy(assignment(),{ownKeys(){trapCalls+=1;throw new Error("ownKeys trap");}}),
+  new Proxy(assignment(),{getOwnPropertyDescriptor(){trapCalls+=1;throw new Error("descriptor trap");}})
+ ];
+ for(const value of hostileRecords){
+  assert.throws(()=>normalizeResponsibilityAssignment(value),/non-proxy object/);
+  assert.equal(trapCalls,0);
+ }
+ const hostileArray=new Proxy([assignment()],{ownKeys(){trapCalls+=1;throw new Error("array keys trap");}});
+ assert.throws(()=>findResponsibilityAssignmentConflicts(hostileArray),/non-proxy plain array/);
+ assert.equal(trapCalls,0);
 });
