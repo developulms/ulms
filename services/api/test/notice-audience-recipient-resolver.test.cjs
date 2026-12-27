@@ -142,6 +142,19 @@ test("rejects oversized and decorated selector arrays before membership queries"
   assert.equal(calls.length, 0);
 });
 
+test("rejects unknown policy properties and malformed tenant identifiers", async () => {
+  const { resolver, calls } = setup([]);
+  await assert.rejects(
+    resolver.resolve({ ...audience, tenantId: " university-a" }),
+    ServiceUnavailableException
+  );
+  await assert.rejects(
+    resolver.resolve({ ...audience, unexpected: true }),
+    ServiceUnavailableException
+  );
+  assert.equal(calls.length, 0);
+});
+
 test("snapshots and deduplicates selector identifiers before querying memberships", async () => {
   const { resolver, calls } = setup([
     { tenantId: "university-a", subjectId: "user-2", status: "active", roles: ["student"] }
