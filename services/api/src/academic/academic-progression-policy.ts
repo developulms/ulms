@@ -1,3 +1,5 @@
+import { types as utilTypes } from "node:util";
+
 export interface AcademicProgressionPolicy {
   readonly version: string;
   readonly gpaScaleMaximum: number;
@@ -20,39 +22,63 @@ export type ProgressionFailureCode =
   | "MINIMUM_EARNED_CREDITS_NOT_MET"
   | "OUTSTANDING_CREDITS_EXCEEDED"
   | "MINIMUM_COMPLETED_TERMS_NOT_MET";
-export type ProgressionReviewReason =
-  | "PENDING_GRADES"
-  | "ACTIVE_APPEAL"
-  | "TRANSFER_CREDIT_PENDING";
+export type ProgressionReviewReason = "PENDING_GRADES" | "ACTIVE_APPEAL" | "TRANSFER_CREDIT_PENDING";
 export type ProgressionDecision =
   | { readonly outcome: "eligible" }
   | { readonly outcome: "not_eligible"; readonly failedCriteria: readonly ProgressionFailureCode[] }
   | { readonly outcome: "review_required"; readonly reasons: readonly ProgressionReviewReason[] };
+
+const POLICY_FIELDS = ["version","gpaScaleMaximum","minimumGpa","minimumEarnedCredits","maximumOutstandingCredits","minimumCompletedTerms"] as const;
+const SNAPSHOT_FIELDS = ["cumulativeGpa","earnedCredits","outstandingCredits","completedTerms","pendingGradeCount","activeAppeal","transferCreditPending"] as const;
+
+/** Reject Proxy objects before reflection, then snapshot own enumerable data properties only. */
+function snapshotRecord(value: unknown, fields: readonly string[]): Record<string, unknown> | undefined {
+  if (typeof value !== "object" || value === null || Array.isArray(value) || utilTypes.isProxy(value)) return undefined;
+  try {
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) return undefined;
+    const keys = Reflect.ownKeys(value);
+    if (keys.length !== fields.length) return undefined;
+    const allowed = new Set(fields);
+    const snapshot = Object.create(null) as Record<string, unknown>;
+    for (const key of keys) {
+      if (typeof key !== "string" || !allowed.has(key)) return undefined;
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || !descriptor.enumerable || !Object.prototype.hasOwnProperty.call(descriptor, "value")) return undefined;
+      snapshot[key] = descriptor.value;
+    }
+    return snapshot;
+  } catch {
+    return undefined;
+  }
+}
 function finiteNonNegative(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0;
 }
 function wholeNonNegative(value: unknown): value is number {
   return finiteNonNegative(value) && Number.isSafeInteger(value);
 }
+
 /**
  * Evaluates configurable academic progression criteria against a supplied,
- * already-authorized academic snapshot. This is advisory policy evaluation:
- * it does not change enrolment, publish standing, resolve appeals or override
- * institutional/registrar review. The caller must enforce tenant and record scope.
+ * already-authorized academic snapshot. Advisory only; it never changes
+ * enrolment, publishes standing, resolves appeals or overrides registrar review.
  */
 export function evaluateAcademicProgression(
-  policy: AcademicProgressionPolicy,
-  snapshot: AcademicProgressionSnapshot
+  policyInput: AcademicProgressionPolicy,
+  snapshotInput: AcademicProgressionSnapshot
 ): ProgressionDecision | { readonly outcome: "invalid_input" } {
-  if (
-    !policy || typeof policy.version !== "string" || policy.version.trim().length === 0 ||
+  const policy = snapshotRecord(policyInput, POLICY_FIELDS);
+  const snapshot = snapshotRecord(snapshotInput, SNAPSHOT_FIELDS);
+  if (!policy || !snapshot ||
+    typeof policy.version !== "string" || policy.version.trim().length === 0 || policy.version.length > 64 ||
+    /[\u0000-\u001f\u007f]/.test(policy.version) ||
     !finiteNonNegative(policy.gpaScaleMaximum) || policy.gpaScaleMaximum === 0 ||
     !finiteNonNegative(policy.minimumGpa) || policy.minimumGpa > policy.gpaScaleMaximum ||
     !finiteNonNegative(policy.minimumEarnedCredits) ||
     !finiteNonNegative(policy.maximumOutstandingCredits) ||
     !wholeNonNegative(policy.minimumCompletedTerms) ||
-    !snapshot || !finiteNonNegative(snapshot.cumulativeGpa) ||
-    snapshot.cumulativeGpa > policy.gpaScaleMaximum ||
+    !finiteNonNegative(snapshot.cumulativeGpa) || snapshot.cumulativeGpa > policy.gpaScaleMaximum ||
     !finiteNonNegative(snapshot.earnedCredits) ||
     !finiteNonNegative(snapshot.outstandingCredits) ||
     !wholeNonNegative(snapshot.completedTerms) ||
@@ -65,7 +91,7 @@ export function evaluateAcademicProgression(
   if (snapshot.pendingGradeCount > 0) reviewReasons.push("PENDING_GRADES");
   if (snapshot.activeAppeal) reviewReasons.push("ACTIVE_APPEAL");
   if (snapshot.transferCreditPending) reviewReasons.push("TRANSFER_CREDIT_PENDING");
-  if (reviewReasons.length > 0) return { outcome: "review_required", reasons: reviewReasons };
+  if (reviewReasons.length > 0) return Object.freeze({ outcome: "review_required", reasons: Object.freeze(reviewReasons) });
 
   const failedCriteria: ProgressionFailureCode[] = [];
   if (snapshot.cumulativeGpa < policy.minimumGpa) failedCriteria.push("MINIMUM_GPA_NOT_MET");
@@ -73,6 +99,6 @@ export function evaluateAcademicProgression(
   if (snapshot.outstandingCredits > policy.maximumOutstandingCredits) failedCriteria.push("OUTSTANDING_CREDITS_EXCEEDED");
   if (snapshot.completedTerms < policy.minimumCompletedTerms) failedCriteria.push("MINIMUM_COMPLETED_TERMS_NOT_MET");
   return failedCriteria.length
-    ? { outcome: "not_eligible", failedCriteria }
-    : { outcome: "eligible" };
+    ? Object.freeze({ outcome: "not_eligible", failedCriteria: Object.freeze(failedCriteria) })
+    : Object.freeze({ outcome: "eligible" });
 }
