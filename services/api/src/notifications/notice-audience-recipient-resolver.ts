@@ -13,9 +13,9 @@ interface TenantMembership {
 interface AudienceSnapshot {
   tenantId: string;
   matchMode: "any" | "all";
-  roleCodes: string[];
-  cohortIds: string[];
-  userIds: string[];
+  roleCodes: readonly string[];
+  cohortIds: readonly string[];
+  userIds: readonly string[];
 }
 
 const MAX_RECIPIENTS = 5_000;
