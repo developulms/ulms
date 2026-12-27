@@ -61,3 +61,9 @@ test("rejects symbol and non-enumerable fields", () => {
   assert.throws(() => createRefundRequest(withSymbol, context), /symbol fields/);
   assert.throws(() => createRefundRequest(withHidden, context), /enumerable data properties/);
 });
+
+test("accepts valid UTC instants and rejects normalized dates and control characters", () => {
+  assert.equal(createRefundRequest({ ...input, requestedAt: "2026-12-20T10:00:00.123Z" }, context).requestedAt, "2026-12-20T10:00:00.123Z");
+  assert.throws(() => createRefundRequest({ ...input, requestedAt: "2026-02-30T10:00:00Z" }, context), TypeError);
+  assert.throws(() => createRefundRequest({ ...input, reason: "Invalid\\u0001rationale" }, context), TypeError);
+});
