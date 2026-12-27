@@ -35,6 +35,7 @@ test("rejects invalid identifiers, dates, currency and policy amounts", () => {
   assert.throws(() => assessLibraryFine({ ...valid, dueAt: "not-a-date" }), TypeError);
   assert.throws(() => assessLibraryFine({ ...valid, assessedAt: "2026-11-30T10:00:00Z" }), RangeError);
   assert.throws(() => assessLibraryFine({ ...valid, currency: "eur" }), TypeError);
+  assert.throws(() => assessLibraryFine({ ...valid, currency: "ZZZ" }), TypeError);
   assert.throws(() => assessLibraryFine({ ...valid, gracePeriodDays: -1 }), RangeError);
   assert.throws(() => assessLibraryFine({ ...valid, dailyRateMinor: 0 }), RangeError);
   assert.throws(() => assessLibraryFine({ ...valid, maximumFineMinor: Number.MAX_SAFE_INTEGER + 1 }), RangeError);
