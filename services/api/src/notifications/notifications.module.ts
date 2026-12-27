@@ -6,10 +6,12 @@ import { NotificationsController } from "./notifications.controller";
 import { NotificationsService } from "./notifications.service";
 import { CommunicationPreferencesController } from "../communications/communication-preferences.controller";
 import { CommunicationPreferencesService } from "../communications/communication-preferences.service";
+import { AudiencesController } from "./audiences.controller";
+import { AudiencesService } from "./audiences.service";
 
 @Module({
   imports: [MongoModule, TenantContextModule, OutboxModule],
-  controllers: [NotificationsController, CommunicationPreferencesController],
-  providers: [NotificationsService, CommunicationPreferencesService]
+  controllers: [NotificationsController, CommunicationPreferencesController, AudiencesController],
+  providers: [NotificationsService, CommunicationPreferencesService, AudiencesService]
 })
 export class NotificationsModule {}

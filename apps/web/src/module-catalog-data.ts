@@ -569,7 +569,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-004"
     ],
     "status": "In progress",
-    "acceptance": "Tenant-scoped audience policy normalizes immutable rules for user, role, cohort, department and campus selectors; verified active memberships are matched within the audience tenant, explicit exclusions win, and tenant-wide targeting requires an independent approver. Persistence, trusted membership resolution, authenticated APIs, COM-001/COM-003 delivery integration, audit/outbox and production browser/replica-set acceptance remain outstanding."
+    "acceptance": "Initial role-based vertical slice adds tenant-owned named segments, strict MongoDB validator/index migration 0064, permission-guarded create/list/count-preview APIs, tenant-bound membership counting, transactional outbox creation and immutable input snapshots that reject Proxy/accessor/hidden/symbol/inherited/sparse inputs. Segment definitions are limited to at most seven supported roles, so this slice cannot express the tenant-wide all-role audience; preview returns a count only and never delivers to recipients. User-specific/cohort/programme/section/department/campus/attribute selectors, explicit exclusions, independent approval for tenant-wide targeting, COM-001/COM-003 delivery integration, frontend builder and replica-set/browser acceptance remain outstanding."
   },
   {
     "id": "COM-003",
