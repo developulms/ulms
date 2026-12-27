@@ -43,7 +43,7 @@ function setup({ permissions = ["library.digital-resource.manage", "library.digi
       const row = [...map.values()].find(candidate =>
         candidate.tenantId === tenant.require().tenantId && matches(candidate, filter));
       if (!row) return { matchedCount: 0, modifiedCount: 0 };
-      Object.assign(row, update.$set);
+      map.set(row._id, { ...row, ...update.$set });
       calls.updates.push({ name, filter, update, session: activeSession });
       return { matchedCount: 1, modifiedCount: 1 };
     },
