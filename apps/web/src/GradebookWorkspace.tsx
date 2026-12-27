@@ -1553,6 +1553,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
                   const identity = identityLoadedOffering === loadedOffering
                     ? identityItems.find(item => item.enrollmentId === entry.enrollmentId)?.student
                     : null;
+                  const history = scoreHistoryItems[entry.enrollmentId];
                   return <tr key={entry.enrollmentId}>
                     <td><b>{identity?.displayName || entry.enrollmentId}</b><small>{entry.enrollmentId}</small></td>
                     <td><input type="number" min="0" max={scoreMaxScore} step="any" aria-label={"Draft score for " + entry.enrollmentId} value={scoreDrafts[entry.enrollmentId] ?? ""} onChange={event => setScoreDrafts(current => ({ ...current, [entry.enrollmentId]: event.target.value }))} disabled={Boolean(scoreSavingEnrollmentId)}/></td>
@@ -1563,8 +1564,8 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
                         {scoreHistoryLoadingId === entry.enrollmentId ? "Loading history…" : scoreHistoryExpandedId === entry.enrollmentId ? "Hide history" : "View history"}
                       </button>
                       {scoreHistoryExpandedId === entry.enrollmentId && <div className="inline-note">
-                        {scoreHistoryItems[entry.enrollmentId] === undefined ? "Loading the authorized revision history…" : scoreHistoryItems[entry.enrollmentId] === null ? "History could not be loaded. Use View history to retry." : scoreHistoryItems[entry.enrollmentId].length === 0 ? "No score revisions have been recorded." :
-                          <ol>{scoreHistoryItems[entry.enrollmentId].map(item => <li key={item._id}>
+                        {history === undefined ? "Loading the authorized revision history…" : history === null ? "History could not be loaded. Use View history to retry." : history.length === 0 ? "No score revisions have been recorded." :
+                          <ol>{history.map(item => <li key={item._id}>
                             <b>Revision {item.revision}: {item.previousScore === null ? "Initial score" : item.previousScore} → {item.score}</b>
                             <small>{item.actorSubjectId} · {new Date(item.occurredAt).toLocaleString()}</small>
                           </li>)}</ol>}
