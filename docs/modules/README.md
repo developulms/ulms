@@ -222,3 +222,10 @@ See [the full global ecosystem research and implementation audit](../research/UL
 ## PPL-003 — Academic responsibilities
 
 The current mainline contains an immutable effective-dated responsibility policy foundation in `services/api/src/people/responsibility-assignments.mjs`, its declaration file and `services/api/test/responsibility-assignments.test.mjs`. It validates responsibility assignments, inclusive/open-ended date ranges, stable responsibility keys and deterministic overlap detection. This is policy-only partial implementation: trusted tenant binding, staff/unit reference validation, versioned MongoDB persistence with concurrent overlap protection, authenticated RBAC/ABAC APIs, independent approvals, audit/outbox, Faculty workspace integration and replica-set/browser acceptance remain outstanding. Historical PR #715 contains duplicate source already present on mainline; do not reintroduce it.
+
+
+## Latest parallel execution increments — 2026-12-27 UTC
+
+Six separate draft PRs extend ANA-004 (#1175), MAD-001 (#1176), DEV-002 (#1177), LIB-005 (#1178), ANA-003 (#1179) and OFF-003/OFF-004 (#1180). They are security/policy/artifact-metadata increments only; none changes the canonical 91-module count or promotes a whole module to accepted. Exact-head checks are green for #1175, #1176, #1177 and #1179; #1178 was corrected after a test-fixture failure and its fresh checks are pending; #1180 checks are running. See the [parallel execution checkpoint](PLANNED-MODULE-EXECUTION-BACKLOG-2026-12-22.md#parallel-execution-checkpoint--2026-12-27-utc) for scope and remaining work.
+
+The separate WP plugin (#1167), MAC worker lifecycle (#1066), COM-002 (#1171) and Marketing & Advertising Growth (#1174) workstreams remain independent. No draft PR is to be treated as a merged or production-activated module.
