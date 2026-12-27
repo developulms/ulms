@@ -7,7 +7,7 @@ const input = {
   reasonCode: "overpayment", reason: "Duplicate transfer confirmed by finance.",
   requestedAt: "2026-12-20T10:00:00Z", idempotencyKey: "refund:payment-2001:001"
 };
-const context = { paymentStatus: "settled", currency: "EUR", remainingRefundableMinor: 50000 };
+const context = { paymentId: "payment-2001", learnerId: "learner-12", accountReference: "student-account-9", paymentStatus: "settled", currency: "EUR", remainingRefundableMinor: 50000 };
 test("creates immutable draft refund request against trusted settled payment context", () => {
   const request = createRefundRequest(input, context);
   assert.equal(request.status, "draft");
@@ -66,4 +66,11 @@ test("accepts valid UTC instants and rejects normalized dates and control charac
   assert.equal(createRefundRequest({ ...input, requestedAt: "2026-12-20T10:00:00.123Z" }, context).requestedAt, "2026-12-20T10:00:00.123Z");
   assert.throws(() => createRefundRequest({ ...input, requestedAt: "2026-02-30T10:00:00Z" }, context), TypeError);
   assert.throws(() => createRefundRequest({ ...input, reason: "Invalid" + String.fromCharCode(1) + "rationale" }, context), TypeError);
+});
+
+test("binds refund payment, learner and account to trusted payment context", () => {
+  assert.throws(() => createRefundRequest({ ...input, paymentId: "payment-other" }, context), /trusted original payment context/);
+  assert.throws(() => createRefundRequest({ ...input, learnerId: "learner-other" }, context), /trusted original payment context/);
+  assert.throws(() => createRefundRequest({ ...input, accountReference: "account-other" }, context), /trusted original payment context/);
+  assert.throws(() => createRefundRequest(input, { ...context, paymentId: "payment-other" }), /trusted original payment context/);
 });
