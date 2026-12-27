@@ -97,3 +97,15 @@ The overview/status presentation differs. Align status and evidence summaries fo
 - COM-002 remains In Progress. Cohort/department/campus and approved tenant-wide recipient resolution, dispatch-time re-resolution, consent/preferences, delivery retries/receipts, live replica-set/cross-tenant and browser E2E remain open.
 
 No module completion or production deployment is claimed by these increments.
+
+ 
+## Verified follow-up — 27 December 2026, 20:06 UTC+03
+
+- Development PR #1286 merged as `4faf98e4f1fbfc79e2dcf6569b106e32a01aa3b2` after exact-head ULMS CI (including replica-set HTTP integration tests), TypeScript typecheck/build, CodeQL, dependency review, repository governance and production API image workflows all passed.
+- The increment resolves explicit role and individual-user selectors against active tenant memberships, binds resolution to scheduling/publication transactions, fails closed for unsupported/empty/foreign/oversized audiences, and excludes recipient identifiers from outbox payloads.
+- Earlier PR #1285 was closed as superseded after its five exact-head workflows passed; its implementation was ported unchanged to #1286, which was based on the latest mainline.
+- COM-002 remains In Progress. Cohort/department/campus and approved tenant-wide audience handling, dispatch-time re-resolution, preferences/consent, external delivery retries/receipts, cross-tenant acceptance and browser E2E remain open.
+- Recovered repository parity is not claimed: its native `apps/api/src` architecture still lacks the production announcement lifecycle API/service inspected in this pass. Its existing notifications and frontend announcement foundations remain separate.
+- The four REC-001 backend/frontend PRs (#1283/#1284 and #436/#438) remain merged in their respective repositories; REC-001 remains In Progress pending full module acceptance.
+
+No module completion or production deployment is claimed.
