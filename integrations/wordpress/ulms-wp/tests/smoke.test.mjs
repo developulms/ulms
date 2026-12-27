@@ -119,7 +119,7 @@ test('standalone university publishing modules register native content types and
   assert.match(standalone, /PROGRAM_AWARD_META/);
   assert.match(standalone, /PROGRAM_DURATION_META/);
   assert.match(standalone, /PROGRAM_MODE_META/);
-  assert.ok(standalone.includes('$valid_start && $this->is_valid_event_datetime($end, $date_pattern) && $end >= $start'));
+  assert.ok(standalone.includes('$valid_range = $this->is_valid_event_range($start, $end, $date_pattern);'));
   assert.match(standalone, /is_valid_event_range/);
   assert.match(standalone, /in_array\(\$mode, \['full_time', 'part_time', 'online', 'blended'\], true\)/);
   assert.match(standalone, /esc_html\(get_the_title\(\)\)/);
