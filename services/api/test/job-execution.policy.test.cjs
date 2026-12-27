@@ -103,6 +103,8 @@ test("validates retry bounds and calculates capped exponential delays", () => {
   assert.equal(calculateRetryDelayMs(2, value.retry), 2000);
   assert.equal(calculateRetryDelayMs(5 - 1, value.retry), 8000);
   assert.throws(() => calculateRetryDelayMs(0, value.retry), BadRequestException);
+  assert.throws(() => calculateRetryDelayMs(1, { ...value.retry, maxDelayMs: Number.POSITIVE_INFINITY }), BadRequestException);
+  assert.throws(() => calculateRetryDelayMs(1, { ...value.retry, multiplier: 0 }), BadRequestException);
   assert.throws(() => normalizeJobEnvelope(job({
     retry: { maxAttempts: 100, baseDelayMs: 1, maxDelayMs: 1, multiplier: 0 }
   }), "tenant-a"), BadRequestException);
