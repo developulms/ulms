@@ -146,7 +146,7 @@ export class OutboxWriter {
 
   async append(event: NewOutboxEvent, session: ClientSession): Promise<string> {
     if (!session || session.hasEnded || !session.inTransaction()) {
-      throw new Error("A live MongoDB transaction session is required to append an outbox source.");
+      throw new Error("A live MongoDB transaction session is required to append an outbox event.");
     }
     const source = snapshotOutboxEvent(event);
     if (!/^[a-z][a-z0-9_.-]{2,127}$/.test(source.eventType)) {
