@@ -1,4 +1,5 @@
 import { ForbiddenException, UnauthorizedException } from "@nestjs/common";
+import { types as utilTypes } from "node:util";
 import { TenantContextService } from "./tenant-context.service";
 import { UlmsAuthenticatedPrincipal } from "./tenant.types";
 
@@ -91,6 +92,11 @@ function cloneAndFreezeJson(
   }
   if (typeof value !== "object") {
     throw new UnauthorizedException("The job payload must contain JSON-compatible data.");
+  }
+  // Detect Proxies before Array.isArray, prototype inspection or reflection;
+  // even revoked Proxies can throw from those operations.
+  if (utilTypes.isProxy(value)) {
+    throw new UnauthorizedException("The job payload must contain ordinary JSON data.");
   }
   if (ancestors.has(value)) throw new UnauthorizedException("The job payload is invalid.");
   ancestors.add(value);
