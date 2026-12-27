@@ -231,7 +231,18 @@ $event_id = wp_insert_post([
     'post_status' => 'publish',
     'post_title' => 'Future University Open Day',
 ]);
-if (is_wp_error($announcement_id) || is_wp_error($program_id) || is_wp_error($department_id) || is_wp_error($event_id)) {
+$expired_event_id = wp_insert_post([
+    'post_type' => 'ulms_event',
+    'post_status' => 'publish',
+    'post_title' => 'Expired University Event',
+]);
+$undated_event_id = wp_insert_post([
+    'post_type' => 'ulms_event',
+    'post_status' => 'publish',
+    'post_title' => 'Undated University Event',
+]);
+if (is_wp_error($announcement_id) || is_wp_error($program_id) || is_wp_error($department_id) ||
+    is_wp_error($event_id) || is_wp_error($expired_event_id) || is_wp_error($undated_event_id)) {
     throw new RuntimeException('Standalone content fixtures could not be created.');
 }
 update_option('ulms_wp_settings', $clean);
@@ -242,6 +253,8 @@ if (strpos($identity_html, 'Example University') === false || strpos($identity_h
 update_post_meta($event_id, '_ulms_wp_event_start', '2099-01-01T10:00');
 update_post_meta($event_id, '_ulms_wp_event_end', '2099-01-01T12:00');
 update_post_meta($event_id, '_ulms_wp_event_venue', 'Main Campus');
+update_post_meta($expired_event_id, '_ulms_wp_event_start', '2000-01-01T10:00');
+update_post_meta($expired_event_id, '_ulms_wp_event_end', '2000-01-01T12:00');
 $announcements_html = do_shortcode('[ulms_announcements]');
 $programs_html = do_shortcode('[ulms_programs]');
 $departments_html = do_shortcode('[ulms_departments]');
@@ -253,7 +266,9 @@ if (strpos($announcements_html, 'Standalone announcement test') === false ||
     strpos($programs_html, 'Full time') === false ||
     strpos($departments_html, 'Department of Testing') === false ||
     strpos($events_html, 'Future University Open Day') === false ||
-    strpos($events_html, 'Main Campus') === false) {
+    strpos($events_html, 'Main Campus') === false ||
+    strpos($events_html, 'Expired University Event') !== false ||
+    strpos($events_html, 'Undated University Event') !== false) {
     throw new RuntimeException('Standalone university publishing shortcodes did not render their published content.');
 }
 if (strpos($announcements_html, '<script>') !== false) {
