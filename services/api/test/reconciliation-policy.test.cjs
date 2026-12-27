@@ -95,3 +95,16 @@ test("returns immutable preview and never represents it as approved", () => {
   assert.equal(Object.isFrozen(preview.lines[0]), true);
   assert.equal(Reflect.set(preview.lines[0], "status", "approved"), false);
 });
+
+test("uses locale-independent code-point ordering for line IDs and currency totals", () => {
+  const preview = createReconciliationPreview({
+    settlementLines: [
+      line({ lineId: "a-2", currency: "USD" }),
+      line({ lineId: "a-10", currency: "EUR" }),
+      line({ lineId: "A-1", currency: "GBP" })
+    ],
+    sourceRecords: [source()]
+  });
+  assert.deepEqual(preview.lines.map(item => item.lineId), ["A-1", "a-10", "a-2"]);
+  assert.deepEqual(preview.totalsByCurrency.map(item => item.currency), ["EUR", "GBP", "USD"]);
+});
