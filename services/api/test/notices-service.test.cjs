@@ -10,11 +10,11 @@ const grants = [
   "communications.notice.schedule", "communications.notice.publish", "communications.notice.withdraw"
 ];
 
-function setup(permissions = grants) {
+function setup(permissions = grants, resolveAudience = async () => ["student-1"]) {
   const context = new TenantContextService();
   const records = new Map();
   const audiences = new Map();
-  const calls = { inserts: [], updates: [], events: [], queries: [] };
+  const calls = { inserts: [], updates: [], events: [], queries: [], audienceResolutions: [] };
   const session = { id: "notice-transaction" };
   const collection = {
     insertOne: async (document, activeSession) => {
@@ -54,6 +54,10 @@ function setup(permissions = grants) {
     calls.events.push({ event, session: activeSession });
     return "notice-outbox-1";
   }};
+  const audienceRecipients = { resolve: async (audience, activeSession) => {
+    calls.audienceResolutions.push({ audience, session: activeSession });
+    return resolveAudience(audience, activeSession);
+  }};
   const service = new NoticesService(
     mongo, context, new AuthorizationService(context),
     { forCollection: name => {
@@ -61,7 +65,7 @@ function setup(permissions = grants) {
       if (name === "tenant_notice_audiences") return audienceCollection;
       assert.fail(`Unexpected collection: ${name}`);
     }},
-    outbox
+    outbox, audienceRecipients
   );
   const principal = { subjectId: "comms-admin", tenantIds: ["university-a"], permissions };
   const run = operation => context.run({
@@ -100,6 +104,8 @@ test("schedules a draft with compare-and-set and transactional outbox", async ()
   assert.equal(calls.updates[0].session, session);
   assert.equal(calls.events[1].event.eventType, "communications.notice.scheduled");
   assert.equal(calls.events[1].event.payload.audiencePolicyId, "audience-policy-1");
+  assert.equal(calls.audienceResolutions.length, 1);
+  assert.equal(calls.audienceResolutions[0].session, session);
 });
 
 test("publishes drafts and withdraws published notices with explicit lifecycle events", async () => {
@@ -108,6 +114,7 @@ test("publishes drafts and withdraws published notices with explicit lifecycle e
   setAudience(draft._id);
   const published = await run(() => service.publish(draft._id, { expectedUpdatedAt: draft.updatedAt.toISOString() }));
   assert.equal(published.status, "published");
+  assert.equal(calls.audienceResolutions.length, 1);
   assert.equal(calls.events[1].event.payload.audiencePolicyId, "audience-policy-1");
   const withdrawn = await run(() => service.withdraw(draft._id, { expectedUpdatedAt: published.updatedAt.toISOString() }));
   assert.equal(withdrawn.status, "withdrawn");
@@ -145,4 +152,20 @@ test("fails closed when a notice has no explicit audience policy", async () => {
   })), /explicit audience policy is required/);
   assert.equal(calls.updates.length, 0);
   assert.deepEqual(calls.events.map(item => item.event.eventType), ["communications.notice.created"]);
+});
+
+test("does not schedule or publish when recipient resolution fails closed", async () => {
+  const unavailable = setup(grants, async () => { throw new Error("Cohort audience resolution is unavailable."); });
+  const draft = await unavailable.run(() => unavailable.service.create({ title: "Cohort notice", body: "Cohort-only announcement." }));
+  unavailable.setAudience(draft._id);
+  await assert.rejects(unavailable.run(() => unavailable.service.schedule(draft._id, {
+    scheduledAt: new Date(Date.now() + 60_000).toISOString(),
+    expectedUpdatedAt: draft.updatedAt.toISOString()
+  })), /Cohort audience resolution is unavailable/);
+  await assert.rejects(unavailable.run(() => unavailable.service.publish(draft._id, {
+    expectedUpdatedAt: draft.updatedAt.toISOString()
+  })), /Cohort audience resolution is unavailable/);
+  assert.equal(unavailable.calls.updates.length, 0);
+  assert.deepEqual(unavailable.calls.events.map(item => item.event.eventType), ["communications.notice.created"]);
+  assert.equal(unavailable.calls.audienceResolutions.length, 2);
 });
