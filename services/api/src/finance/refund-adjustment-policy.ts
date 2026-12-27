@@ -1,7 +1,8 @@
 import { types as utilTypes } from "node:util";
 
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,119}$/;
-const CURRENCY = /^[A-Z]{3}$/;
+const ISO_4217_CURRENCIES = new Set(Intl.supportedValuesOf("currency"));
+const CURRENCY = (value: unknown): value is string => typeof value === "string" && ISO_4217_CURRENCIES.has(value);
 const UTC_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
 const REASONS = new Set(["duplicate_payment", "overpayment", "withdrawal", "service_failure", "approved_exception"]);
 
@@ -53,7 +54,7 @@ export function createRefundRequest(input: unknown, paymentContext: unknown) {
     if (!id(request[field])) throw new TypeError(field + " must be a valid identifier.");
   }
   if (!Number.isSafeInteger(request.amountMinor) || (request.amountMinor as number) <= 0) throw new TypeError("Refund amount must be a positive safe integer in minor units.");
-  if (!CURRENCY.test(typeof request.currency === "string" ? request.currency : "")) throw new TypeError("Refund currency must be an uppercase ISO 4217 code.");
+  if (!CURRENCY(request.currency)) throw new TypeError("Refund currency must be a recognized ISO 4217 currency code.");
   if (payment.paymentStatus !== "settled") throw new TypeError("Refunds require a settled original payment.");
   if (payment.currency !== request.currency) throw new TypeError("Refund currency must match the original payment.");
   if (!Number.isSafeInteger(payment.remainingRefundableMinor) || (payment.remainingRefundableMinor as number) < 0) {
