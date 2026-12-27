@@ -1,6 +1,6 @@
 # ULMS atomic module catalog — live mainline checkpoint 26 December 2026: 91 unique atomic modules; 91 In progress, 0 Planned, 0 fully implemented and verified. Companion repository security increments #367, #368, #369 and #370 merged after four exact-head workflows passed each; their post-merge workflows were queued at the time of this update.
 
-**Catalog version:** 0.1.0  
+**Catalog version:** 0.2.0  
 **Current mainline status (2026-12-26):** 91 atomic modules; 91 In progress, 0 Planned, 0 fully implemented and verified. No module has been promoted to complete. Recent merged partial increments include PR #1158 and #1159 (LRN-007 attendance sessions and transactional correction ledger), PR #1085 (PLT-001 tenant-membership claim hardening), PR #1088 (COM-005 recipient preference enforcement), and PR #1090 (ANA-002 metric input and sensitive-field hardening); these do not complete their respective modules. PR #1082 is superseded by merged PR #1090 and remains an open draft pending dependency-stack cleanup. PR #1084 is a draft MAC worker recovery-policy increment with hostile-object validation and regression tests; all five exact-head workflows passed, but it remains unmerged in its dependency stack. PR #1091 (FIN-006) and PR #1092 (LIB-003) add independent strict-input snapshot hardening; all five exact-head workflows passed on each, but both remain drafts and unmerged. These are partial increments, not module completion. PR #1093 (COM-001), #1094 (PPL-002) and #1095 (PPL-001) add strict record/input snapshot hardening; all five exact-head workflows passed on each, but all remain drafts and unmerged. These are partial increments, not module completion. Row-level statuses are synchronized with apps/web/src/module-catalog-data.ts; historical status snapshots in older roadmap entries remain historical.
 
 
@@ -111,7 +111,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 
 ## Catalog totals
 - Product-domain groupings: 16 (the separate repository-foundation workstream is tracked in the roadmap and is not a product module).
-- Atomic modules in catalog v0.1.0: 91.
+- Atomic modules in catalog v0.2.0: 91.
 - In-progress modules: 91 (PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-001, IAM-002, IAM-003, IAM-004, IAM-005, IAM-006, IAM-007, IAM-008, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, ACA-008, LRN-001, LRN-002, LRN-003, LRN-004, LRN-005, LRN-006, LRN-007, LRN-008, REC-001, REC-002, REC-003, REC-004, REC-005, PPL-001, PPL-002, PPL-003, PPL-004, PPL-005, FIN-001, FIN-002, FIN-003, FIN-004, FIN-005, FIN-006, FIN-007, LIB-001, LIB-002, LIB-003, LIB-004, LIB-005, COM-001, COM-002, COM-003, COM-004, COM-005, MAC-001, MAC-002, MAC-003, MAC-004, MAC-005, MAD-001, MAD-002, MAD-003, MAD-004, MAD-005, INT-001, INT-002, INT-003, INT-004, INT-005, DEV-001, DEV-002, DEV-003, DEV-004, OFF-001, OFF-002, OFF-003, OFF-004, OFF-005, OPS-001, OPS-002, OPS-003, OPS-004, OPS-005, OPS-006, ANA-001, ANA-002, ANA-003, ANA-004).
 - Planned modules: 0 (none).
 - Whole modules fully implemented and verified: 0.
