@@ -69,3 +69,24 @@ test("rejects non-plain promotion evidence and hidden or symbol plan properties"
  const symbolized={...base,[Symbol("extra")]:true};
  assert.equal(evaluateDeploymentEnvironmentPlan(symbolized,now).reason,"INVALID_DEPLOYMENT_PLAN");
 });
+
+
+test("rejects proxy-backed deployment plans and nested variable arrays before traps execute",()=>{
+ let invoked=false;
+ const hostilePlan=new Proxy(base,{ownKeys(){invoked=true;throw new Error("plan trap");}});
+ assert.equal(evaluateDeploymentEnvironmentPlan(hostilePlan,now).reason,"INVALID_DEPLOYMENT_PLAN");
+ const hostileVariables=new Proxy(base.variables,{get(){invoked=true;throw new Error("variables trap");}});
+ assert.equal(evaluateDeploymentEnvironmentPlan({...base,variables:hostileVariables},now).reason,"INVALID_DEPLOYMENT_PLAN");
+ assert.equal(invoked,false);
+});
+
+test("rejects accessor-backed deployment fields and variable entries without invoking getters",()=>{
+ let invoked=false;
+ const accessorPlan={...base};
+ Object.defineProperty(accessorPlan,"projectId",{enumerable:true,get(){invoked=true;throw new Error("project getter");}});
+ assert.equal(evaluateDeploymentEnvironmentPlan(accessorPlan,now).reason,"INVALID_DEPLOYMENT_PLAN");
+ const variable={key:"PUBLIC_API_URL",kind:"literal"};
+ Object.defineProperty(variable,"value",{enumerable:true,get(){invoked=true;throw new Error("variable getter");}});
+ assert.equal(evaluateDeploymentEnvironmentPlan({...base,variables:[variable]},now).reason,"INVALID_DEPLOYMENT_PLAN");
+ assert.equal(invoked,false);
+});
