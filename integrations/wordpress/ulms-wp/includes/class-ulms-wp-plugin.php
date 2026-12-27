@@ -1131,6 +1131,7 @@ final class ULMS_WP_Plugin
         if (isset($_POST['preferences']) && !is_array($_POST['preferences'])) {
             wp_die(esc_html__('The notification preference form has an invalid structure.', 'ulms-university-gateway'));
         }
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nested input is shape/allowlist checked; each scalar is sanitized below before use.
         $raw_preferences = isset($_POST['preferences']) ? wp_unslash($_POST['preferences']) : [];
         if (array_diff(array_keys($raw_preferences), $categories) !== []) {
             wp_die(esc_html__('The notification preference form contains unsupported categories.', 'ulms-university-gateway'));
