@@ -1,7 +1,8 @@
 import { BadRequestException } from "@nestjs/common";
+import { types as utilTypes } from "node:util";
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$/;
 function strictRecord(value: unknown, allowed: readonly string[], field: string): Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new BadRequestException(field + " must be a plain object.");
+  if (!value || typeof value !== "object" || Array.isArray(value) || utilTypes.isProxy(value)) throw new BadRequestException(field + " must be a plain, non-proxy object.");
   const prototype = Object.getPrototypeOf(value);
   if (prototype !== Object.prototype && prototype !== null) throw new BadRequestException(field + " must be a plain object.");
   for (const key of Reflect.ownKeys(value)) {
@@ -12,7 +13,7 @@ function strictRecord(value: unknown, allowed: readonly string[], field: string)
   return value as Record<string, unknown>;
 }
 function strictArray(value: unknown, field: string, maximum: number): unknown[] {
-  if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype || value.length > maximum) throw new BadRequestException(field + " must be a bounded plain array.");
+  if (!Array.isArray(value) || utilTypes.isProxy(value) || Object.getPrototypeOf(value) !== Array.prototype || value.length > maximum) throw new BadRequestException(field + " must be a bounded, non-proxy plain array.");
   const values: unknown[] = [];
   for (let index = 0; index < value.length; index += 1) {
     const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
