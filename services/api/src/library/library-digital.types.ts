@@ -11,3 +11,7 @@ export interface CreateLibraryDigitalResourceInput {
   accessLevel: DigitalResourceAccessLevel; allowedRoles?: string[]; licenceName: string;
   licenceExpiresAt?: string;
 }
+export interface UpdateLibraryDigitalResourceStatusInput {
+  status: "active" | "suspended" | "archived";
+  expectedUpdatedAt: string;
+}
