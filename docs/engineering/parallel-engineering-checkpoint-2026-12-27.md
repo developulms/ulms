@@ -80,3 +80,20 @@ The overview/status presentation differs. Align status and evidence summaries fo
 - Finance: commit 6142d7b5f200dc024627f8ce7cb21a4b95797c8b adds rejection of proxy-backed payment receipt/settlement objects and rejects unsupported currency code ZZZ. This is input-policy hardening, not completion of payment collection, ledger posting, provider settlement or finance acceptance.
 - The current documentation PR #1280 has dependency review and repository governance successful; CodeQL successful; ULMS CI was still in progress at last poll. Do not merge until all required checks finish successfully and the branch is reviewed against current main.
 - The old PR #1276 should not be described as still open. Its branch was closed as superseded; the replacement #1277 is merged.
+
+ 
+## Additional parallel delivery — 27 December 2026, 19:58 UTC+03
+
+### REC-001 — immutable grade-score history
+- Development PR #1283 merged backend storage/API as commit `192d4b01b203a26eff56da15f361a9a34dec644e`; PR #1284 merged the gradebook history UI as `b19374a263e54786e8343b41c55ebcd0c2742bf7`.
+- Recovered repository PR #436 merged backend storage/API as `dae2243d97e8499dbb7cd16bd77fc0119277aef9`; PR #438 merged the gradebook history UI as `d359292df2c4604af322f218bdd7882c10d979a5`.
+- Exact-head CI, CodeQL, dependency review and governance passed for these UI/API increments. The two repositories retain architecture-specific API contracts and migrations; no byte-identical implementation is claimed.
+- REC-001 remains In Progress: live replica-set concurrency, institutional role/ABAC mapping, browser accessibility/E2E, and downstream appeals/academic-record integration remain open.
+
+### COM-002 — current-main audience safety
+- New development PR #1285 was created directly from current main (`b19374a`) to adapt audience resolution to the repository's `services/api/src/announcements` domain. It resolves only explicit role and individual-user selectors against active trusted-tenant memberships, binds resolution to scheduling/publication transactions, rejects unsupported/empty/foreign/oversized audiences, and keeps recipient IDs out of outbox payloads.
+- Exact-head CI, CodeQL, dependency review, governance and API image checks were queued/running at this checkpoint; PR #1285 remains draft and must not merge until all required checks pass and any failures are fixed.
+- The older #691/#1169/#1171 stack remains on historical feature branches and was not merged wholesale. Current-main adaptation avoids the older `tenant_notices` versus current `tenant_announcements` architecture mismatch.
+- COM-002 remains In Progress. Cohort/department/campus and approved tenant-wide recipient resolution, dispatch-time re-resolution, consent/preferences, delivery retries/receipts, live replica-set/cross-tenant and browser E2E remain open.
+
+No module completion or production deployment is claimed by these increments.
