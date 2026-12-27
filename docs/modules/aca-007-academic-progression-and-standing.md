@@ -17,6 +17,10 @@ A pure `evaluateAcademicProgression` policy evaluator accepts a versioned thresh
 
 This is an advisory evaluation only. It does not change enrolment, publish official standing, resolve appeals, calculate institution-specific GPA, or replace registrar authority. The caller must enforce tenant and record scope and use verified, authorized source records.
 
+## Additional security hardening — 2026-12-27
+
+Development-repository PR #1189 merged as 770fb7be0dc6d87e7bc2f45efa0a8103c3b4e99c. The canonical evaluator now snapshots exact own enumerable data properties, rejects Proxy objects before reflection, rejects accessors/hidden/symbol/unsupported-prototype records, and freezes decision results. This is input-boundary hardening only; it does not change institutional eligibility rules or make the module complete.
+
 ## Remaining implementation
 
 1. Institutional policy authoring, effective dates, versioning and approval workflow.
