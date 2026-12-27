@@ -63,13 +63,16 @@ function snapshotAudience(input: unknown): AudienceSnapshot {
       throw new Error("Audience policy must be a plain record.");
     }
 
-    if (Reflect.ownKeys(input).some(key => typeof key === "symbol")) {
-      throw new Error("Audience policy cannot contain symbol properties.");
+    const keys = Reflect.ownKeys(input);
+    const allowedKeys = new Set(["tenantId", "matchMode", "roleCodes", "cohortIds", "userIds"]);
+    if (keys.some(key => typeof key !== "string" || !allowedKeys.has(key))) {
+      throw new Error("Audience policy contains unsupported properties.");
     }
 
     const tenantId = ownDataValue(input, "tenantId");
     const matchMode = ownDataValue(input, "matchMode");
     if (typeof tenantId !== "string" || tenantId.length === 0 ||
+        tenantId.length > MAX_SELECTOR_LENGTH || tenantId.trim() !== tenantId ||
         (matchMode !== "any" && matchMode !== "all")) {
       throw new Error("Audience policy tenant and match mode are invalid.");
     }
