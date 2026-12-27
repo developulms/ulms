@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
+import { types as utilTypes } from "node:util";
 import type { ClientSession, Filter } from "mongodb";
 import { AuthorizationService } from "../authorization/authorization.service";
 import { MongoService } from "../database/mongo.service";
@@ -14,6 +15,60 @@ import { AcademicTermDependencyService } from "./academic-term-dependency.servic
 const MAX_ASSESSMENTS = 100;
 const MAX_ROSTER_ENROLLMENTS = 200;
 const WEIGHT_TOLERANCE = 0.000001;
+
+function snapshotGradebookRecord(value: unknown, label: string): Record<string, unknown> {
+  if (typeof value !== "object" || value === null || utilTypes.isProxy(value) || Array.isArray(value)) {
+    throw new BadRequestException(label + " must be a plain data object.");
+  }
+  try {
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) throw new BadRequestException(label + " must be a plain data object.");
+    const keys = Reflect.ownKeys(value);
+    const descriptors = Object.getOwnPropertyDescriptors(value);
+    const snapshot: Record<string, unknown> = Object.create(null);
+    for (const key of keys) {
+      if (typeof key !== "string") throw new BadRequestException(label + " contains unsupported properties.");
+      const descriptor = descriptors[key];
+      if (!descriptor || descriptor.enumerable !== true || !("value" in descriptor)) {
+        throw new BadRequestException(label + " must contain only enumerable own data properties.");
+      }
+      snapshot[key] = descriptor.value;
+    }
+    return snapshot;
+  } catch (error) {
+    if (error instanceof BadRequestException) throw error;
+    throw new BadRequestException(label + " could not be safely inspected.");
+  }
+}
+
+function snapshotGradebookArray(value: unknown, label: string, maximum: number): unknown[] {
+  if (typeof value !== "object" || value === null || utilTypes.isProxy(value) || !Array.isArray(value)) {
+    throw new BadRequestException(label + " must be an ordinary array.");
+  }
+  try {
+    if (Object.getPrototypeOf(value) !== Array.prototype || value.length > maximum) {
+      throw new BadRequestException(label + " must be an ordinary bounded array.");
+    }
+    const keys = Reflect.ownKeys(value);
+    if (keys.length !== value.length + 1 || keys.some(key => key !== "length" &&
+      (typeof key !== "string" || !/^(0|[1-9][0-9]*)$/.test(key) || Number(key) >= value.length))) {
+      throw new BadRequestException(label + " must not contain sparse or decorated entries.");
+    }
+    const descriptors = Object.getOwnPropertyDescriptors(value);
+    const result: unknown[] = [];
+    for (let index = 0; index < value.length; index++) {
+      const descriptor = descriptors[String(index)];
+      if (!descriptor || descriptor.enumerable !== true || !("value" in descriptor)) {
+        throw new BadRequestException(label + " must contain only dense data entries.");
+      }
+      result.push(descriptor.value);
+    }
+    return result;
+  } catch (error) {
+    if (error instanceof BadRequestException) throw error;
+    throw new BadRequestException(label + " could not be safely inspected.");
+  }
+}
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -216,19 +271,20 @@ export class GradebookService {
     const permission = "academic.gradebook.grading-scheme.create";
     this.assertGradebookIdentifier(courseOfferingId, "course offering identifier");
     const context = this.tenantContext.require();
-    if (!input || typeof input !== "object" || Array.isArray(input) || Object.keys(input).some(key => !["name", "bands"].includes(key))) {
+    const request = snapshotGradebookRecord(input, "Grading scheme request");
+    if (Object.keys(request).some(key => !["name", "bands"].includes(key))) {
       throw new BadRequestException("Grading scheme requests contain unsupported properties.");
     }
-    const name = typeof input.name === "string" ? input.name.trim() : "";
-    if (!name || name.length > 120 || !Array.isArray(input?.bands) || input.bands.length < 2 || input.bands.length > 20) {
+    const name = typeof request.name === "string" ? request.name.trim() : "";
+    const rawBands = snapshotGradebookArray(request.bands, "Grade bands", 20);
+    if (!name || name.length > 120 || rawBands.length < 2) {
       throw new BadRequestException("A grading scheme name and between 2 and 20 grade bands are required.");
     }
     const bands: GradeBand[] = [];
     const grades = new Set<string>();
     const thresholds = new Set<number>();
-    for (const raw of input.bands) {
-      if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new BadRequestException("Every grade band must be an object.");
-      const item = raw as Record<string, unknown>;
+    for (const raw of rawBands) {
+      const item = snapshotGradebookRecord(raw, "Grade band");
       if (Object.keys(item).some(key => !["grade", "minimumPercentage", "gradePoint"].includes(key))) {
         throw new BadRequestException("Grade bands contain unsupported properties.");
       }
