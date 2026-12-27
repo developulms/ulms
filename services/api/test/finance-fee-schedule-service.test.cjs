@@ -156,6 +156,7 @@ test("retirement releases the academic term dependency and records the reason", 
 test("rejects malformed fee values, inactive programmes and out-of-term dates", async () => {
   const { service, run } = setup();
   await assert.rejects(run(() => service.create(input({ currency: "EURO" }))), BadRequestException);
+  await assert.rejects(run(() => service.create(input({ currency: "ZZZ" }))), BadRequestException);
   await assert.rejects(run(() => service.create(input({ lines: [{ code: "bad code", label: "Invalid code",
     amountMinor: 10, frequency: "per-term", mandatory: true }] }))), BadRequestException);
   await assert.rejects(run(() => service.create(input({ scope: { programId: "missing-program" } }))), NotFoundException);
