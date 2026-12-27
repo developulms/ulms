@@ -35,3 +35,45 @@ test("rejects proxy-backed records whose reflection traps throw",()=>{
   const hostile=new Proxy(input(),{ownKeys(){throw new Error("blocked");}});
   assert.throws(()=>createRefundRequest(hostile,tenant,actor,payment(),ledger()),BadRequestException);
 });
+
+test("rejects proxy-backed refund records before any reflection trap executes",()=>{
+  let invoked=false;
+  const hostileInput=new Proxy(input(),{
+    getPrototypeOf(){invoked=true;throw new Error("prototype trap");},
+    ownKeys(){invoked=true;throw new Error("keys trap");},
+    getOwnPropertyDescriptor(){invoked=true;throw new Error("descriptor trap");}
+  });
+  assert.throws(()=>createRefundRequest(hostileInput,tenant,actor,payment(),ledger()),BadRequestException);
+  const hostilePrior=new Proxy([],{
+    get(){invoked=true;throw new Error("array get trap");},
+    ownKeys(){invoked=true;throw new Error("array keys trap");}
+  });
+  assert.throws(()=>createRefundRequest(input(),tenant,actor,payment(),ledger(),hostilePrior),BadRequestException);
+  const hostileEvents=new Proxy([{eventType:"captured"}],{
+    get(){invoked=true;throw new Error("events get trap");}
+  });
+  assert.throws(()=>createRefundRequest(input(),tenant,actor,{...payment(),events:hostileEvents},ledger()),BadRequestException);
+  assert.equal(invoked,false);
+});
+
+test("rejects proxy descriptor spoofing at refund request and persisted-record boundaries",()=>{
+  let invoked=false;
+  const hostileInput=new Proxy(input(),{
+    getOwnPropertyDescriptor(target,key){
+      invoked=true;
+      const descriptor=Reflect.getOwnPropertyDescriptor(target,key);
+      if(key==="reason"&&descriptor)return {...descriptor,value:"attacker-controlled reason"};
+      return descriptor;
+    }
+  });
+  assert.throws(()=>createRefundRequest(hostileInput,tenant,actor,payment(),ledger()),BadRequestException);
+  assert.equal(invoked,false);
+});
+
+test("rejects sparse or accessor-backed prior refund and payment-event arrays",()=>{
+  const sparse=[];sparse.length=1;
+  assert.throws(()=>createRefundRequest(input(),tenant,actor,payment(),ledger(),sparse),BadRequestException);
+  const events=[{eventType:"captured"}];
+  Object.defineProperty(events,"0",{enumerable:true,get(){throw new Error("event getter");}});
+  assert.throws(()=>createRefundRequest(input(),tenant,actor,{...payment(),events},ledger()),BadRequestException);
+});

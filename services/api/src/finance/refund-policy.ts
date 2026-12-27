@@ -1,4 +1,5 @@
 import { BadRequestException } from "@nestjs/common";
+import { types as utilTypes } from "node:util";
 
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$/;
 const IDEMPOTENCY = /^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$/;
@@ -21,7 +22,7 @@ export interface RefundRequest {
 }
 function fail(message: string): never { throw new BadRequestException(message); }
 function strictRecord(value: unknown, allowed: readonly string[], required: readonly string[], field: string): Record<string, unknown> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) fail(field + " must be a plain object.");
+  if (typeof value !== "object" || value === null || Array.isArray(value) || utilTypes.isProxy(value)) fail(field + " must be a plain object.");
   // Snapshot own data properties instead of returning the caller's object.
   // This rejects non-enumerable fields and prevents proxy/getter-backed values
   // from being re-read after validation.
@@ -51,6 +52,41 @@ function strictRecord(value: unknown, allowed: readonly string[], required: read
   }
   return snapshot;
 }
+function safeArray(value: unknown, field: string): readonly unknown[] {
+  if (!Array.isArray(value) || utilTypes.isProxy(value)) fail(field + " must be a plain data array.");
+  try {
+    if (Object.getPrototypeOf(value) !== Array.prototype) fail(field + " must be a plain data array.");
+    const keys = Reflect.ownKeys(value);
+    if (keys.length !== value.length + 1) fail(field + " must be dense and contain no extra properties.");
+    const snapshot: unknown[] = [];
+    for (let index = 0; index < value.length; index += 1) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+      if (!descriptor || !descriptor.enumerable || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+        fail(field + " must contain only enumerable data elements.");
+      }
+      snapshot.push(descriptor.value);
+    }
+    return Object.freeze(snapshot);
+  } catch (error) {
+    if (error instanceof BadRequestException) throw error;
+    return fail(field + " could not be safely inspected.");
+  }
+}
+function hasCapturedEvent(value: unknown): boolean {
+  if (typeof value !== "object" || value === null || Array.isArray(value) || utilTypes.isProxy(value)) return false;
+  try {
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) return false;
+    const keys = Reflect.ownKeys(value);
+    if (keys.some(key => typeof key !== "string")) return false;
+    for (const key of keys as string[]) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || !descriptor.enumerable || !Object.prototype.hasOwnProperty.call(descriptor, "value")) return false;
+      if (key === "eventType") return descriptor.value === "captured";
+    }
+    return false;
+  } catch { return false; }
+}
 function identifier(value: unknown, field: string): string {
   if (typeof value !== "string" || !IDENTIFIER.test(value) || value.trim() !== value) fail(field + " must be a valid identifier.");
   return value;
@@ -79,7 +115,8 @@ function paymentEvidence(payment: unknown, tenantId: string, ledgerEntry: unknow
   const providerId=identifier(p.providerId,"payment.providerId"), providerAccountRef=identifier(p.providerAccountRef,"payment.providerAccountRef");
   const providerPaymentRef=identifier(p.providerPaymentRef,"payment.providerPaymentRef"), amountMinor=amount(p.amountMinor,"payment.amountMinor");
   if (typeof p.currency !== "string" || !CURRENCY.test(p.currency)) fail("Payment currency must be resolved through PLT-006.");
-  if (!Array.isArray(p.events) || !p.events.some(event => typeof event === "object" && event !== null && (event as Record<string, unknown>).eventType === "captured")) fail("Refund requires a verified captured payment event.");
+  const paymentEvents = safeArray(p.events, "payment.events");
+  if (!paymentEvents.some(hasCapturedEvent)) fail("Refund requires a verified captured payment event.");
   const entry = strictRecord(ledgerEntry,
     ["tenantId","accountId","currency","direction","amountMinor","sourceType","sourceId"],
     ["tenantId","accountId","currency","direction","amountMinor","sourceType","sourceId"],"original payment ledger entry");
@@ -103,10 +140,10 @@ export function createRefundRequest(input: unknown, trustedTenantId: unknown, tr
   const reason=boundedReason(source.reason,"reason");
   if (typeof source.idempotencyKey!=="string" || !IDEMPOTENCY.test(source.idempotencyKey)) fail("A valid refund idempotency key is required.");
   const requestedAt=timestamp(source.requestedAt,"requestedAt");
-  if (!Array.isArray(priorRefunds)) fail("priorRefunds must be a trusted array.");
+  const priorRefundSnapshots = safeArray(priorRefunds, "priorRefunds");
   let reserved=0;
   const seenIds=new Set<string>(), seenKeys=new Set<string>();
-  for (const item of priorRefunds) {
+  for (const item of priorRefundSnapshots) {
     const prior=strictRecord(item,["tenantId","refundId","paymentIntentId","studentAccountId","currency","amountMinor","idempotencyKey","status"],
       ["tenantId","refundId","paymentIntentId","studentAccountId","currency","amountMinor","idempotencyKey","status"],"prior refund");
     if (prior.tenantId!==tenantId || prior.paymentIntentId!==payment.intentId || prior.studentAccountId!==payment.studentAccountId || prior.currency!==payment.currency) fail("Prior refund reservation is outside the captured payment scope.");
