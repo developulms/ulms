@@ -37,3 +37,37 @@
 3. Continue MAD-001 telemetry ingestion, fleet/worker/provider health, historical SLI/SLO, durable alert lifecycle, capacity and incident workflows.
 4. Continue LRN-001, MAC-003, LIB-005, finance, records, people and offline partial workflows without duplicating already-merged increments.
 5. Each increment should include API, UI, persistence/migration, tests and acceptance documentation where warranted. Update canonical rows and frontend/catalogue mirrors only when actual implementation evidence exists; run exact-head checks in both repositories independently.
+
+
+## Parallel execution checkpoint — 2026-12-27 UTC
+
+**Status reconciliation:** the canonical scope remains 91 atomic modules across 16 product workstreams. The planning baseline remains 91 In progress / 0 Planned / 0 fully accepted / 0 verified complete. The new PRs below are bounded increments and do not justify promoting any whole module to accepted or complete. The repository-foundation workstream remains separate from the 91 product modules.
+
+### New parallel implementation increments
+
+| Module | Draft PR | Delivered increment | Exact-head status |
+|---|---:|---|---|
+| ANA-004 — Cross-domain search and discovery | [#1175](https://github.com/developulms/ulms/pull/1175) | Reject proxy-backed query/context/projection records and arrays; snapshot validated data; regression tests. | All five repository checks passed. Search backend, ingestion/outbox, IAM adapter, API/UI and freshness acceptance remain open. |
+| MAD-001 — Platform and service health overview | [#1176](https://github.com/developulms/ulms/pull/1176) | Reject proxy-backed health snapshots/component records/arrays; immutable safe snapshots; regression tests. | All five repository checks passed. Telemetry, fleet/provider/worker health, SLI/SLO history, alerts and incident workflows remain open. |
+| DEV-002 — API credentials, scopes and quotas | [#1177](https://github.com/developulms/ulms/pull/1177) | Reject proxy-backed credential, nested scope/quota and scope-array inputs; safe snapshots; regression tests. | All five repository checks passed. Secret issuance/delivery, durable registry, IAM-005 approvals, distributed quotas, gateway enforcement and portal remain open. |
+| LIB-005 — Library fines and charges | [#1178](https://github.com/developulms/ulms/pull/1178) | Reject proxy-backed charge evidence and validate dense terminal-event arrays and every event before use. | Re-run of exact-head checks is in progress after a test-fixture correction; do not treat as green yet. Durable assessment, FIN-002 posting, waivers/disputes, API/worker/UI remain open. |
+| ANA-003 — Secure export and scheduled report delivery | [#1179](https://github.com/developulms/ulms/pull/1179) | Validate immutable tenant/job-bound private encrypted artifact metadata, digest syntax, row/byte limits, key reference and retention expiry. | All five repository checks passed. Durable jobs, encryption/storage, byte-level digest verification, downloads, delivery, retention/deletion and API/UI remain open. |
+| OFF-003 / OFF-004 — Offline sync and conflict resolution | [#1180](https://github.com/developulms/ulms/pull/1180) | Reject proxy-backed mutation, policy, response, conflict and changed-field inputs; snapshot records and validate dense arrays. | Exact-head checks are running. Device encryption, IndexedDB queue, Service Worker, durable inbox/outbox, user conflict resolution and browser/replica-set acceptance remain open. |
+
+All six are draft, unmerged pull requests. No production deployment, live publication, external credential creation, paid service activation or sensitive offline caching was performed.
+
+### Existing parallel work retained without duplication
+
+- WordPress standalone university plugin and ULMS Integration Gateway remain in their separate WP workstream (including draft PR #1167); do not mix marketing or backend MAC changes into that branch.
+- MAC deployment operation lifecycle/worker-fencing work remains in its existing PR #1066 and requires migration-number/registry reconciliation against current mainline before it can be safely integrated.
+- COM-002 communications recipient-resolution work remains in PR #1171.
+- ULMS Marketing, Advertising & Growth remains separate in PR #1174.
+- Existing learning, finance, people, records, library, offline and platform increments remain partial unless their exact acceptance evidence is recorded in the canonical module register.
+
+### Next parallel delivery priorities
+
+1. Reconcile and complete the persistent MAC worker/privileged queue boundary with unique migration numbering, atomic lease fencing, durable operation history, transactional audit/outbox, restart recovery and security/replica-set tests.
+2. Build ANA-003 durable export jobs and ANA-004 search index/outbox ingestion as separate tenant-safe services, then add IAM reauthorization, API/UI and operational acceptance.
+3. Complete DEV-002 server-side secret lifecycle and atomic distributed quotas; complete MAD-001 telemetry ingestion and durable alert/incident lifecycle.
+4. Continue LRN-001 instructor/content/activity workflows, LIB-005 financial posting/waivers, and the remaining finance, records, people, communications and offline vertical slices in parallel according to their dependency contracts.
+5. Update canonical module rows only when code, persistence, authorization, API/UI, tests and operational acceptance evidence exists. Passing a policy-only PR is not module acceptance.
