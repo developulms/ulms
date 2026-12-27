@@ -139,7 +139,8 @@ test("digital resource reads require explicit tenant permission", async () => {
   await assert.rejects(denied.run(() => denied.service.list()), ForbiddenException);
 });
 
-\ntest("digital resource creation rejects Proxy-backed and revoked Proxy inputs without invoking traps", async () => {
+
+test("digital resource creation rejects Proxy-backed and revoked Proxy inputs without invoking traps", async () => {
   const { service, run } = setup();
   let traps = 0;
   const hostile = new Proxy(createInput(), {
