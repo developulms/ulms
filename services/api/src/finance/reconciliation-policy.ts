@@ -105,6 +105,10 @@ function parseSource(value: unknown): ReconciliationSourceRecord {
 function referenceKey(value: Pick<SettlementLine, "providerId" | "providerAccountReference" | "providerReference">): string {
   return JSON.stringify([value.providerId, value.providerAccountReference, value.providerReference]);
 }
+function compareCodePoints(left: string, right: string): number {
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
 function addSafe(total: number, amount: number): number {
   const result = total + amount;
   if (!Number.isSafeInteger(result)) throw new RangeError("Reconciliation total exceeds the safe integer range.");
@@ -185,8 +189,8 @@ export function createReconciliationPreview(input: unknown): ReconciliationPrevi
       totals.set(line.currency, total);
     }
   }
-  results.sort((a, b) => a.lineId.localeCompare(b.lineId));
-  const totalsByCurrency = [...totals.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([currency, total]) =>
+  results.sort((a, b) => compareCodePoints(a.lineId, b.lineId));
+  const totalsByCurrency = [...totals.entries()].sort(([a], [b]) => compareCodePoints(a, b)).map(([currency, total]) =>
     Object.freeze({ currency, ...total })
   );
   return Object.freeze({
