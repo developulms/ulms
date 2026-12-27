@@ -1,6 +1,6 @@
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,119}$/;
 const CURRENCY = /^[A-Z]{3}$/;
-const UTC_INSTANT = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$/;
+const UTC_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
 const REASONS = new Set(["duplicate_payment", "overpayment", "withdrawal", "service_failure", "approved_exception"]);
 
 /**
@@ -37,7 +37,7 @@ function id(value: unknown): value is string { return typeof value === "string" 
 function instant(value: unknown): value is string {
   if (typeof value !== "string" || !UTC_INSTANT.test(value)) return false;
   const ms = Date.parse(value);
-  return Number.isFinite(ms) && new Date(ms).toISOString().replace(/\\.000Z$/, "Z") === value.replace(/\\.000Z$/, "Z");
+  return Number.isFinite(ms) && new Date(ms).toISOString().replace(/\.000Z$/, "Z") === value.replace(/\.000Z$/, "Z");
 }
 
 /** Context must be assembled by the trusted payment/ledger service, not a browser payload. */
@@ -59,7 +59,7 @@ export function createRefundRequest(input: unknown, paymentContext: unknown) {
   if ((request.amountMinor as number) > (payment.remainingRefundableMinor as number)) throw new TypeError("Refund exceeds the remaining refundable balance.");
   if (typeof request.reasonCode !== "string" || !REASONS.has(request.reasonCode)) throw new TypeError("Refund reason code is unsupported.");
   if (typeof request.reason !== "string" || request.reason.trim().length < 8 || request.reason.trim().length > 500 ||
-      /[\\u0000-\\u001f\\u007f]/.test(request.reason)) throw new TypeError("Refund rationale must be bounded and explanatory.");
+      /[\u0000-\u001f\u007f]/.test(request.reason)) throw new TypeError("Refund rationale must be bounded and explanatory.");
   if (!instant(request.requestedAt)) throw new TypeError("Refund request time must be a valid UTC instant.");
   return Object.freeze({
     schemaVersion: 1, refundId: request.refundId, paymentId: request.paymentId,
