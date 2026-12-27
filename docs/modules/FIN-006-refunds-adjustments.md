@@ -2,7 +2,7 @@
 
 ## Implemented increment
 
-Adds immutable draft refund-request validation. The request must reference an original payment, learner and student account; use a positive integer minor-unit amount and matching currency; include a controlled reason code, bounded rationale, UTC request instant and idempotency reference. A trusted payment context must confirm the original payment is settled and supply the remaining refundable balance. Caller input cannot provide tenant identity or payout credentials.
+Adds immutable draft refund-request validation. The request must reference an original payment, learner and student account; use a positive integer minor-unit amount and matching currency; include a controlled reason code, bounded rationale, canonical UTC request instant and idempotency reference. Canonical instants use whole seconds or exactly three fractional-second digits and the UTC Z designator; offset timestamps and variable fractional precision are rejected. A trusted payment context must confirm the original payment is settled and supply the remaining refundable balance. Caller input cannot provide tenant identity or payout credentials.
 
 A separate approval-evidence contract requires distinct requester and approver identities and authorization/audit references. It does not itself authorize approval or verify the referenced records.
 
