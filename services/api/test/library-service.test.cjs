@@ -72,7 +72,7 @@ test("create rejects sparse, accessor-backed and proxy-backed catalog arrays", a
   await assert.rejects(service.create({ accessionNumber: "LIB-0004", title: "Sparse", creators: sparse, materialType: "book" }), /dense array/i);
   const accessor = ["Author"];
   Object.defineProperty(accessor, "0", { enumerable: true, get() { throw new Error("array getter executed"); } });
-  await assert.rejects(service.create({ accessionNumber: "LIB-0005", title: "Accessor", creators: accessor, materialType: "book" }), /dense array|data properties/i);
+  await assert.rejects(service.create({ accessionNumber: "LIB-0005", title: "Accessor", creators: accessor, materialType: "book" }), /dense array|bounded non-empty text values/i);
   const proxied = new Proxy(["Author"], { get() { throw new Error("proxy trap executed"); } });
   await assert.rejects(service.create({ accessionNumber: "LIB-0006", title: "Proxy", creators: proxied, materialType: "book" }), /plain array/i);
   assert.equal(calls.inserted.length, 0);
