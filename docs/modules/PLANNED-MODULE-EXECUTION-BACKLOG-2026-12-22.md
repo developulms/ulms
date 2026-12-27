@@ -94,3 +94,8 @@ PR #1182 remains draft. Its persistent worker polling loop, privileged system-wo
 ### People/staff assignment input hardening — PR #1184
 
 [PR #1184](https://github.com/developulms/ulms/pull/1184) rejects proxy-backed staff assignment records and evidence arrays before reflection traps can execute, with adversarial regression coverage. It is draft and unmerged. PPL-004 still requires trusted service integration, durable effective-dated persistence, overlap serialization, approval, calendar/DST handling and full acceptance.
+
+
+### People/responsibility assignment input hardening — PR #1185
+
+[PR #1185](https://github.com/developulms/ulms/pull/1185) adds proxy-safe input handling for PPL-003 date-only responsibility records and conflict arrays. It is draft and unmerged; durable assignment persistence, tenant authorization, overlap serialization, approval and audit/outbox acceptance remain open.
