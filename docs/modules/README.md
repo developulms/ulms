@@ -229,3 +229,8 @@ The current mainline contains an immutable effective-dated responsibility policy
 Six separate draft PRs extend ANA-004 (#1175), MAD-001 (#1176), DEV-002 (#1177), LIB-005 (#1178), ANA-003 (#1179) and OFF-003/OFF-004 (#1180). They are security/policy/artifact-metadata increments only; none changes the canonical 91-module count or promotes a whole module to accepted. Exact-head checks are green for #1175, #1176, #1177 and #1179; #1178 was corrected after a test-fixture failure and its fresh checks are pending; #1180 checks are running. See the [parallel execution checkpoint](PLANNED-MODULE-EXECUTION-BACKLOG-2026-12-22.md#parallel-execution-checkpoint--2026-12-27-utc) for scope and remaining work.
 
 The separate WP plugin (#1167), MAC worker lifecycle (#1066), COM-002 (#1171) and Marketing & Advertising Growth (#1174) workstreams remain independent. No draft PR is to be treated as a merged or production-activated module.
+
+
+## MAC current-mainline proposal — 2026-12-27
+
+[PR #1182](https://github.com/developulms/ulms/pull/1182) ports the MAC deployment-operation foundation onto current mainline and allocates migration 0061 after the existing learning migrations 0059/0060. It adds trusted tenant/actor binding, strict bounded payload snapshots and transactional outbox events. It is draft and unmerged; the worker runtime, privileged queue boundary, provider execution, rollback and operational acceptance remain open. The stale-base #1066 branch retains a migration collision and is not the integration candidate.
