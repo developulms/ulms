@@ -55,7 +55,7 @@ function strictRecord(value: unknown, allowed: readonly string[], required: read
   }
 }
 function strictAggregateTypes(value: unknown): string[] {
-  if (!Array.isArray(value) || utilTypes.isProxy(value) || Object.getPrototypeOf(value) !== Array.prototype || value.length < 1 || value.length > 3) fail("Device policy contains unsupported offline aggregate types.");
+  if (utilTypes.isProxy(value) || !Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype || value.length < 1 || value.length > 3) fail("Device policy contains unsupported offline aggregate types.");
   try {
     const keys = Reflect.ownKeys(value);
     if (keys.length !== value.length + 1 || !keys.includes("length")) fail("Device policy aggregate types must be dense and contain no extra properties.");
