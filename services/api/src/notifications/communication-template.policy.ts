@@ -46,13 +46,69 @@ function normalizeLocale(value: unknown): string {
   }
 }
 
+function snapshotTemplateRecord(input: unknown): Record<string, unknown> {
+  if (typeof input !== "object" || input === null || utilTypes.isProxy(input) || Array.isArray(input)) {
+    throw new BadRequestException("Template must be an ordinary data object.");
+  }
+  try {
+    const prototype = Object.getPrototypeOf(input);
+    if (prototype !== Object.prototype && prototype !== null) {
+      throw new BadRequestException("Template must be a plain data object.");
+    }
+    const keys = Reflect.ownKeys(input);
+    const descriptors = Object.getOwnPropertyDescriptors(input);
+    const snapshot: Record<string, unknown> = Object.create(null);
+    for (const key of keys) {
+      if (typeof key !== "string") throw new BadRequestException("Template contains unsupported fields.");
+      const descriptor = descriptors[key];
+      if (!descriptor || descriptor.enumerable !== true || !("value" in descriptor)) {
+        throw new BadRequestException("Template must contain only enumerable own data fields.");
+      }
+      snapshot[key] = descriptor.value;
+    }
+    return snapshot;
+  } catch (error) {
+    if (error instanceof BadRequestException) throw error;
+    throw new BadRequestException("Template could not be safely inspected.");
+  }
+}
+
+function snapshotTemplateArray(input: unknown, field: string): unknown[] {
+  if (typeof input !== "object" || input === null || utilTypes.isProxy(input) || !Array.isArray(input)) {
+    throw new BadRequestException(`${field} must be an ordinary array.`);
+  }
+  try {
+    if (Object.getPrototypeOf(input) !== Array.prototype || input.length > MAX_VARIABLES) {
+      throw new BadRequestException(`${field} must be a bounded ordinary array.`);
+    }
+    const keys = Reflect.ownKeys(input);
+    if (keys.length !== input.length + 1 || keys.some(key => key !== "length" &&
+        (typeof key !== "string" || !/^(0|[1-9][0-9]*)$/.test(key) || Number(key) >= input.length))) {
+      throw new BadRequestException(`${field} must not contain sparse or decorated entries.`);
+    }
+    const descriptors = Object.getOwnPropertyDescriptors(input);
+    const result: unknown[] = [];
+    for (let index = 0; index < input.length; index += 1) {
+      const descriptor = descriptors[String(index)];
+      if (!descriptor || descriptor.enumerable !== true || !("value" in descriptor)) {
+        throw new BadRequestException(`${field} must contain only dense data entries.`);
+      }
+      result.push(descriptor.value);
+    }
+    return result;
+  } catch (error) {
+    if (error instanceof BadRequestException) throw error;
+    throw new BadRequestException(`${field} could not be safely inspected.`);
+  }
+}
+
 function normalizeVariableList(value: unknown, field: string): string[] {
-  if (!Array.isArray(value) || value.length > MAX_VARIABLES ||
-      value.some(item => typeof item !== "string" || !VARIABLE_NAME.test(item)) ||
-      new Set(value).size !== value.length) {
+  const values = snapshotTemplateArray(value, field);
+  if (values.some(item => typeof item !== "string" || !VARIABLE_NAME.test(item)) ||
+      new Set(values).size !== values.length) {
     throw new BadRequestException(`${field} must be a unique list of valid variable names (maximum ${MAX_VARIABLES}).`);
   }
-  return [...value].sort();
+  return (values as string[]).sort();
 }
 
 function placeholders(source: string): string[] {
@@ -67,10 +123,7 @@ function placeholders(source: string): string[] {
 
 /** Validates a plain-text, versioned localized message template without evaluating code or HTML. */
 export function normalizeCommunicationTemplate(input: unknown): NormalizedCommunicationTemplate {
-  if (!input || typeof input !== "object" || Array.isArray(input)) {
-    throw new BadRequestException("Template must be an object.");
-  }
-  const value = input as Record<string, unknown>;
+  const value = snapshotTemplateRecord(input);
   const allowed = new Set(["templateId", "locale", "version", "subject", "body", "variables", "requiredVariables"]);
   if (Object.keys(value).some(key => !allowed.has(key))) {
     throw new BadRequestException("Template contains unsupported fields.");

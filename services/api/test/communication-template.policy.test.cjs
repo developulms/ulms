@@ -103,3 +103,52 @@ test("does not execute proxy reflection traps while snapshotting render inputs",
   assert.throws(() => renderCommunicationTemplate(value, hostile), BadRequestException);
   assert.equal(trapCalled, false);
 });
+
+
+test("normalization snapshots ordinary data fields without invoking getters or proxy traps", () => {
+  let getterCalled = false;
+  const accessor = template();
+  Object.defineProperty(accessor, "subject", {
+    enumerable: true, get() { getterCalled = true; return "unexpected"; }
+  });
+  assert.throws(() => normalizeCommunicationTemplate(accessor), BadRequestException);
+  assert.equal(getterCalled, false);
+
+  let trapCalled = false;
+  const hostile = new Proxy(template(), {
+    ownKeys() { trapCalled = true; throw new Error("hostile reflection"); }
+  });
+  assert.throws(() => normalizeCommunicationTemplate(hostile), BadRequestException);
+  assert.equal(trapCalled, false);
+
+  const symbolField = { ...template(), [Symbol("hidden")]: "value" };
+  assert.throws(() => normalizeCommunicationTemplate(symbolField), BadRequestException);
+  const hiddenField = template();
+  Object.defineProperty(hiddenField, "internal", { value: "secret", enumerable: false });
+  assert.throws(() => normalizeCommunicationTemplate(hiddenField), BadRequestException);
+  const inherited = Object.assign(Object.create({ inherited: true }), template());
+  assert.throws(() => normalizeCommunicationTemplate(inherited), BadRequestException);
+});
+
+test("normalization rejects sparse, accessor-backed, decorated and proxied variable arrays", () => {
+  const sparse = ["studentName", "examDate"];
+  delete sparse[1];
+  assert.throws(() => normalizeCommunicationTemplate(template({ variables: sparse })), BadRequestException);
+
+  const accessor = ["studentName", "examDate"];
+  Object.defineProperty(accessor, "1", {
+    enumerable: true, configurable: true, get() { throw new Error("getter executed"); }
+  });
+  assert.throws(() => normalizeCommunicationTemplate(template({ variables: accessor })), BadRequestException);
+
+  const decorated = ["studentName", "examDate"];
+  decorated.extra = "not-allowed";
+  assert.throws(() => normalizeCommunicationTemplate(template({ variables: decorated })), BadRequestException);
+
+  let trapCalled = false;
+  const hostile = new Proxy(["studentName", "examDate"], {
+    ownKeys() { trapCalled = true; throw new Error("hostile array reflection"); }
+  });
+  assert.throws(() => normalizeCommunicationTemplate(template({ variables: hostile })), BadRequestException);
+  assert.equal(trapCalled, false);
+});
