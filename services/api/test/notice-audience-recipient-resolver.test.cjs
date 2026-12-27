@@ -93,12 +93,17 @@ test("rejects an audience policy outside the authenticated tenant before queryin
 });
 
 
-test("rejects Proxy-backed audience records before invoking reflection traps", async () => {
+test("fails closed when Proxy reflection traps throw", async () => {
   const { resolver, calls } = setup([]);
+  let trapCalls = 0;
   const hostile = new Proxy(audience, {
-    ownKeys() { throw new Error("ownKeys trap executed"); }
+    ownKeys() {
+      trapCalls += 1;
+      throw new Error("ownKeys trap failure");
+    }
   });
   await assert.rejects(resolver.resolve(hostile), ServiceUnavailableException);
+  assert.equal(trapCalls, 1);
   assert.equal(calls.length, 0);
 });
 
