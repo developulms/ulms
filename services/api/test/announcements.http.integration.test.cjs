@@ -7,6 +7,7 @@ const { MongoService } = require("../dist/database/mongo.service");
 const { TRUSTED_CREDENTIAL_RESOLVER } = require("../dist/authentication/credential-resolver");
 const { outboxEventsMigration } = require("../dist/database/migrations/0002-transactional-outbox");
 const { tenantAnnouncementsMigration } = require("../dist/database/migrations/0056-tenant-announcements");
+const { tenantMembershipsMigration } = require("../dist/database/migrations/0006-tenant-memberships");
 
 test("announcement HTTP lifecycle enforces permissions, tenant ownership and transactional events", {
   skip: !process.env.MONGODB_REPLICA_SET_TEST_URI && "MongoDB replica-set test URI is not configured.",
@@ -45,7 +46,12 @@ test("announcement HTTP lifecycle enforces permissions, tenant ownership and tra
     await app.getHttpAdapter().getInstance().ready();
     const mongo = app.get(MongoService, { strict: false });
     await outboxEventsMigration.up(mongo.db);
+    await tenantMembershipsMigration.up(mongo.db);
     await tenantAnnouncementsMigration.up(mongo.db);
+    await mongo.db.collection("tenant_memberships").insertOne({
+      tenantId: "tenant-a", subjectId: "student-a", status: "active",
+      roles: ["STUDENT"], permissions: [], createdAt: new Date(), updatedAt: new Date()
+    });
 
     const inject = (method, url, credential, payload, tenantId = "tenant-a") =>
       app.getHttpAdapter().getInstance().inject({
