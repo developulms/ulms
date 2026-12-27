@@ -286,3 +286,41 @@ test("outbox writer accepts aggregate identifiers at the documented database lim
   assert.equal(fixture.getInserted().record.aggregateType, aggregateType);
   assert.equal(fixture.getInserted().record.aggregateId, aggregateId);
 });
+
+
+test("outbox writer rejects Proxy-backed event envelopes and payload values before reflection", async () => {
+  const fixture = setup();
+  const base = {
+    eventType: "academic.grade.recorded", schemaVersion: 1,
+    aggregateType: "grade", aggregateId: "grade-1", payload: { gradeId: "grade-1" }
+  };
+  let invoked = false;
+  const hostileEvent = new Proxy(base, {
+    getPrototypeOf() { invoked = true; throw new Error("event prototype trap"); },
+    ownKeys() { invoked = true; throw new Error("event keys trap"); },
+    get() { invoked = true; throw new Error("event getter trap"); }
+  });
+  const revokedEvent = Proxy.revocable(base, {});
+  revokedEvent.revoke();
+  const hostilePayload = new Proxy({ gradeId: "grade-1" }, {
+    getPrototypeOf() { invoked = true; throw new Error("payload prototype trap"); },
+    ownKeys() { invoked = true; throw new Error("payload keys trap"); }
+  });
+  const revokedPayload = Proxy.revocable({ gradeId: "grade-1" }, {});
+  revokedPayload.revoke();
+  const hostileArray = new Proxy(["grade-1"], {
+    getPrototypeOf() { invoked = true; throw new Error("array prototype trap"); }
+  });
+  const revokedArray = Proxy.revocable(["grade-1"], {});
+  revokedArray.revoke();
+
+  await fixture.context.run({ tenantId: "university-a", subjectId: "staff-1" }, async () => {
+    await assert.rejects(fixture.writer.append(hostileEvent, fixture.session), /ordinary data record/);
+    await assert.rejects(fixture.writer.append(revokedEvent.proxy, fixture.session), /ordinary data record/);
+    for (const payload of [hostilePayload, revokedPayload.proxy, { values: hostileArray }, { values: revokedArray.proxy }]) {
+      await assert.rejects(fixture.writer.append({ ...base, payload }, fixture.session));
+    }
+  });
+  assert.equal(invoked, false);
+  assert.equal(fixture.getInserted(), undefined);
+});
