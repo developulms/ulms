@@ -138,7 +138,7 @@ function exactStatusInput(input: unknown): UpdateLibraryDigitalResourceStatusInp
     throw new BadRequestException("Digital resource status must be active, suspended or archived.");
   }
   if (typeof value.expectedUpdatedAt !== "string" ||
-      !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/.test(value.expectedUpdatedAt) ||
+      !/^\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\.\\d{3}Z$/.test(value.expectedUpdatedAt) ||
       !Number.isFinite(Date.parse(value.expectedUpdatedAt)) ||
       new Date(value.expectedUpdatedAt).toISOString() !== value.expectedUpdatedAt) {
     throw new BadRequestException("A canonical expected update timestamp is required.");
