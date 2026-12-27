@@ -54,6 +54,9 @@ export function createRefundRequest(input: unknown, paymentContext: unknown) {
   }
   if (!Number.isSafeInteger(request.amountMinor) || (request.amountMinor as number) <= 0) throw new TypeError("Refund amount must be a positive safe integer in minor units.");
   if (!CURRENCY.test(typeof request.currency === "string" ? request.currency : "")) throw new TypeError("Refund currency must be an uppercase ISO 4217 code.");
+  if (!id(payment.paymentId) || payment.paymentId !== request.paymentId) throw new TypeError("Refund payment must match the trusted original payment context.");
+  if (!id(payment.learnerId) || payment.learnerId !== request.learnerId) throw new TypeError("Refund learner must match the trusted original payment context.");
+  if (!id(payment.accountReference) || payment.accountReference !== request.accountReference) throw new TypeError("Refund account must match the trusted original payment context.");
   if (payment.paymentStatus !== "settled") throw new TypeError("Refunds require a settled original payment.");
   if (payment.currency !== request.currency) throw new TypeError("Refund currency must match the original payment.");
   if (!Number.isSafeInteger(payment.remainingRefundableMinor) || (payment.remainingRefundableMinor as number) < 0) {
