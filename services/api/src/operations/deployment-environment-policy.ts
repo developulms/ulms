@@ -1,5 +1,31 @@
 import { types as utilTypes } from "node:util";
 
+function snapshotRecord(value: unknown, allowed: readonly string[], required: readonly string[] = allowed): Record<string, unknown> | null {
+ try {
+  if (!value || typeof value !== "object" || Array.isArray(value) || utilTypes.isProxy(value)) return null;
+  const prototype=Object.getPrototypeOf(value);
+  if (prototype!==Object.prototype && prototype!==null) return null;
+  const keys=Reflect.ownKeys(value);
+  if (keys.some(key=>typeof key!=="string" || !allowed.includes(key)) || required.some(key=>!keys.includes(key))) return null;
+  const result:Record<string,unknown>=Object.create(null);
+  for(const key of keys as string[]){const descriptor=Object.getOwnPropertyDescriptor(value,key);if(!descriptor||descriptor.enumerable!==true||!Object.prototype.hasOwnProperty.call(descriptor,"value"))return null;result[key]=descriptor.value;}
+  return result;
+ } catch { return null; }
+}
+function snapshotArray(value: unknown, maximum: number): unknown[] | null {
+ try {
+  if(!Array.isArray(value)||utilTypes.isProxy(value)||Object.getPrototypeOf(value)!==Array.prototype)return null;
+  const length=Object.getOwnPropertyDescriptor(value,"length")?.value;
+  if(!Number.isSafeInteger(length)||length<0||length>maximum)return null;
+  const keys=Reflect.ownKeys(value);
+  if(keys.length!==length+1||keys.some(key=>key!=="length"&&(typeof key!=="string"||!/^(0|[1-9]\\d*)$/.test(key)||Number(key)>=length)))return null;
+  const result:unknown[]=[];
+  for(let i=0;i<length;i++){const descriptor=Object.getOwnPropertyDescriptor(value,String(i));if(!descriptor||descriptor.enumerable!==true||!Object.prototype.hasOwnProperty.call(descriptor,"value"))return null;result.push(descriptor.value);}
+  return result;
+ } catch { return null; }
+}
+import { types as utilTypes } from "node:util";
+
 const ID=/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const SHA256=/^[a-f0-9]{64}$/;
 const SECRET_REF=/^secret:\/\/[A-Za-z0-9][A-Za-z0-9._/-]*$/;
@@ -58,6 +84,15 @@ function invalid(reason:"INVALID_DEPLOYMENT_PLAN"|"APPROVAL_NOT_INDEPENDENT"|"PR
 }
 /** Metadata-only release gate. It never deploys artifacts or reads secret values. */
 export function evaluateDeploymentEnvironmentPlan(plan:DeploymentEnvironmentPlan,now:string){
+ const raw=snapshotRecord(plan,["planId","version","environment","status","projectId","artifactSha256","configRevision","createdBy","approvedBy","deployedBy","approvedAt","variables","promotionEvidence","rollbackArtifactSha256","demoDataEnabled"],["planId","version","environment","status","projectId","artifactSha256","configRevision","createdBy","approvedBy","deployedBy","approvedAt","variables","demoDataEnabled"]);
+ if(!raw)return invalid("INVALID_DEPLOYMENT_PLAN");
+ const rawVariables=snapshotArray(raw.variables,200);
+ if(!rawVariables)return invalid("INVALID_DEPLOYMENT_PLAN");
+ const variables:DeploymentEnvironmentPlan["variables"][number][]=[];
+ for(const item of rawVariables){const variable=snapshotRecord(item,["key","kind","value"]);if(!variable)return invalid("INVALID_DEPLOYMENT_PLAN");variables.push(variable as unknown as DeploymentEnvironmentPlan["variables"][number]);}
+ let promotionEvidence:DeploymentEnvironmentPlan["promotionEvidence"];
+ if(raw.promotionEvidence!==undefined){const evidence=snapshotRecord(raw.promotionEvidence,["sourceEnvironment","artifactSha256","verifiedAt"]);if(!evidence)return invalid("INVALID_DEPLOYMENT_PLAN");promotionEvidence=evidence as unknown as DeploymentEnvironmentPlan["promotionEvidence"];} 
+ plan=Object.assign(Object.create(null),raw,{variables,...(promotionEvidence?{promotionEvidence}: {})}) as DeploymentEnvironmentPlan;
  const source=snapshotRecord(plan,[
   "planId","version","environment","status","projectId","artifactSha256","configRevision",
   "createdBy","approvedBy","deployedBy","approvedAt","variables","promotionEvidence",
