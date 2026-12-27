@@ -1660,3 +1660,17 @@ This entry supersedes earlier same-day draft/pending notes for the listed PRs. E
 CI scheduling and FIN-007 ordering have been adapted in both repositories using their native layouts. MAC-002 approval-to-sync, COM-002 audience recipient resolution and FIN-003/LIB-005 currency validation in this batch are development-repository runtime increments only. The original repository mainline has no matching `payment-attempt-policy` or `library-fine-policy` source paths; no source parity is claimed for those modules.
 
 These are partial engineering increments, not module completion. No production deployment, external payment/configuration operation or live university acceptance was performed. Keep the 91-module register evidence-gated.
+
+
+
+### Canonical 91-module register comparison — 27 December 2026
+
+A direct comparison of both default-branch Markdown catalogues confirms:
+- Both catalogues contain 91 module rows.
+- All 91 module IDs match exactly; neither repository has a missing or extra module ID.
+- Both catalogues currently classify all 91 rows as **In progress**, with 0 Planned and 0 Fully implemented/verified.
+- The module metadata fields (ID, workstream, module name, dependencies and status) match for all 91 rows.
+- Acceptance/evidence descriptions differ for 36 rows. These differences are meaningful evidence drift, not missing module IDs; the richer repository-specific implementation and acceptance history must be reconciled row by row rather than overwriting either catalogue.
+- The canonical 16-workstream execution register is also stored at different paths: `docs/roadmap/16-workstream-frontend-execution-register-2026-12-19.md` in the development repository and `DOCS/ULMS-16-Workstream-Frontend-Execution-Register.md` in the original repository.
+
+The 91 In progress labels describe active/partial foundations, not 91 completed modules. Live acceptance remains 0 verified in the canonical register. The next parity task is acceptance-evidence reconciliation across the 36 differing rows and the 16 workstream execution registers.
