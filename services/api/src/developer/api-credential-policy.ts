@@ -24,7 +24,7 @@ function strictRecord(value:unknown,allowed:readonly string[],required:readonly 
   const proto=Object.getPrototypeOf(value);if(proto!==Object.prototype&&proto!==null)fail(field+" must be a plain object.");
   const snapshot:Record<string,unknown>=Object.create(null) as Record<string,unknown>;
   const keys=Reflect.ownKeys(value);if(keys.some(k=>typeof k!=="string"||!allowed.includes(k)))fail(field+" contains unsupported fields.");
-  for(const key of keys){const d=Object.getOwnPropertyDescriptor(value,key);if(!d||d.enumerable!==true||!("value" in d))fail(field+" must contain only enumerable data properties.");snapshot[key]=d.value;}
+  for(const key of keys as string[]){const d=Object.getOwnPropertyDescriptor(value,key);if(!d||d.enumerable!==true||!("value" in d))fail(field+" must contain only enumerable data properties.");snapshot[key]=d.value;}
   for(const key of required)if(!Object.prototype.hasOwnProperty.call(snapshot,key))fail(field+"."+key+" is required.");
   return snapshot;
  }catch(error){if(error instanceof BadRequestException||error instanceof ConflictException||error instanceof ForbiddenException)throw error;fail(field+" could not be safely inspected.");}
