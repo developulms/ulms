@@ -62,3 +62,17 @@ test("rejects sparse stored scopes and malformed registry snapshots",()=>{
  const sparseRegistry=[];sparseRegistry.length=1;
  assert.throws(()=>evaluateApiCredentialUse(credential,context(),hash,usage(),sparseRegistry),BadRequestException);
 });
+
+
+test("rejects proxy-backed credential records and scope arrays before invoking traps",()=>{
+ let invoked=false;
+ const proxyInput=new Proxy(input(),{get(){invoked=true;throw new Error("credential get trap must not execute");},ownKeys(){invoked=true;throw new Error("credential ownKeys trap must not execute");}});
+ assert.throws(()=>createApiCredentialRecord(proxyInput,tenant,actor(),registeredScopes),BadRequestException);
+ assert.equal(invoked,false);
+ const proxyScope=new Proxy({kind:"tenant",tenantId:tenant},{getOwnPropertyDescriptor(){invoked=true;throw new Error("scope descriptor trap must not execute");}});
+ assert.throws(()=>createApiCredentialRecord(input({scope:proxyScope}),tenant,actor(),registeredScopes),BadRequestException);
+ assert.equal(invoked,false);
+ const proxyScopes=new Proxy(["courses:read","grades:read"],{get(){invoked=true;throw new Error("scopes get trap must not execute");}});
+ assert.throws(()=>createApiCredentialRecord(input({scopes:proxyScopes}),tenant,actor(),registeredScopes),BadRequestException);
+ assert.equal(invoked,false);
+});
