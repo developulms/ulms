@@ -44,3 +44,29 @@ test("rejects suspended providers and unapproved plans",()=>{
  assert.equal(evaluateHostingProvisioningPlan(createHostingProviderManifest({...provider,status:"suspended"}),plan,context).reason,"PROVIDER_SUSPENDED");
  assert.equal(evaluateHostingProvisioningPlan(m,{...plan,status:"draft"},context).reason,"PLAN_NOT_APPROVED");
 });
+
+test("rejects proxy-backed manifests, plans and contexts before invoking traps",()=>{
+ let invoked=false;
+ const hostileManifest=new Proxy(provider,{getPrototypeOf(){invoked=true;throw Error("trap");},ownKeys(){invoked=true;throw Error("trap");}});
+ assert.throws(()=>createHostingProviderManifest(hostileManifest));
+ const hostilePlan=new Proxy(plan,{getPrototypeOf(){invoked=true;throw Error("trap");}});
+ assert.throws(()=>evaluateHostingProvisioningPlan(createHostingProviderManifest(provider),hostilePlan,context));
+ const hostileContext=new Proxy(context,{ownKeys(){invoked=true;throw Error("trap");}});
+ assert.throws(()=>evaluateHostingProvisioningPlan(createHostingProviderManifest(provider),plan,hostileContext));
+ const hostileRegions=new Proxy(["eu-west-1"],{get(){invoked=true;throw Error("trap");}});
+ assert.throws(()=>createHostingProviderManifest({...provider,regions:hostileRegions}));
+ assert.equal(invoked,false);
+});
+test("rejects accessor, hidden and symbol-backed manifest fields without running getters",()=>{
+ let invoked=false;
+ const accessor={...provider};
+ Object.defineProperty(accessor,"providerId",{enumerable:true,get(){invoked=true;return "aws";}});
+ assert.throws(()=>createHostingProviderManifest(accessor));
+ const hidden={...provider};
+ Object.defineProperty(hidden,"internal",{enumerable:false,value:true});
+ assert.throws(()=>createHostingProviderManifest(hidden));
+ const symbolic={...provider};
+ symbolic[Symbol("extra")]=true;
+ assert.throws(()=>createHostingProviderManifest(symbolic));
+ assert.equal(invoked,false);
+});
