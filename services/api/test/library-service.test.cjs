@@ -52,3 +52,29 @@ test("list escapes user search text and scopes reads through tenant collection",
   assert.equal(calls.filter.status, "active");
   assert.equal(calls.filter.$or[0].title.$regex, "C\\+\\+ \\(guide\\)");
 });
+
+test("create rejects caller-controlled tenant fields, accessors and proxy-backed records", async () => {
+  const { service, calls } = createHarness();
+  const valid = { accessionNumber: "LIB-0003", title: "Safe", creators: ["Author"], materialType: "book" };
+  await assert.rejects(service.create({ ...valid, tenantId: "tenant-b" }), /unsupported fields/i);
+  const accessor = { ...valid };
+  Object.defineProperty(accessor, "title", { enumerable: true, get() { throw new Error("getter executed"); } });
+  await assert.rejects(service.create(accessor), /data properties/i);
+  const proxied = new Proxy(valid, { ownKeys() { throw new Error("proxy trap executed"); } });
+  await assert.rejects(service.create(proxied), /plain catalog record/i);
+  assert.equal(calls.inserted.length, 0);
+  assert.equal(calls.events.length, 0);
+});
+
+test("create rejects sparse, accessor-backed and proxy-backed catalog arrays", async () => {
+  const { service, calls } = createHarness();
+  const sparse = new Array(1);
+  await assert.rejects(service.create({ accessionNumber: "LIB-0004", title: "Sparse", creators: sparse, materialType: "book" }), /dense array/i);
+  const accessor = ["Author"];
+  Object.defineProperty(accessor, "0", { enumerable: true, get() { throw new Error("array getter executed"); } });
+  await assert.rejects(service.create({ accessionNumber: "LIB-0005", title: "Accessor", creators: accessor, materialType: "book" }), /dense array|data properties/i);
+  const proxied = new Proxy(["Author"], { get() { throw new Error("proxy trap executed"); } });
+  await assert.rejects(service.create({ accessionNumber: "LIB-0006", title: "Proxy", creators: proxied, materialType: "book" }), /plain array/i);
+  assert.equal(calls.inserted.length, 0);
+  assert.equal(calls.events.length, 0);
+});
