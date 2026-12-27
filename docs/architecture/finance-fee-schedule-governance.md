@@ -9,7 +9,7 @@ The Finance API now manages tenant-scoped fee schedules as immutable versioned r
 - A per-tenant, per-currency transactional scope guard serializes concurrent publication attempts so two schedules cannot race through the overlap check.
 - Program-scoped schedules require an active tenant academic-program registry record. Term-scoped schedules require a published academic calendar and a usable term; effective dates must remain within that term.
 - Published term-scoped schedules register a `finance` dependency with the academic term dependency registry in the same MongoDB transaction. Retirement requires a reason, releases the dependency and requires trusted recent MFA.
-- Fee lines use integer `amountMinor` values, explicit frequency and mandatory flags. No floating-point currency amounts are stored.
+- Fee lines use integer `amountMinor` values, explicit frequency and mandatory flags. No floating-point currency amounts are stored. Fee schedule currency codes are validated against the runtime ISO 4217 currency set, and the strict MongoDB schema validator applies the same supported-code enum.
 - Every create, version, publish and retire operation writes both a transactional outbox event and an append-only tenant audit record in the same transaction.
 - Migration 0064 creates strict schema-validated schedule, version, scope-guard and audit collections with tenant/status/effective-period/version/timeline indexes.
 
