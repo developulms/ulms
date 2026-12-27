@@ -1,4 +1,5 @@
 import { ForbiddenException, Injectable } from "@nestjs/common";
+import { types as utilTypes } from "node:util";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import {
   AccessCondition,
@@ -13,6 +14,7 @@ const MAX_IDENTIFIER_LENGTH = 128;
 
 function safeArrayValues(value: unknown): readonly unknown[] | undefined {
   if (
+    utilTypes.isProxy(value) ||
     !Array.isArray(value) ||
     Object.getPrototypeOf(value) !== Array.prototype ||
     value.length > MAX_CONDITION_ARRAY_VALUES
@@ -51,7 +53,7 @@ function safeIdentifierList(value: unknown, optional = false): readonly string[]
 }
 
 function ownDataProperty(value: unknown, key: string): unknown {
-  if (!value || typeof value !== "object") return undefined;
+  if (!value || typeof value !== "object" || utilTypes.isProxy(value)) return undefined;
   const descriptor = Object.getOwnPropertyDescriptor(value, key);
   return descriptor && Object.prototype.hasOwnProperty.call(descriptor, "value")
     ? descriptor.value
@@ -70,7 +72,7 @@ function resolvePath(context: AccessEvaluationContext, path: string): unknown {
 
   let value: unknown = context;
   for (const segment of segments) {
-    if (!value || typeof value !== "object") return undefined;
+    if (!value || typeof value !== "object" || utilTypes.isProxy(value)) return undefined;
     const descriptor = Object.getOwnPropertyDescriptor(value, segment);
     if (!descriptor || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
       return undefined;
