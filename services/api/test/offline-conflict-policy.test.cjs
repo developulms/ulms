@@ -106,3 +106,13 @@ test("rejects proxy-backed conflict records and changed-field arrays before invo
  const sparse=[];sparse.length=1;
  assert.throws(()=>evaluateOfflineConflict({...base,localChangedFields:sparse}),TypeError);
 });
+
+
+test("rejects revoked Proxy records and changed-field arrays as controlled policy errors",()=>{
+ const revokedRecord=Proxy.revocable(base,{});revokedRecord.revoke();
+ assert.throws(()=>evaluateOfflineConflict(revokedRecord.proxy),TypeError);
+ const revokedLocal=Proxy.revocable(["body"],{});revokedLocal.revoke();
+ assert.throws(()=>evaluateOfflineConflict({...base,localChangedFields:revokedLocal.proxy}),TypeError);
+ const revokedServer=Proxy.revocable(["title"],{});revokedServer.revoke();
+ assert.throws(()=>evaluateOfflineConflict({...base,serverChangedFields:revokedServer.proxy}),TypeError);
+});
