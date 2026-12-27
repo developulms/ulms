@@ -1,4 +1,5 @@
 import { ForbiddenException, UnauthorizedException } from "@nestjs/common";
+import { types as utilTypes } from "node:util";
 import { TenantContextService } from "./tenant-context.service";
 import { UlmsAuthenticatedPrincipal } from "./tenant.types";
 
@@ -91,6 +92,11 @@ function cloneAndFreezeJson(
   }
   if (typeof value !== "object") {
     throw new UnauthorizedException("The job payload must contain JSON-compatible data.");
+  }
+  // Detect Proxies before Array.isArray, prototype inspection or reflection;
+  // even revoked Proxies can throw from those operations.
+  if (utilTypes.isProxy(value)) {
+    throw new UnauthorizedException("The job payload must contain ordinary JSON data.");
   }
   if (ancestors.has(value)) throw new UnauthorizedException("The job payload is invalid.");
   ancestors.add(value);
@@ -230,7 +236,7 @@ export async function verifyTenantJobEnvelope(
     throw new Error("Invalid tenant job verification configuration.");
   }
 
-  if (!envelope || typeof envelope !== "object" || Array.isArray(envelope)) {
+  if (!envelope || typeof envelope !== "object" || utilTypes.isProxy(envelope) || Array.isArray(envelope)) {
     throw new UnauthorizedException("The tenant job envelope is invalid or expired.");
   }
   const envelopeSnapshot = cloneAndFreezeJson(envelope) as TenantJobEnvelope;
