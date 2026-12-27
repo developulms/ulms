@@ -53,10 +53,10 @@ export type PlatformConfigChange = Readonly<{
   requestedBy: string; requestedAt: string; status: "pending_approval";
 }>;
 export function createPlatformConfigChange(input: ConfigChangeInput): PlatformConfigChange {
-  const data = snapshotRecord(input, "Platform configChange");
+  const data = snapshotRecord(input, "Platform config change") as unknown as ConfigChangeInput;
   const allowed = new Set(["changeId", "key", "environment", "operation", "valueKind", "value", "secretReference", "revision", "requestedBy", "requestedAt"]);
-  if (Object.keys(input).some(key => !allowed.has(key))) throw new TypeError("Config change contains unsupported fields.");
-  for (const field of ["changeId", "requestedBy"] as const) if (!id(input[field])) throw new TypeError(field + " must be a valid identifier.");
+  if (Object.keys(data).some(key => !allowed.has(key))) throw new TypeError("Config change contains unsupported fields.");
+  for (const field of ["changeId", "requestedBy"] as const) if (!id(data[field])) throw new TypeError(field + " must be a valid identifier.");
   if (!KEY.test(data.key)) throw new TypeError("Config key must use uppercase environment-variable syntax.");
   if (!["development", "preview", "production"].includes(data.environment)) throw new TypeError("Config environment is invalid.");
   if (!["set", "delete"].includes(data.operation)) throw new TypeError("Config operation is invalid.");
@@ -96,11 +96,11 @@ export function createPlatformConfigChange(input: ConfigChangeInput): PlatformCo
 }
 export type PlatformConfigApproval = Readonly<ConfigApprovalInput & { schemaVersion: 1 }>;
 export function createPlatformConfigApproval(input: ConfigApprovalInput): PlatformConfigApproval {
-  const data = snapshotRecord(input, "Platform configApproval");
+  const data = snapshotRecord(input, "Platform config approval") as unknown as ConfigApprovalInput;
   const allowed = new Set(["changeId", "requesterId", "approverId", "approvedAt", "authorizationReference", "auditReference"]);
-  if (Object.keys(input).some(key => !allowed.has(key))) throw new TypeError("Config approval contains unsupported fields.");
+  if (Object.keys(data).some(key => !allowed.has(key))) throw new TypeError("Config approval contains unsupported fields.");
   for (const field of ["changeId", "requesterId", "approverId", "authorizationReference", "auditReference"] as const) {
-    if (!id(input[field])) throw new TypeError(field + " must be a valid identifier.");
+    if (!id(data[field])) throw new TypeError(field + " must be a valid identifier.");
   }
   if (data.requesterId === data.approverId) throw new TypeError("Config requester and approver must be different people.");
   if (!instant(data.approvedAt)) throw new TypeError("Approval timestamp must be valid UTC.");
@@ -108,9 +108,9 @@ export function createPlatformConfigApproval(input: ConfigApprovalInput): Platfo
 }
 export type PlatformConfigSyncIntent = Readonly<ConfigSyncInput & { schemaVersion: 1; status: "queued" }>;
 export function createPlatformConfigSyncIntent(input: ConfigSyncInput): PlatformConfigSyncIntent {
-  const data = snapshotRecord(input, "Platform configSyncIntent");
+  const data = snapshotRecord(input, "Platform config sync intent") as unknown as ConfigSyncInput;
   const allowed = new Set(["changeId", "revision", "target", "provider", "idempotencyKey", "requestedAt"]);
-  if (Object.keys(input).some(key => !allowed.has(key))) throw new TypeError("Config sync intent contains unsupported fields.");
+  if (Object.keys(data).some(key => !allowed.has(key))) throw new TypeError("Config sync intent contains unsupported fields.");
   if (!id(data.changeId) || !id(data.idempotencyKey)) throw new TypeError("Sync identifiers must be valid.");
   if (!Number.isSafeInteger(data.revision) || data.revision < 1) throw new TypeError("Sync revision must be positive.");
   if (!["development", "preview", "production"].includes(data.target) || data.provider !== "vercel") throw new TypeError("Unsupported deployment target.");
