@@ -60,16 +60,28 @@ test("approval requires independent approver and authorization/audit references"
     approvedAt: "2026-12-01T11:00:00Z", authorizationReference: "grant-1", auditReference: "audit-1"
   }), TypeError);
 });
-test("Vercel sync intent is versioned and idempotent", () => {
-  const intent = createPlatformConfigSyncIntent({
+test("Vercel sync intent is versioned, idempotent and bound to independent approval", () => {
+  const change = createPlatformConfigChange({
+    ...base, environment: "production", revision: 2,
+    requestedAt: "2026-12-01T10:00:00Z"
+  });
+  const approval = createPlatformConfigApproval({
+    changeId: "change-1", requesterId: "admin-1", approverId: "admin-2",
+    approvedAt: "2026-12-01T11:00:00Z", authorizationReference: "grant-1", auditReference: "audit-1"
+  });
+  const sync = {
     changeId: "change-1", revision: 2, target: "production", provider: "vercel",
     idempotencyKey: "sync-1", requestedAt: "2026-12-01T12:00:00Z"
-  });
+  };
+  const intent = createPlatformConfigSyncIntent(sync, change, approval);
   assert.equal(intent.status, "queued");
-  assert.throws(() => createPlatformConfigSyncIntent({
-    changeId: "change-1", revision: 2, target: "production", provider: "other",
-    idempotencyKey: "sync-1", requestedAt: "2026-12-01T12:00:00Z"
-  }), TypeError);
+  assert.equal(intent.changeId, change.changeId);
+  assert.ok(Object.isFrozen(intent));
+  assert.throws(() => createPlatformConfigSyncIntent({ ...sync, provider: "other" }, change, approval), TypeError);
+  assert.throws(() => createPlatformConfigSyncIntent(sync, change, { ...approval, approverId: "admin-1" }), /independent approval/);
+  assert.throws(() => createPlatformConfigSyncIntent(sync, { ...change, revision: 1 }, approval), /exact pending configuration change/);
+  assert.throws(() => createPlatformConfigSyncIntent({ ...sync, requestedAt: "2026-12-01T10:30:00Z" }, change, approval), /independent approval/);
+  assert.throws(() => createPlatformConfigSyncIntent(sync, change), TypeError);
 });
 
 test("policy snapshots reject accessors, symbols and hostile proxy traps", () => {
