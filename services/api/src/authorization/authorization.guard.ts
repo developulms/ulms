@@ -8,12 +8,13 @@ import {
 import { Reflector } from "@nestjs/core";
 import { ACCESS_REQUIREMENTS, AccessRequirements } from "./require-access.decorator";
 import { UlmsTenantRequest } from "../tenancy/tenant.types";
+import { types as utilTypes } from "node:util";
 
 const MAX_IDENTIFIER_LENGTH = 128;
 const MAX_ENTITLEMENTS = 500;
 
 function isBoundedIdentifierList(value: unknown): value is readonly string[] {
-  if (!Array.isArray(value) || value.length > MAX_ENTITLEMENTS ||
+  if (utilTypes.isProxy(value) || !Array.isArray(value) || value.length > MAX_ENTITLEMENTS ||
       Object.getPrototypeOf(value) !== Array.prototype) return false;
 
   // Do not use Array#every here: sparse slots are skipped, and reading an
