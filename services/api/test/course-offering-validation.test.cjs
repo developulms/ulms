@@ -80,3 +80,31 @@ test("offering update and lifecycle reject stale or unapproved fields", () => {
     expectedUpdatedAt: timestamp, reason: "bad"
   }, true), BadRequestException);
 });
+
+test("course and offering validators reject Proxy-backed payloads without invoking traps", () => {
+  let traps = 0;
+  const hostile = value => new Proxy(value, {
+    getPrototypeOf() { traps++; throw new Error("prototype trap"); },
+    ownKeys() { traps++; throw new Error("keys trap"); },
+    getOwnPropertyDescriptor() { traps++; throw new Error("descriptor trap"); }
+  });
+  assert.throws(() => validateCreateAcademicCourse(hostile({ code: "CS101", title: "Computing", credits: 3 })), BadRequestException);
+  assert.throws(() => validateUpdateAcademicCourse(hostile({ code: "CS101", title: "Computing", credits: 3, expectedUpdatedAt: timestamp })), BadRequestException);
+  assert.throws(() => validateCourseLifecycle(hostile({ expectedUpdatedAt: timestamp })), BadRequestException);
+  assert.throws(() => validateCreateCourseOffering(hostile({ code: "CS101-T1", courseId: "course-1", calendarId: "calendar-1", termCode: "T1", organizationId: "department-1" })), BadRequestException);
+  assert.throws(() => validateUpdateCourseOffering(hostile({ code: "CS101-T1", organizationId: "department-1", expectedUpdatedAt: timestamp })), BadRequestException);
+  assert.equal(traps, 0);
+});
+
+test("course and offering validators reject accessors, symbols and hidden properties without invoking getters", () => {
+  let getters = 0;
+  const accessor = { code: "CS101", title: "Computing", credits: 3 };
+  Object.defineProperty(accessor, "title", { enumerable: true, get() { getters++; return "Computing"; } });
+  const symbolField = { code: "CS101", title: "Computing", credits: 3, [Symbol("hidden")]: true };
+  const hiddenField = { code: "CS101", title: "Computing", credits: 3 };
+  Object.defineProperty(hiddenField, "secret", { value: "unexpected", enumerable: false });
+  assert.throws(() => validateCreateAcademicCourse(accessor), BadRequestException);
+  assert.throws(() => validateCreateAcademicCourse(symbolField), BadRequestException);
+  assert.throws(() => validateCreateAcademicCourse(hiddenField), BadRequestException);
+  assert.equal(getters, 0);
+});
