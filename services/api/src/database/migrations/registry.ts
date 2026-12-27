@@ -63,6 +63,7 @@ import { platformHostingProviderRegistryMigration } from "./0062-platform-hostin
 import { platformHostingProviderDraftLifecycleMigration } from "./0063-platform-hosting-provider-draft-lifecycle";
 import { tenantAudienceSegmentsMigration } from "./0064-tenant-audience-segments";
 import { libraryDigitalResourcesMigration } from "./0065-library-digital-resources";
+import { academicGradebookScoreHistoryMigration } from "./0066-gradebook-score-history";
 import { UlmsMigration } from "./migration.types";
 
 export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
@@ -80,5 +81,6 @@ export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
   studentIdentityLinkGeneratedIdMigration, tenantActivityEventsMigration, agentConversationsMigration, agentExecutionLeasesMigration,
   agentApprovalsMigration, agentMessageCancellationMigration, agentOptInMemoryMigration, agentApprovalRequesterIndexMigration,
   admissionsIntakeTimelineIndexMigration, agentExecutionCheckpointsMigration, agentStreamingPartialResponseMigration,
-  agentUsageMeteringMigration, platformHostingGrantPermissionMigration, tenantNotificationsMigration, academicTimetablesMigration, communicationPreferencesMigration, libraryCatalogMigration, tenantStudentProfilesMigration, tenantAnnouncementsMigration, tenantStaffProfilesMigration, platformConfigurationRegistryMigration, learningAttendanceMigration, learningAttendanceCorrectionLedgerMigration, macDeploymentOperationsMigration, platformHostingProviderRegistryMigration, platformHostingProviderDraftLifecycleMigration, tenantAudienceSegmentsMigration, libraryDigitalResourcesMigration
+  agentUsageMeteringMigration, platformHostingGrantPermissionMigration, tenantNotificationsMigration, academicTimetablesMigration, communicationPreferencesMigration, libraryCatalogMigration, tenantStudentProfilesMigration, tenantAnnouncementsMigration, tenantStaffProfilesMigration, platformConfigurationRegistryMigration, learningAttendanceMigration, learningAttendanceCorrectionLedgerMigration, macDeploymentOperationsMigration, platformHostingProviderRegistryMigration, platformHostingProviderDraftLifecycleMigration, tenantAudienceSegmentsMigration, libraryDigitalResourcesMigration,
+  academicGradebookScoreHistoryMigration
 ];

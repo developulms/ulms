@@ -51,7 +51,7 @@ test("assessment publication, weighted results, grading schemes, immutable snaps
   assert.equal(GRADEBOOK_TABS.filter(tab => tab.available).map(tab => tab.id).join(","), "assessments,roster,moderation,grading,results");
   assert.equal(GRADEBOOK_TABS.filter(tab => !tab.available).length, 0);
   if (controller) {
-    assert.equal((controller.match(/@Get\(/g) || []).length, 15);
+    assert.equal((controller.match(/@Get\(/g) || []).length, 16);
     assert.equal((controller.match(/@Post\(/g) || []).length, 15);
     assert.equal((controller.match(/@Put\(/g) || []).length, 1);
     for (const route of [
