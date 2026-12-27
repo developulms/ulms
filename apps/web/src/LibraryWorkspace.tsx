@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { buildLibraryCatalogPayload, isLibraryCatalogList, isLibraryCatalogRecord, LIBRARY_MATERIAL_TYPES } from "./library-catalog-contract.mjs";
+import LibraryDigitalResourcesWorkspace from "./LibraryDigitalResourcesWorkspace";
 import { DataTable, FeedbackPanel, FormField, MetricCard, PageHeader, SectionCard, StatusBadge } from "./ui/Primitives";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
@@ -186,5 +187,6 @@ export default function LibraryWorkspace({ request }: { request: ApiRequest }) {
       ]} />}
       {state === "ready" && rows.length === 100 && <p role="status">Showing the first 100 matches. The API does not expose pagination yet; additional records may exist.</p>}
     </SectionCard>
+    <LibraryDigitalResourcesWorkspace request={request} />
   </section>;
 }
