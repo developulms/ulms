@@ -50,7 +50,7 @@ export class LibraryService {
       const length = Object.getOwnPropertyDescriptor(value, "length")?.value;
       if (!Number.isSafeInteger(length) || length < 0 || length > maximum) fail(field + " exceeds its item limit.");
       const keys = Reflect.ownKeys(value);
-      if (keys.length !== length + 1 || keys.some(key => key !== "length" && (typeof key !== "string" || !/^(0|[1-9]\\d*)$/.test(key) || Number(key) >= length))) fail(field + " must be a dense array without custom properties.");
+      if (keys.length !== length + 1 || keys.some(key => key !== "length" && (typeof key !== "string" || !/^(0|[1-9]\d*)$/.test(key) || Number(key) >= length))) fail(field + " must be a dense array without custom properties.");
       const result: string[] = [];
       for (let index = 0; index < length; index += 1) {
         const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
