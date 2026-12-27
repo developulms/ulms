@@ -1,4 +1,5 @@
 import { BadRequestException } from "@nestjs/common";
+import { types as utilTypes } from "node:util";
 import {
   ArchiveAcademicCourseInput,
   CreateAcademicCourseInput,
@@ -13,16 +14,44 @@ const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const CODE = /^[A-Z0-9][A-Z0-9_-]{1,63}$/;
 const TERM_CODE = /^[A-Z0-9_-]{1,24}$/;
 
-function exactObject(input: unknown, keys: readonly string[], label: string): Record<string, unknown> {
-  if (!input || typeof input !== "object" || Array.isArray(input) ||
-      (Object.getPrototypeOf(input) !== Object.prototype && Object.getPrototypeOf(input) !== null)) {
-    throw new BadRequestException(label + " must be a plain object.");
+/**
+ * Snapshot request objects using own data descriptors only. Never invoke
+ * getters or Proxy traps while validating an untrusted HTTP payload.
+ */
+function dataRecord(input: unknown, label: string): Record<string, unknown> {
+  if (typeof input !== "object" || input === null || utilTypes.isProxy(input) || Array.isArray(input)) {
+    throw new BadRequestException(label + " must be a plain data object.");
   }
-  const ownKeys = Reflect.ownKeys(input);
-  if (ownKeys.length !== keys.length || ownKeys.some(key => typeof key !== "string" || !keys.includes(key))) {
+  try {
+    const prototype = Object.getPrototypeOf(input);
+    if (prototype !== Object.prototype && prototype !== null) {
+      throw new BadRequestException(label + " must be a plain data object.");
+    }
+    const keys = Reflect.ownKeys(input);
+    const descriptors = Object.getOwnPropertyDescriptors(input);
+    const snapshot: Record<string, unknown> = Object.create(null);
+    for (const key of keys) {
+      if (typeof key !== "string") throw new BadRequestException(label + " contains unsupported properties.");
+      const descriptor = descriptors[key];
+      if (!descriptor || descriptor.enumerable !== true || !("value" in descriptor)) {
+        throw new BadRequestException(label + " must contain only enumerable own data properties.");
+      }
+      snapshot[key] = descriptor.value;
+    }
+    return snapshot;
+  } catch (error) {
+    if (error instanceof BadRequestException) throw error;
+    throw new BadRequestException(label + " could not be safely inspected.");
+  }
+}
+
+function exactObject(input: unknown, keys: readonly string[], label: string): Record<string, unknown> {
+  const snapshot = dataRecord(input, label);
+  const ownKeys = Object.keys(snapshot);
+  if (ownKeys.length !== keys.length || ownKeys.some(key => !keys.includes(key))) {
     throw new BadRequestException(label + " contains missing or unsupported properties.");
   }
-  return input as Record<string, unknown>;
+  return snapshot;
 }
 
 function expectedTimestamp(value: unknown): string {
@@ -34,18 +63,13 @@ function expectedTimestamp(value: unknown): string {
   return value;
 }
 
-function courseFields(input: unknown, includeExpected: boolean): asserts input is CreateAcademicCourseInput | UpdateAcademicCourseInput {
-  if (!input || typeof input !== "object" || Array.isArray(input) ||
-      (Object.getPrototypeOf(input) !== Object.prototype && Object.getPrototypeOf(input) !== null)) {
-    throw new BadRequestException("Academic course payload must be a plain object.");
-  }
-  const value = input as Record<string, unknown>;
+function courseFields(input: unknown, includeExpected: boolean): void {
+  const value = dataRecord(input, "Academic course payload");
   const required = ["code", "title", "credits", ...(includeExpected ? ["expectedUpdatedAt"] : [])];
   const allowed = [...required, "description", "departmentId"];
-  const keys = Reflect.ownKeys(input);
-  if (required.some(key => !keys.includes(key)) ||
-      keys.length !== new Set(keys).size ||
-      keys.some(key => typeof key !== "string" || !allowed.includes(key))) {
+  const keys = Object.keys(value);
+  if (required.some(key => !Object.prototype.hasOwnProperty.call(value, key)) ||
+      keys.some(key => !allowed.includes(key))) {
     throw new BadRequestException("Academic course payload contains missing or unsupported properties.");
   }
   if (typeof value.code !== "string" || !CODE.test(value.code)) {
@@ -84,13 +108,20 @@ export function validateArchiveAcademicCourse(input: unknown): asserts input is 
   }
 }
 export function validateCreateCourseOffering(input: unknown): asserts input is CreateCourseOfferingInput {
-  if (!input || typeof input !== "object" || Array.isArray(input) || (Object.getPrototypeOf(input) !== Object.prototype && Object.getPrototypeOf(input) !== null)) throw new BadRequestException("Course offering payload must be a plain object.");
-  const value = input as Record<string, unknown>;
-  const keys = Reflect.ownKeys(input);
+  const value = dataRecord(input, "Course offering payload");
   const required = ["code", "courseId", "calendarId", "termCode", "organizationId"];
-  if (required.some(key => !keys.includes(key)) || keys.length !== new Set(keys).size || keys.some(key => typeof key !== "string" || ![...required, "maxEnrollment"].includes(key))) throw new BadRequestException("Course offering payload contains missing or unsupported properties.");
-  if (value.maxEnrollment !== undefined && value.maxEnrollment !== null && (!Number.isSafeInteger(value.maxEnrollment) || (value.maxEnrollment as number) < 1 || (value.maxEnrollment as number) > 100000)) throw new BadRequestException("maxEnrollment must be null (unlimited) or a whole number between 1 and 100000.");
-  if (typeof value.code !== "string" || !CODE.test(value.code)) throw new BadRequestException("Offering code must be 2–64 uppercase letters, numbers, underscores or hyphens.");
+  const keys = Object.keys(value);
+  if (required.some(key => !Object.prototype.hasOwnProperty.call(value, key)) ||
+      keys.some(key => ![...required, "maxEnrollment"].includes(key))) {
+    throw new BadRequestException("Course offering payload contains missing or unsupported properties.");
+  }
+  if (value.maxEnrollment !== undefined && value.maxEnrollment !== null &&
+      (!Number.isSafeInteger(value.maxEnrollment) || (value.maxEnrollment as number) < 1 || (value.maxEnrollment as number) > 100000)) {
+    throw new BadRequestException("maxEnrollment must be null (unlimited) or a whole number between 1 and 100000.");
+  }
+  if (typeof value.code !== "string" || !CODE.test(value.code)) {
+    throw new BadRequestException("Offering code must be 2–64 uppercase letters, numbers, underscores or hyphens.");
+  }
   for (const key of ["courseId", "calendarId", "organizationId"]) {
     if (typeof value[key] !== "string" || !IDENTIFIER.test(value[key] as string)) {
       throw new BadRequestException(key + " must be a valid tenant resource identifier.");
@@ -101,13 +132,20 @@ export function validateCreateCourseOffering(input: unknown): asserts input is C
   }
 }
 export function validateUpdateCourseOffering(input: unknown): asserts input is UpdateCourseOfferingInput {
-  if (!input || typeof input !== "object" || Array.isArray(input) || (Object.getPrototypeOf(input) !== Object.prototype && Object.getPrototypeOf(input) !== null)) throw new BadRequestException("Course offering update payload must be a plain object.");
-  const value = input as Record<string, unknown>;
-  const keys = Reflect.ownKeys(input);
+  const value = dataRecord(input, "Course offering update payload");
   const required = ["code", "organizationId", "expectedUpdatedAt"];
-  if (required.some(key => !keys.includes(key)) || keys.length !== new Set(keys).size || keys.some(key => typeof key !== "string" || ![...required, "maxEnrollment"].includes(key))) throw new BadRequestException("Course offering update payload contains missing or unsupported properties.");
-  if (value.maxEnrollment !== undefined && value.maxEnrollment !== null && (!Number.isSafeInteger(value.maxEnrollment) || (value.maxEnrollment as number) < 1 || (value.maxEnrollment as number) > 100000)) throw new BadRequestException("maxEnrollment must be null (unlimited) or a whole number between 1 and 100000.");
-  if (typeof value.code !== "string" || !CODE.test(value.code)) throw new BadRequestException("Offering code must be 2–64 uppercase letters, numbers, underscores or hyphens.");
+  const keys = Object.keys(value);
+  if (required.some(key => !Object.prototype.hasOwnProperty.call(value, key)) ||
+      keys.some(key => ![...required, "maxEnrollment"].includes(key))) {
+    throw new BadRequestException("Course offering update payload contains missing or unsupported properties.");
+  }
+  if (value.maxEnrollment !== undefined && value.maxEnrollment !== null &&
+      (!Number.isSafeInteger(value.maxEnrollment) || (value.maxEnrollment as number) < 1 || (value.maxEnrollment as number) > 100000)) {
+    throw new BadRequestException("maxEnrollment must be null (unlimited) or a whole number between 1 and 100000.");
+  }
+  if (typeof value.code !== "string" || !CODE.test(value.code)) {
+    throw new BadRequestException("Offering code must be 2–64 uppercase letters, numbers, underscores or hyphens.");
+  }
   if (typeof value.organizationId !== "string" || !IDENTIFIER.test(value.organizationId)) {
     throw new BadRequestException("organizationId must be a valid academic organization identifier.");
   }
