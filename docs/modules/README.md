@@ -222,3 +222,8 @@ See [the full global ecosystem research and implementation audit](../research/UL
 ## PPL-003 — Academic responsibilities
 
 The current mainline contains an immutable effective-dated responsibility policy foundation in `services/api/src/people/responsibility-assignments.mjs`, its declaration file and `services/api/test/responsibility-assignments.test.mjs`. It validates responsibility assignments, inclusive/open-ended date ranges, stable responsibility keys and deterministic overlap detection. This is policy-only partial implementation: trusted tenant binding, staff/unit reference validation, versioned MongoDB persistence with concurrent overlap protection, authenticated RBAC/ABAC APIs, independent approvals, audit/outbox, Faculty workspace integration and replica-set/browser acceptance remain outstanding. Historical PR #715 contains duplicate source already present on mainline; do not reintroduce it.
+
+
+## Cross-cutting marketing and advertising proposal
+
+The [ULMS Marketing & Advertising Growth Workstream](../roadmap/workstream-marketing-advertising-growth.md) is tracked separately from the canonical 91 atomic product modules while its domain contracts and boundaries are reviewed. It reuses existing communications, analytics, integration, developer, identity and MAC/MAD foundations where appropriate. Do not add module IDs or change the canonical count until a separate reviewed catalogue revision establishes atomic scope, dependencies, owners and acceptance criteria. See the [Marketing, Advertising & Growth Architecture](../marketing/ULMS-MARKETING-ADVERTISING-GROWTH-ARCHITECTURE.md).
