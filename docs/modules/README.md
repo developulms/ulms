@@ -234,3 +234,8 @@ The separate WP plugin (#1167), MAC worker lifecycle (#1066), COM-002 (#1171) an
 ## MAC current-mainline proposal — 2026-12-27
 
 [PR #1182](https://github.com/developulms/ulms/pull/1182) ports the MAC deployment-operation foundation onto current mainline and allocates migration 0061 after the existing learning migrations 0059/0060. It adds trusted tenant/actor binding, strict bounded payload snapshots and transactional outbox events. It is draft and unmerged; the worker runtime, privileged queue boundary, provider execution, rollback and operational acceptance remain open. The stale-base #1066 branch retains a migration collision and is not the integration candidate.
+
+
+## Learning attendance hardening — 2026-12-27
+
+[PR #1183](https://github.com/developulms/ulms/pull/1183) hardens the attendance service request boundary against proxy-backed inputs and adds adversarial tests. It is a partial security increment only; the LRN attendance module remains in progress.
