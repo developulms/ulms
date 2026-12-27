@@ -236,7 +236,7 @@ export async function verifyTenantJobEnvelope(
     throw new Error("Invalid tenant job verification configuration.");
   }
 
-  if (!envelope || typeof envelope !== "object" || Array.isArray(envelope)) {
+  if (!envelope || typeof envelope !== "object" || utilTypes.isProxy(envelope) || Array.isArray(envelope)) {
     throw new UnauthorizedException("The tenant job envelope is invalid or expired.");
   }
   const envelopeSnapshot = cloneAndFreezeJson(envelope) as TenantJobEnvelope;
