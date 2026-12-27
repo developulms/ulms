@@ -56,6 +56,7 @@ test("rejects unsafe monetary values and malformed currencies", () => {
     assert.throws(() => createVerifiedPaymentReceipt({ ...valid, amountMinor }), TypeError);
   }
   assert.throws(() => createVerifiedPaymentReceipt({ ...valid, currency: "eur" }), TypeError);
+  assert.throws(() => createVerifiedPaymentReceipt({ ...valid, currency: "ZZZ" }), TypeError);
 });
 
 test("requires canonical valid UTC timestamps and issue time after settlement", () => {
@@ -80,4 +81,17 @@ test("rejects accessor-backed input rather than executing getters", () => {
   const input = { ...valid };
   Object.defineProperty(input, "tenantId", { enumerable: true, get() { throw new Error("getter executed"); } });
   assert.throws(() => createVerifiedPaymentReceipt(input), /accessor-backed/);
+});
+
+
+test("rejects proxy-backed receipt and settlement objects without invoking proxy traps", () => {
+  const throwingProxy = value => new Proxy(value, {
+    getPrototypeOf() { throw new Error("proxy trap executed"); },
+    ownKeys() { throw new Error("proxy trap executed"); }
+  });
+  assert.throws(() => createVerifiedPaymentReceipt(throwingProxy(valid)), /plain object/);
+  assert.throws(() => createVerifiedPaymentReceipt({
+    ...valid,
+    settlement: throwingProxy(valid.settlement)
+  }), /settlement evidence is required/);
 });
