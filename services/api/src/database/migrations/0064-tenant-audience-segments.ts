@@ -9,7 +9,7 @@ const audienceSegmentValidator = { $jsonSchema: {
   properties: {
     _id: { bsonType: "string", minLength: 36, maxLength: 36 }, tenantId: { bsonType: "string", minLength: 2, maxLength: 128 },
     name: { bsonType: "string", minLength: 2, maxLength: 100 }, description: { bsonType: "string", maxLength: 500 },
-    roles: { bsonType: "array", minItems: 1, maxItems: 8, uniqueItems: true, items: { enum: ["student", "instructor", "faculty", "staff", "administrator", "librarian", "finance", "registrar"] } },
+    roles: { bsonType: "array", minItems: 1, maxItems: 7, uniqueItems: true, items: { enum: ["student", "instructor", "faculty", "staff", "administrator", "librarian", "finance", "registrar"] } },
     status: { enum: ["active", "archived"] }, createdBy: { bsonType: "string", minLength: 1, maxLength: 128 },
     updatedBy: { bsonType: "string", minLength: 1, maxLength: 128 }, createdAt: { bsonType: "date" }, updatedAt: { bsonType: "date" }
   }
