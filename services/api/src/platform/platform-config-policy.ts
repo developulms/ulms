@@ -16,7 +16,7 @@ type ConfigSyncInput = {
 };
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,119}$/;
 const KEY = /^[A-Z][A-Z0-9_]{1,63}$/;
-const SENSITIVE_KEY = /(SECRET|TOKEN|PASSWORD|PRIVATE|API_KEY|CLIENT_KEY|DATABASE_URL|CONNECTION_STRING)/;
+const SENSITIVE_KEY = /(SECRET|TOKEN|PASSWORD|PASSWD|PRIVATE|API_KEY|ACCESS_KEY|CLIENT_KEY|CREDENTIAL|SIGNING_KEY|ENCRYPTION_KEY|DATABASE_URL|CONNECTION_STRING)/;
 const SECRET_REF = /^secret:\/\/[a-z][a-z0-9-]{1,31}\/[A-Za-z0-9._/-]{1,180}(?:#[A-Za-z0-9._-]{1,64})?$/;
 const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/;
 function snapshotRecord(value: unknown, label: string): Record<string, unknown> {
@@ -45,6 +45,14 @@ function instant(value: unknown): value is string {
   if (typeof value !== "string" || !INSTANT.test(value)) return false;
   const ms = Date.parse(value);
   return Number.isFinite(ms) && new Date(ms).toISOString().replace(".000Z", "Z") === value;
+}
+function validSecretReference(value: unknown): value is string {
+  if (typeof value !== "string" || !SECRET_REF.test(value)) return false;
+  const pathStart = value.indexOf("/", "secret://".length);
+  if (pathStart < 0) return false;
+  const path = value.slice(pathStart + 1).split("#", 1)[0];
+  const segments = path.split("/");
+  return segments.every(segment => segment.length > 0 && segment !== "." && segment !== "..");
 }
 function bounded(value: unknown, max = 4096): value is string {
   return typeof value === "string" && value.length <= max && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value);
@@ -80,7 +88,7 @@ export function createPlatformConfigChange(input: ConfigChangeInput): PlatformCo
       throw new TypeError("Delete changes cannot carry values or secret references.");
     }
   } else if (data.valueKind === "secret_reference") {
-    if (data.value !== undefined || typeof data.secretReference !== "string" || !SECRET_REF.test(data.secretReference)) {
+    if (data.value !== undefined || !validSecretReference(data.secretReference)) {
       throw new TypeError("Secret values must be represented by an approved secret reference only.");
     }
     result.valueKind = "secret_reference";
