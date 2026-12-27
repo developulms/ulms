@@ -2,7 +2,7 @@ const test=require("node:test");
 const assert=require("node:assert/strict");
 const {ConflictException,ForbiddenException,BadRequestException}=require("@nestjs/common");
 const {PlatformHostingProviderService}=require("../dist/platform-admin/platform-hosting-provider.service");
-const manifest={providerId:"aws",version:"1.0.0",status:"active",regions:["eu-west-1"],resourceTypes:["api-service","worker"],capabilities:["provision","backup"],credentialRef:"vault://ulms/providers/aws/prod",publishedAt:"2026-12-01T00:00:00Z"};
+const manifest={providerId:"aws",version:"1.0.0",status:"draft",regions:["eu-west-1"],resourceTypes:["api-service","worker"],capabilities:["provision","backup"],credentialRef:"vault://ulms/providers/aws/prod",publishedAt:"2026-12-01T00:00:00Z"};
 function setup({duplicate=false}={}){
  const calls={authorization:0,inserts:[],audits:[],lists:[]};
  const mongo={withTransaction:async fn=>fn({inTransaction:()=>true})};
@@ -39,4 +39,15 @@ test("lists a bounded authorized provider inventory",async()=>{
 test("rejects invalid pagination before reading the registry",async()=>{
  const {service,calls}=setup();await assert.rejects(service.list({principal,limit:"1000"}),e=>e instanceof BadRequestException);
  assert.equal(calls.lists.length,0);
+});
+
+test("refuses direct provider activation or suspension during registration",async()=>{
+ const {service,calls}=setup();
+ await assert.rejects(service.register({principal,manifest:{...manifest,status:"active"}}),e=>e instanceof BadRequestException);
+ await assert.rejects(service.register({principal,manifest:{...manifest,status:"suspended"}}),e=>e instanceof BadRequestException);
+ assert.equal(calls.inserts.length,0);assert.equal(calls.audits.length,0);
+});
+test("persists new provider registrations only in draft status",async()=>{
+ const {service,calls}=setup();await service.register({principal,manifest});
+ assert.equal(calls.inserts[0].record.status,"draft");
 });

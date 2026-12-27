@@ -74,7 +74,7 @@ export function createHostingProviderManifest(input: unknown) {
     "providerId", "version", "status", "regions", "resourceTypes", "capabilities", "credentialRef", "publishedAt"
   ])) throw new TypeError("Hosting provider manifest must be a plain object with supported fields.");
   if (typeof input.providerId !== "string" || !PROVIDERS.has(input.providerId) || !semver(input.version) ||
-      !["active", "suspended"].includes(input.status)) throw new TypeError("Provider identity, version or status is invalid.");
+      !["draft", "active", "suspended", "retired"].includes(input.status)) throw new TypeError("Provider identity, version or status is invalid.");
   for (const [field, values, allowlist, max] of [
     ["regions", input.regions, null, 100],
     ["resourceTypes", input.resourceTypes, RESOURCES, 10],

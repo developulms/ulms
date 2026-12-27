@@ -3,7 +3,7 @@ import { ClientSession, Document } from "mongodb";
 import { MongoService } from "../database/mongo.service";
 export interface HostingProviderRecord extends Document {
   readonly _id:string; readonly schemaVersion:1; readonly providerId:string; readonly version:string;
-  readonly status:"active"|"suspended"; readonly regions:readonly string[]; readonly resourceTypes:readonly string[];
+  readonly status:"draft"|"active"|"suspended"|"retired"; readonly regions:readonly string[]; readonly resourceTypes:readonly string[];
   readonly capabilities:readonly string[]; readonly credentialRef:string; readonly publishedAt:string;
   readonly registeredBy:string; readonly registeredAt:Date;
 }

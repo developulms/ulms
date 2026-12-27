@@ -23,6 +23,7 @@ export class PlatformHostingProviderService{
   await this.access.authorizeHosting({principal:input.principal,requestId:input.requestId});
   let manifest:ReturnType<typeof createHostingProviderManifest>;
   try{manifest=createHostingProviderManifest(input.manifest);}catch{throw new BadRequestException("Hosting provider manifest is invalid or contains unsupported fields.");}
+  if(manifest.status!=="draft")throw new BadRequestException("New hosting provider registrations must remain draft until the independent MAC-004 activation approval workflow is connected.");
   const now=new Date();
   const record:HostingProviderRecord={_id:manifest.providerId,...manifest,registeredBy:actor,registeredAt:now};
   const eventId=randomUUID();
