@@ -1,3 +1,5 @@
+import { types as utilTypes } from "node:util";
+
 export type PlatformHealthStatus = "healthy" | "degraded" | "unavailable" | "unknown";
 export interface PlatformHealthComponentInput {
   readonly componentId: string; readonly serviceName: string; readonly status: PlatformHealthStatus;
@@ -23,18 +25,24 @@ const SNAPSHOT_KEYS = new Set(["snapshotId", "generatedAt", "staleAfterSeconds",
 const COMPONENT_KEYS = new Set(["componentId", "serviceName", "status", "checkedAt", "sourceReference", "latencyP95Ms", "errorRateBps", "availabilityBps"]);
 function invalid(): never { throw new TypeError("Platform health snapshot is invalid."); }
 function readPlainRecord(value: unknown, allowedKeys: ReadonlySet<string>): Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) invalid();
-  const prototype = Object.getPrototypeOf(value);
-  if (prototype !== Object.prototype && prototype !== null) invalid();
-  for (const key of Reflect.ownKeys(value)) {
-    if (typeof key !== "string" || !allowedKeys.has(key)) invalid();
-    const descriptor = Object.getOwnPropertyDescriptor(value, key);
-    if (!descriptor || descriptor.enumerable !== true || !Object.prototype.hasOwnProperty.call(descriptor, "value")) invalid();
+  if (!value || typeof value !== "object" || Array.isArray(value) || utilTypes.isProxy(value)) invalid();
+  try {
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) invalid();
+    const snapshot: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+    for (const key of Reflect.ownKeys(value)) {
+      if (typeof key !== "string" || !allowedKeys.has(key)) invalid();
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || descriptor.enumerable !== true || !Object.prototype.hasOwnProperty.call(descriptor, "value")) invalid();
+      snapshot[key] = descriptor.value;
+    }
+    return snapshot;
+  } catch {
+    invalid();
   }
-  return value as Record<string, unknown>;
 }
 function readArray(value: unknown, maxLength: number): unknown[] {
-  if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype || value.length < 1 || value.length > maxLength) invalid();
+  if (!Array.isArray(value) || utilTypes.isProxy(value) || Object.getPrototypeOf(value) !== Array.prototype || value.length < 1 || value.length > maxLength) invalid();
   const keys = Reflect.ownKeys(value);
   if (keys.length !== value.length + 1 || !keys.includes("length")) invalid();
   const items: unknown[] = [];
