@@ -59,6 +59,7 @@ import { platformConfigurationRegistryMigration } from "./0058-platform-configur
 import { learningAttendanceMigration } from "./0059-learning-attendance";
 import { learningAttendanceCorrectionLedgerMigration } from "./0060-learning-attendance-correction-ledger";
 import { macDeploymentOperationsMigration } from "./0061-mac-deployment-operations";
+import { platformHostingProviderRegistryMigration } from "./0062-platform-hosting-provider-registry";
 import { UlmsMigration } from "./migration.types";
 
 export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
@@ -76,5 +77,5 @@ export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
   studentIdentityLinkGeneratedIdMigration, tenantActivityEventsMigration, agentConversationsMigration, agentExecutionLeasesMigration,
   agentApprovalsMigration, agentMessageCancellationMigration, agentOptInMemoryMigration, agentApprovalRequesterIndexMigration,
   admissionsIntakeTimelineIndexMigration, agentExecutionCheckpointsMigration, agentStreamingPartialResponseMigration,
-  agentUsageMeteringMigration, platformHostingGrantPermissionMigration, tenantNotificationsMigration, academicTimetablesMigration, communicationPreferencesMigration, libraryCatalogMigration, tenantStudentProfilesMigration, tenantAnnouncementsMigration, tenantStaffProfilesMigration, platformConfigurationRegistryMigration, learningAttendanceMigration, learningAttendanceCorrectionLedgerMigration, macDeploymentOperationsMigration
+  agentUsageMeteringMigration, platformHostingGrantPermissionMigration, tenantNotificationsMigration, academicTimetablesMigration, communicationPreferencesMigration, libraryCatalogMigration, tenantStudentProfilesMigration, tenantAnnouncementsMigration, tenantStaffProfilesMigration, platformConfigurationRegistryMigration, learningAttendanceMigration, learningAttendanceCorrectionLedgerMigration, macDeploymentOperationsMigration, platformHostingProviderRegistryMigration
 ];
