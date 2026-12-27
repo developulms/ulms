@@ -256,3 +256,71 @@ test("lists and deletes only records in the verified tenant, subject and approve
   assert.deepEqual((await cache.list({ tenantId: "tenant-a", subjectId: "user-1", kind: base.kind })).map(row => row.recordId), ["course-b"]);
   assert.deepEqual(await cache.get({ ...base, subjectId: "user-2", recordId: "other-user" }), { title: "Other" });
 });
+
+test("public cache methods snapshot trusted scope inputs and reject accessors without invoking them", async () => {
+  const cache = createScopedOfflineCache({ storage: memoryStorage(), now: () => 1000 });
+  let getterCalls = 0;
+  const hostileScope = input => {
+    const value = { ...input };
+    Object.defineProperty(value, "tenantId", {
+      enumerable: true,
+      get() { getterCalls += 1; throw new Error("scope getter must not execute"); }
+    });
+    return value;
+  };
+  await assert.rejects(cache.put(hostileScope({
+    tenantId: base.tenantId, subjectId: base.subjectId, kind: base.kind,
+    recordId: base.recordId, payload: { title: "x" }
+  })), /OFFLINE_INPUT_INVALID/);
+  await assert.rejects(cache.get(hostileScope({
+    tenantId: base.tenantId, subjectId: base.subjectId, kind: base.kind, recordId: base.recordId
+  })), /OFFLINE_INPUT_INVALID/);
+  await assert.rejects(cache.delete(hostileScope({
+    tenantId: base.tenantId, subjectId: base.subjectId, kind: base.kind, recordId: base.recordId
+  })), /OFFLINE_INPUT_INVALID/);
+  await assert.rejects(cache.list(hostileScope({
+    tenantId: base.tenantId, subjectId: base.subjectId, kind: base.kind
+  })), /OFFLINE_INPUT_INVALID/);
+  await assert.rejects(cache.clearScope(hostileScope({
+    tenantId: base.tenantId, subjectId: base.subjectId
+  })), /OFFLINE_INPUT_INVALID/);
+  assert.equal(getterCalls, 0);
+});
+
+test("public cache input snapshots reject symbols, hidden fields, extra keys and hostile prototypes", async () => {
+  const cache = createScopedOfflineCache({ storage: memoryStorage(), now: () => 1000 });
+  const symbolInput = { ...base, payload: { title: "x" }, [Symbol("extra")]: true };
+  const hiddenInput = { ...base, payload: { title: "x" } };
+  Object.defineProperty(hiddenInput, "hidden", { value: true, enumerable: false });
+  const extraInput = { ...base, payload: { title: "x" }, unexpected: true };
+  const inheritedInput = Object.assign(Object.create({ tenantId: base.tenantId }), {
+    subjectId: base.subjectId, kind: base.kind, recordId: base.recordId, payload: { title: "x" }
+  });
+  for (const input of [symbolInput, hiddenInput, extraInput, inheritedInput]) {
+    await assert.rejects(cache.put(input), /OFFLINE_INPUT_INVALID/);
+  }
+});
+
+test("public cache input snapshots fail closed when proxy reflection traps throw", async () => {
+  const cache = createScopedOfflineCache({ storage: memoryStorage(), now: () => 1000 });
+  const valid = { ...base, payload: { title: "x" } };
+  const hostileProxies = [
+    new Proxy(valid, { getPrototypeOf() { throw new Error("prototype trap"); } }),
+    new Proxy(valid, { ownKeys() { throw new Error("keys trap"); } }),
+    new Proxy(valid, { getOwnPropertyDescriptor() { throw new Error("descriptor trap"); } })
+  ];
+  for (const input of hostileProxies) {
+    await assert.rejects(cache.put(input), /OFFLINE_INPUT_INVALID/);
+  }
+});
+
+test("public cache writes retain the original tenant and subject when caller input mutates after invocation", async () => {
+  const cache = createScopedOfflineCache({ storage: memoryStorage(), now: () => 1000 });
+  const input = { ...base, payload: { title: "stable scope" } };
+  const pending = cache.put(input);
+  input.tenantId = "tenant-b";
+  input.subjectId = "user-2";
+  await pending;
+  assert.deepEqual(await cache.get(base), { title: "stable scope" });
+  assert.equal(await cache.get({ ...base, tenantId: "tenant-b", subjectId: "user-2" }), null);
+});
