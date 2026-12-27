@@ -31,3 +31,16 @@ The evaluator does not implement publisher integrations, proxy/cache controls, D
 8. Replica-set concurrency, cross-tenant negative, revocation-race, provider and browser accessibility/E2E acceptance.
 
 **Status: In progress — implementation foundation only.** Do not mark LIB-002 complete until registry, entitlement, content delivery, UX, security and full acceptance criteria pass.
+
+
+## Current implementation increment — 27 December 2026
+
+The current-main LIB-002 replacement branch now adds a tenant-scoped MongoDB Native digital-resource registry alongside the existing pure entitlement policy evaluator:
+
+- Strict collection validator and tenant/resource indexes; creation is bound to an active digital catalogue record and writes a transactional outbox event.
+- Resource availability filters active parent catalogue records, active resource state, role policy and unexpired licence windows.
+- Managed lifecycle endpoint supports active → suspended/archived and suspended → active/archived. Archived is terminal. Writes use expected-update-time compare-and-set inside a MongoDB transaction and append lifecycle outbox events.
+- Reactivation requires an active digital catalogue parent and an unexpired licence. Managed listing can filter active, suspended or archived; the available-to-user listing remains active-only.
+- Tests cover transactional creation, role/licence/parent filtering, hostile input snapshots, lifecycle transitions, stale writes and terminal archive.
+
+This increment does **not** close the acceptance items above. Provider host allowlists/adapters, license registry linkage to the existing policy evaluator, atomic concurrency leases, provider entitlements/delivery, lifecycle controls in the frontend, MAC/MAD administration/observability, offline/device integration, replica-set cross-tenant/concurrency tests and browser accessibility/E2E remain outstanding. Exact-head CI is pending; this is not a verified or completed module.
