@@ -765,6 +765,14 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "acceptance": "A provider-neutral hosting manifest validator and deterministic tenant-bound provisioning policy validate provider/version/status, supported regions/resources/capabilities, secret-reference-only credentials, artifact/config revisions, cost ceilings and idempotency; production plans require independent fresh approval, network isolation, backup/recovery objectives and demo-data exclusion. Remaining: persistent registry/plans, vault-backed provider adapters, idempotent infrastructure execution, actual quota/cost enforcement, rollback, RBAC/ABAC, audit/outbox, MAC/MAD integration and provider/replica-set/browser acceptance."
   },
   {
+    "id": "INT-006",
+    "workstream": "Integration and orchestration",
+    "name": "WooCommerce commerce integration",
+    "dependencies": ["INT-001", "INT-002", "INT-003", "INT-004", "FIN-002", "FIN-003", "IAM-001", "IAM-003", "IAM-004", "PLT-001", "PLT-003", "COM-003"],
+    "status": "In progress",
+    "acceptance": "Full WordPress/WooCommerce store integration: tenant-bound connections, catalogue and stock mapping, verified identity linking, checkout, server-verified payment events, order/refund/dispute synchronization and reconciliation with ULMS-authoritative financial ledgers. Complete WordPress and ULMS administration, secure operations, provider compatibility and end-to-end acceptance remain outstanding."
+  },
+  {
     "id": "DEV-001",
     "workstream": "Developer ecosystem",
     "name": "Developer API gateway and contracts",
