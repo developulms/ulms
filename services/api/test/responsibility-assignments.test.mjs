@@ -35,26 +35,24 @@ test("bounds and validates conflict arrays as dense ordinary data arrays", () =>
 });
 
 
-test("snapshots responsibility records without invoking proxy get traps", () => {
+test("rejects proxy-backed responsibility records before any get trap can run", () => {
   const source = assignment();
+  let invoked = false;
   const proxied = new Proxy(source, {
-    get() { throw new Error("record get trap must not run"); }
+    get() { invoked = true; throw new Error("record get trap must not run"); }
   });
-  const result = normalizeResponsibilityAssignment(proxied);
-  assert.equal(result.staffId, "staff-1");
-  assert.equal(Object.getPrototypeOf(result), Object.prototype);
+  assert.throws(() => normalizeResponsibilityAssignment(proxied), /non-proxy object/);
+  assert.equal(invoked, false);
 });
 
-test("snapshots assignment arrays and does not retain caller-owned values", () => {
-  const source = assignment();
-  const values = [source];
+test("rejects proxy-backed assignment arrays before any get trap can run", () => {
+  const values = [assignment()];
+  let invoked = false;
   const proxied = new Proxy(values, {
-    get() { throw new Error("array get trap must not run"); }
+    get() { invoked = true; throw new Error("array get trap must not run"); }
   });
-  const conflicts = findResponsibilityAssignmentConflicts(proxied);
-  source.staffId = "mutated";
-  values.push(assignment({ assignmentId: "a-2" }));
-  assert.deepEqual(conflicts, []);
+  assert.throws(() => findResponsibilityAssignmentConflicts(proxied), /non-proxy plain array/);
+  assert.equal(invoked, false);
 });
 
 test("fails closed on hostile proxy reflection for records and arrays", () => {
@@ -62,31 +60,48 @@ test("fails closed on hostile proxy reflection for records and arrays", () => {
   const badPrototype = new Proxy(base, {
     getPrototypeOf() { throw new Error("prototype trap"); }
   });
-  assert.throws(() => normalizeResponsibilityAssignment(badPrototype), /safely inspected/);
+  assert.throws(() => normalizeResponsibilityAssignment(badPrototype), /non-proxy object/);
 
   const badKeys = new Proxy(base, {
     ownKeys() { throw new Error("ownKeys trap"); }
   });
-  assert.throws(() => normalizeResponsibilityAssignment(badKeys), /safely inspected/);
+  assert.throws(() => normalizeResponsibilityAssignment(badKeys), /non-proxy object/);
 
   const badDescriptor = new Proxy(base, {
     getOwnPropertyDescriptor() { throw new Error("descriptor trap"); }
   });
-  assert.throws(() => normalizeResponsibilityAssignment(badDescriptor), /safely inspected/);
+  assert.throws(() => normalizeResponsibilityAssignment(badDescriptor), /non-proxy object/);
 
   const badArray = new Proxy([assignment()], {
     ownKeys() { throw new Error("array ownKeys trap"); }
   });
-  assert.throws(() => findResponsibilityAssignmentConflicts(badArray), /safely inspected/);
+  assert.throws(() => findResponsibilityAssignmentConflicts(badArray), /non-proxy plain array/);
 });
 
 
 test("fails closed on revoked proxy records and arrays", () => {
   const record = Proxy.revocable(assignment(), {});
   record.revoke();
-  assert.throws(() => normalizeResponsibilityAssignment(record.proxy), /safely inspected/);
+  assert.throws(() => normalizeResponsibilityAssignment(record.proxy), /non-proxy object/);
 
   const values = Proxy.revocable([assignment()], {});
   values.revoke();
-  assert.throws(() => findResponsibilityAssignmentConflicts(values.proxy), /safely inspected/);
+  assert.throws(() => findResponsibilityAssignmentConflicts(values.proxy), /non-proxy plain array/);
+});
+
+
+test("rejects proxy-backed responsibility records and arrays before executing reflection traps",()=>{
+ let trapCalls=0;
+ const hostileRecords=[
+  new Proxy(assignment(),{getPrototypeOf(){trapCalls+=1;throw new Error("prototype trap");}}),
+  new Proxy(assignment(),{ownKeys(){trapCalls+=1;throw new Error("ownKeys trap");}}),
+  new Proxy(assignment(),{getOwnPropertyDescriptor(){trapCalls+=1;throw new Error("descriptor trap");}})
+ ];
+ for(const value of hostileRecords){
+  assert.throws(()=>normalizeResponsibilityAssignment(value),/non-proxy object/);
+  assert.equal(trapCalls,0);
+ }
+ const hostileArray=new Proxy([assignment()],{ownKeys(){trapCalls+=1;throw new Error("array keys trap");}});
+ assert.throws(()=>findResponsibilityAssignmentConflicts(hostileArray),/non-proxy plain array/);
+ assert.equal(trapCalls,0);
 });

@@ -1,7 +1,8 @@
+import { types as utilTypes } from "node:util";
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const RESPONSIBILITY_KEY = /^[a-z][a-z0-9._-]{1,79}$/;
 function strictRecord(value, allowed, field) {
-  if (!value || typeof value !== "object") throw new TypeError(field + " must be a plain object");
+  if (!value || typeof value !== "object" || utilTypes.isProxy(value)) throw new TypeError(field + " must be a plain, non-proxy object");
   let prototype, isArray;
   try {
     isArray = Array.isArray(value);
@@ -27,6 +28,7 @@ function strictRecord(value, allowed, field) {
   return snapshot;
 }
 function strictArray(value, field, maximum) {
+  if (utilTypes.isProxy(value)) throw new TypeError(field + " must be a bounded, non-proxy plain array");
   let isArray, prototype, keys, lengthDescriptor;
   try {
     isArray = Array.isArray(value);
