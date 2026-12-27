@@ -83,7 +83,8 @@ export function createVerifiedPaymentReceipt(input: unknown): PaymentReceipt {
   if (!Number.isSafeInteger(input.amountMinor) || (input.amountMinor as number) <= 0) {
     throw new TypeError("Receipt amount must be a positive safe integer in minor units.");
   }
-  if (typeof input.currency !== "string" || !CURRENCY.test(input.currency)) {
+  if (typeof input.currency !== "string" || !CURRENCY.test(input.currency) ||
+      !Intl.supportedValuesOf("currency").includes(input.currency)) {
     throw new TypeError("Receipt currency must be an uppercase three-letter ISO 4217 code.");
   }
   assertUtcTimestamp(input.issuedAt, "Receipt issue time");
