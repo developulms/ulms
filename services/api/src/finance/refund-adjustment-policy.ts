@@ -12,9 +12,10 @@ const REASONS = new Set(["duplicate_payment", "overpayment", "withdrawal", "serv
  */
 function snapshotPlainRecord(value: unknown, label: string): Record<string, unknown> {
   try {
-    if (!value || typeof value !== "object" || Array.isArray(value) || utilTypes.isProxy(value)) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
       throw new TypeError(label + " must be a plain object.");
     }
+    if (utilTypes.isProxy(value)) throw new TypeError(label + " could not be safely inspected.");
     const prototype = Object.getPrototypeOf(value);
     if (prototype !== Object.prototype && prototype !== null) {
       throw new TypeError(label + " must be a plain object.");
