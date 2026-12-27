@@ -16,6 +16,9 @@ const MAX_TENANT_IDENTIFIER_LENGTH = 128;
 const MAX_TENANT_MEMBERSHIPS = 100;
 
 function readOwnDataProperty(value: object, key: string): { present: boolean; value?: unknown } {
+  if (utilTypes.isProxy(value)) {
+    throw new UnauthorizedException("Authenticated request data must not be Proxy-backed.");
+  }
   const descriptor = Object.getOwnPropertyDescriptor(value, key);
   if (!descriptor) return { present: false };
   if (!descriptor.enumerable || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
@@ -90,7 +93,11 @@ export class TenantContextGuard implements CanActivate {
       throw new ForbiddenException("The active tenant is not part of the authenticated membership.");
     }
 
-    const headerValue: unknown = request.headers["x-tenant-id"];
+    const headers: unknown = request.headers;
+    if (!headers || typeof headers !== "object" || Array.isArray(headers) || utilTypes.isProxy(headers)) {
+      throw new BadRequestException("Request headers must be an ordinary data record.");
+    }
+    const headerValue: unknown = readOwnDataProperty(headers, "x-tenant-id").value;
     if (Array.isArray(headerValue)) {
       throw new BadRequestException("X-Tenant-ID must be supplied at most once.");
     }
