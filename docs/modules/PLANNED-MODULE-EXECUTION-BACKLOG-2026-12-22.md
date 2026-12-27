@@ -37,3 +37,10 @@
 3. Continue MAD-001 telemetry ingestion, fleet/worker/provider health, historical SLI/SLO, durable alert lifecycle, capacity and incident workflows.
 4. Continue LRN-001, MAC-003, LIB-005, finance, records, people and offline partial workflows without duplicating already-merged increments.
 5. Each increment should include API, UI, persistence/migration, tests and acceptance documentation where warranted. Update canonical rows and frontend/catalogue mirrors only when actual implementation evidence exists; run exact-head checks in both repositories independently.
+
+
+## Verified merge reconciliation — 2026-12-27
+
+The following current-mainline increments have now merged after exact-head checks passed: #1166 (University Gateway OIDC/self-service foundation), #1175 (ANA-004 search input security), #1176 (MAD-001 health snapshot security), #1177 (DEV-002 credential input security), #1178 (LIB-005 charge evidence validation), #1179 (ANA-003 export metadata policy), #1180 (OFF-003/OFF-004 sync/conflict input security), #1182 (MAC deployment operation lifecycle foundation), #1183 (LRN attendance input security), #1184 (PPL-004 staff assignment input security), #1185 (PPL-003 responsibility assignment input security), and #1186 (LRN-001 content policy input security).
+
+These are twelve merged implementation increments, not twelve completed modules. All affected module acceptance states remain In progress. The canonical module catalogue has been synchronized byte-for-byte to the original repository; runtime source parity has not been achieved. See the 2026-12-27 checkpoint in the canonical catalogue for merge SHAs and bounded scope.
