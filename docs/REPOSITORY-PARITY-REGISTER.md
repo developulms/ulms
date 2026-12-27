@@ -1694,19 +1694,20 @@ Reconciliation protocol for each listed row:
 The 36-row queue is now explicit and bounded. No module status was changed by this text audit, and no completion or production acceptance is inferred.
 
 
-### Module-catalogue evidence drift inventory — 27 December 2026
 
-A row-by-row comparison of the two current mainline Markdown catalogues confirms 91 rows in each repository, identical module IDs and identical ID/workstream/name/dependency/status metadata. The 36 rows below have non-identical acceptance/evidence text:
 
-ACA-001, ACA-006, ACA-007, ACA-008, ANA-003, COM-001, COM-002, COM-003, COM-005, DEV-002, FIN-002, FIN-003, FIN-006, IAM-004, INT-001, INT-002, LIB-003, LIB-004, LIB-005, LRN-001, LRN-002, LRN-007, MAC-004, OFF-002, OFF-003, OFF-004, OPS-001, OPS-002, PLT-001, PLT-003, PLT-006, PPL-001, PPL-002, PPL-003, PPL-004, PPL-005
+### Cross-repository parity execution update — 27 December 2026
 
-This is a documentation/evidence reconciliation queue, not a finding that either repository's source is complete or that the longer row is automatically more authoritative. In the sampled differences, the original repository often carries additional merged-PR references and historical implementation detail, while the development catalogue often has a shorter current-scope/acceptance summary. Both types of information must be retained where still valid.
+- Original repository PR #430 merged to `main` as `d5d53231e79ac8e44c7df8d35c3852b81487b554` after all four exact-head workflows passed: ULMS CI, CodeQL, dependency vulnerability audit and repository governance. The PR records the 36-row catalogue evidence-drift inventory and the row-by-row reconciliation protocol.
+- Development repository PR #1273 remains merged as `83d808aac9d83891df0f2faaa1feab36106bb13f` and records the matching 36-row inventory. The two documentation changes now exist on their respective default branches.
+- This closes the documentation-inventory parity task only. It does not reconcile the 36 row descriptions, synchronize source code, complete any module, or establish production acceptance. Continue source-and-test verification row by row; retain repository-specific evidence.
 
-Reconciliation protocol for each listed row:
-1. Trace every claimed capability to current mainline source paths and merged commits in each repository; exclude stale draft/stacked branch claims.
-2. Verify exact-head CI/security results and identify whether tests are unit, HTTP, replica-set, cross-tenant or browser-level; do not treat one category as another.
-3. Preserve repository-specific implementation facts and identify true source-parity gaps explicitly.
-4. Keep module status In progress until all applicable lifecycle, security, persistence, operations, accessibility and live acceptance gates are evidenced.
-5. Update both catalogue rows and both workstream registers from the reconciled evidence, retaining dated history rather than overwriting valid implementation records.
 
-The 36-row queue is now explicit and bounded. No module status was changed by this text audit, and no completion or production acceptance is inferred.
+### 16-workstream execution-register parity finding — 27 December 2026
+
+A direct inspection of both current mainline workstream registers found a further documentation-shape divergence beyond the 36 module-row evidence differences:
+- Development path: `docs/roadmap/16-workstream-frontend-execution-register-2026-12-19.md`.
+- Original path: `DOCS/ULMS-16-Workstream-Frontend-Execution-Register.md`.
+- Both enumerate the same 16 workstream scopes, but the original register's 16-row overview includes explicit per-workstream execution status and evidence summaries (for example, PLANNED, PARTIAL and IN PROGRESS), while the development overview lists the 16 scopes without a corresponding status column. The development register has detailed implementation records in later sections, but the overview does not provide equivalent status visibility.
+
+Reconciliation action: preserve the richer detailed records from both repositories, then align a concise status/evidence field for all 16 workstreams in both native register formats. Derive each status from current mainline source and tests; do not infer completion from roadmap labels, frontend screens or stacked draft PRs. This is an additional parity item and does not change module or workstream completion status.
