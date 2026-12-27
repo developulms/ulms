@@ -91,3 +91,61 @@ test("rejects an audience policy outside the authenticated tenant before queryin
   );
   assert.equal(calls.length, 0);
 });
+
+
+test("rejects Proxy-backed audience records before invoking reflection traps", async () => {
+  const { resolver, calls } = setup([]);
+  const hostile = new Proxy(audience, {
+    ownKeys() { throw new Error("ownKeys trap executed"); }
+  });
+  await assert.rejects(resolver.resolve(hostile), ServiceUnavailableException);
+  assert.equal(calls.length, 0);
+});
+
+test("rejects accessor-backed and sparse selector arrays without invoking getters", async () => {
+  const { resolver, calls } = setup([]);
+  let getterCalls = 0;
+  const accessorValues = ["student"];
+  Object.defineProperty(accessorValues, "0", {
+    enumerable: true, configurable: true,
+    get() { getterCalls += 1; return "student"; }
+  });
+  await assert.rejects(
+    resolver.resolve({ ...audience, roleCodes: accessorValues }),
+    ServiceUnavailableException
+  );
+  await assert.rejects(
+    resolver.resolve({ ...audience, roleCodes: new Array(1) }),
+    ServiceUnavailableException
+  );
+  assert.equal(getterCalls, 0);
+  assert.equal(calls.length, 0);
+});
+
+test("rejects oversized and decorated selector arrays before membership queries", async () => {
+  const { resolver, calls } = setup([]);
+  await assert.rejects(
+    resolver.resolve({ ...audience, roleCodes: Array.from({ length: 501 }, () => "student") }),
+    ServiceUnavailableException
+  );
+  const decorated = ["student"];
+  decorated.extra = "staff";
+  await assert.rejects(
+    resolver.resolve({ ...audience, roleCodes: decorated }),
+    ServiceUnavailableException
+  );
+  assert.equal(calls.length, 0);
+});
+
+test("snapshots and deduplicates selector identifiers before querying memberships", async () => {
+  const { resolver, calls } = setup([
+    { tenantId: "university-a", subjectId: "user-2", status: "active", roles: ["student"] }
+  ]);
+  assert.deepEqual(await resolver.resolve({
+    ...audience, roleCodes: ["student", "student"], userIds: []
+  }), ["user-2"]);
+  assert.deepEqual(calls[0], {
+    tenantId: "university-a", status: "active",
+    $or: [{ roles: { $in: ["student"] } }]
+  });
+});
