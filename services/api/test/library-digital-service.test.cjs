@@ -237,3 +237,19 @@ test("digital resource lifecycle rejects stale writes and keeps archived resourc
   assert.equal(calls.updates.length, 0);
   assert.equal(calls.events.length, 0);
 });
+
+test("managed digital resource listing can isolate suspended and archived lifecycle states", async () => {
+  const resource = (id, status) => ({
+    _id: id, tenantId: "university-a", catalogRecordId: baseCatalog._id, title: id,
+    description: "Description", resourceUrl: "https://provider.example/" + id, accessLevel: "open",
+    allowedRoles: [], licenceName: "Licence", licenceExpiresAt: null, status,
+    createdBy: "librarian-1", updatedBy: "librarian-1", createdAt: now, updatedAt: now
+  });
+  const { service, run, calls } = setup({ resourceRows: [
+    resource("active-1", "active"), resource("suspended-1", "suspended"), resource("archived-1", "archived")
+  ] });
+  const suspended = await run(() => service.list({ status: "suspended" }));
+  assert.deepEqual(suspended.items.map(item => item._id), ["suspended-1"]);
+  assert.equal(calls.reads.at(-1).filter.status, "suspended");
+  await assert.rejects(run(() => service.list({ status: "deleted" })), BadRequestException);
+});
