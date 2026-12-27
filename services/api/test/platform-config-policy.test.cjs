@@ -111,9 +111,14 @@ test("accepts canonical UTC timestamps with an explicit zero-millisecond compone
     approvedAt: "2026-12-01T11:00:00.000Z", authorizationReference: "grant-1", auditReference: "audit-1"
   });
   assert.equal(approval.approvedAt, "2026-12-01T11:00:00.000Z");
+  const change = createPlatformConfigChange({ ...base, requestedAt: "2026-12-01T10:00:00.000Z" });
+  const approval = createPlatformConfigApproval({
+    changeId: "change-1", requesterId: "admin-1", approverId: "admin-2",
+    approvedAt: "2026-12-01T11:00:00.000Z", authorizationReference: "grant-1", auditReference: "audit-1"
+  });
   const sync = createPlatformConfigSyncIntent({
     changeId: "change-1", revision: 1, target: "preview", provider: "vercel",
     idempotencyKey: "sync-1", requestedAt: "2026-12-01T12:00:00.000Z"
-  });
+  }, change, approval);
   assert.equal(sync.requestedAt, "2026-12-01T12:00:00.000Z");
 });
