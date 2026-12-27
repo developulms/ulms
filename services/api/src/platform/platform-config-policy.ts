@@ -25,8 +25,10 @@ function snapshotRecord(value: unknown, label: string): Record<string, unknown> 
     if (utilTypes.isProxy(value)) throw new TypeError(label + " could not be safely inspected.");
     const proto = Object.getPrototypeOf(value);
     if (proto !== Object.prototype && proto !== null) throw new TypeError(label + " must be a plain object.");
+    const keys = Reflect.ownKeys(value);
+    if (keys.length > 16) throw new TypeError(label + " contains too many fields.");
     const snapshot: Record<string, unknown> = Object.create(null);
-    for (const key of Reflect.ownKeys(value)) {
+    for (const key of keys) {
       if (typeof key !== "string") throw new TypeError(label + " contains unsupported symbol fields.");
       const descriptor = Object.getOwnPropertyDescriptor(value, key);
       if (!descriptor || !descriptor.enumerable || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
@@ -68,7 +70,7 @@ export function createPlatformConfigChange(input: ConfigChangeInput): PlatformCo
   const allowed = new Set(["changeId", "key", "environment", "operation", "valueKind", "value", "secretReference", "revision", "requestedBy", "requestedAt"]);
   if (Object.keys(data).some(key => !allowed.has(key))) throw new TypeError("Config change contains unsupported fields.");
   for (const field of ["changeId", "requestedBy"] as const) if (!id(data[field])) throw new TypeError(field + " must be a valid identifier.");
-  if (!KEY.test(data.key)) throw new TypeError("Config key must use uppercase environment-variable syntax.");
+  if (typeof data.key !== "string" || !KEY.test(data.key)) throw new TypeError("Config key must use uppercase environment-variable syntax.");
   if (!["development", "preview", "production"].includes(data.environment)) throw new TypeError("Config environment is invalid.");
   if (!["set", "delete"].includes(data.operation)) throw new TypeError("Config operation is invalid.");
   if (!Number.isSafeInteger(data.revision) || data.revision < 1) throw new TypeError("Config revision must be a positive safe integer.");
