@@ -32,16 +32,15 @@ test("MAC deployment operation persistence enforces tenant isolation, CAS, idemp
     const idempotencyKey = "idem-mac-integration-0001";
     const t0 = "2026-12-23T10:00:00Z";
 
-    const asTenant = (id, subject = subjectId, callback) => tenantContext.run({ tenantId: id, subjectId: subject }, callback);
+    const asTenant = (id, callback, subject = subjectId) => tenantContext.run({ tenantId: id, subjectId: subject }, callback);
     const transition = (state, version, occurredAt) => asTenant(tenantId, () =>
       service.transition(tenantId, operationId, {
         targetState: state,
         expectedVersion: version,
         idempotencyKey,
-        actorId: subjectId,
         occurredAt,
         reason: "Integration test verifies the operation lifecycle."
-      }, { tenantId, asOf: occurredAt })
+      })
     );
 
     try {
@@ -114,14 +113,14 @@ test("MAC deployment operation persistence enforces tenant isolation, CAS, idemp
         expiresAt: "2026-12-23T10:04:00Z"
       };
       await asTenant(tenantId, () => service.claimLease(tenantId, operationId, firstLease,
-        "2026-12-23T10:00:05Z", 0));
+        "2026-12-23T10:00:05Z", 0), firstLease.workerId);
 
       await assert.rejects(
         asTenant(tenantId, () => service.claimLease(tenantId, operationId, {
           workerId: "worker-mac-integration-02",
           fencingToken: 2,
           expiresAt: "2026-12-23T10:05:00Z"
-        }, "2026-12-23T10:00:06Z", 1)),
+        }, "2026-12-23T10:00:06Z", 1), "worker-mac-integration-02"),
         error => error && error.getStatus && error.getStatus() === 409
       );
 
@@ -129,11 +128,15 @@ test("MAC deployment operation persistence enforces tenant isolation, CAS, idemp
         workerId: "worker-mac-integration-02",
         fencingToken: 2,
         expiresAt: "2026-12-23T10:08:00Z"
-      }, "2026-12-23T10:04:01Z", 1));
+      }, "2026-12-23T10:04:01Z", 1), "worker-mac-integration-02");
       assert.equal(reclaimed.lease.workerId, "worker-mac-integration-02");
       assert.equal(reclaimed.lease.fencingToken, 2);
     } finally {
-      await raw.deleteMany({ operationId });
+      const outbox = database.collection("outbox_events");
+      const eventRows = await outbox.find({ tenantId, aggregateId: operationId }).toArray();
+      await database.collection("tenant_activity_events").deleteMany({ _id: { $in: eventRows.map(event => event._id) } });
+      await outbox.deleteMany({ tenantId, aggregateId: operationId });
+      await raw.deleteMany({ tenantId, operationId });
       await client.close();
     }
   }
