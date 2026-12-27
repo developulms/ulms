@@ -42,6 +42,7 @@ function exactKeys(value: Record<string, any>, allowed: string[]): boolean {
 function safeDenseArray(value: unknown): value is unknown[] {
   if (!Array.isArray(value) || utilTypes.isProxy(value)) return false;
   try {
+    if (Object.getPrototypeOf(value) !== Array.prototype) return false;
     const keys = Reflect.ownKeys(value);
     if (keys.length !== value.length + 1) return false;
     for (let index = 0; index < value.length; index += 1) {
