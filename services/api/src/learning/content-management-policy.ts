@@ -79,6 +79,25 @@ function text(value: unknown, min: number, max: number): value is string {
 function hasPermission(permissions: readonly string[], permission: string): boolean {
   return permissions.includes(permission);
 }
+function validLifecycleMetadata(record: Record<string, unknown>): boolean {
+  const has = (key: string) => Object.prototype.hasOwnProperty.call(record, key);
+  if (record.status === "draft") {
+    return !["publishedBy","publishedAt","archivedBy","archivedAt","archiveReason"].some(has);
+  }
+  if (record.status === "published") {
+    return typeof record.publishedBy === "string" && ID.test(record.publishedBy) &&
+      instant(record.publishedAt) && Date.parse(record.publishedAt) >= Date.parse(record.createdAt as string) &&
+      !["archivedBy","archivedAt","archiveReason"].some(has);
+  }
+  if (record.status === "archived") {
+    return typeof record.publishedBy === "string" && ID.test(record.publishedBy) && instant(record.publishedAt) &&
+      typeof record.archivedBy === "string" && ID.test(record.archivedBy) && instant(record.archivedAt) &&
+      Date.parse(record.publishedAt) >= Date.parse(record.createdAt as string) &&
+      Date.parse(record.archivedAt) >= Date.parse(record.publishedAt) &&
+      text(record.archiveReason, 10, 500);
+  }
+  return false;
+}
 function validExternalUrl(value: unknown): value is string {
   if (typeof value !== "string" || value.length > 2048) return false;
   try {
@@ -130,7 +149,7 @@ export function transitionLearningContent(
   if (!plain(current) || Object.keys(current).some(key => !allowedCurrentKeys.has(key)) || !permissions || current.schemaVersion !== 1 || !ID.test(actorSubjectId) || !instant(now) ||
       !ID.test(current.contentId) || !ID.test(current.courseOfferingId) || !ID.test(current.sourceRef) ||
       !Number.isSafeInteger(current.version) || current.version < 1 || !instant(current.createdAt) ||
-      !["draft", "published", "archived"].includes(current.status)) {
+      !["draft", "published", "archived"].includes(current.status) || !validLifecycleMetadata(current)) {
     return { allowed: false, code: "INVALID_INPUT" };
   }
   if (action === "publish") {
