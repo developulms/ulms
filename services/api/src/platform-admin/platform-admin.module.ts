@@ -3,6 +3,9 @@ import { MongoModule } from "../database/mongo.module";
 import { PlatformAdminGrantInventoryController } from "./platform-admin-grant-inventory.controller";
 import { PlatformMacAccessController } from "./platform-mac-access.controller";
 import { PlatformMacAccessService } from "./platform-mac-access.service";
+import { PlatformHostingProviderController } from "./platform-hosting-provider.controller";
+import { PlatformHostingProviderRepository } from "./platform-hosting-provider.repository";
+import { PlatformHostingProviderService } from "./platform-hosting-provider.service";
 import { PlatformAdminGrantInventoryRepository } from "./platform-admin-grant-inventory.repository";
 import { PlatformAdminGrantInventoryService } from "./platform-admin-grant-inventory.service";
 import { PlatformAuditReadController } from "./platform-audit-read.controller";
@@ -28,6 +31,7 @@ import { TenantRegistryLifecycleRepository } from "./tenant-registry-lifecycle.r
   controllers: [
     PlatformAdminGrantInventoryController,
     PlatformMacAccessController,
+    PlatformHostingProviderController,
     PlatformAuditReadController,
     PlatformDemoDataInventoryController,
     PlatformDemoDataFixtureTemplateController,
@@ -39,6 +43,8 @@ import { TenantRegistryLifecycleRepository } from "./tenant-registry-lifecycle.r
     PlatformAdminGrantInventoryRepository,
     PlatformAdminGrantInventoryService,
     PlatformMacAccessService,
+    PlatformHostingProviderRepository,
+    PlatformHostingProviderService,
     PlatformAuditReadRepository,
     PlatformAuditReadService,
     PlatformDemoDatasetRepository,
