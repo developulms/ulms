@@ -97,3 +97,18 @@ test("rejects proxy-backed learning content records and permission arrays before
  assert.deepEqual(transitionLearningContent(draft,"publish","reviewer-1",hostilePermissions,now),{allowed:false,code:"INVALID_INPUT"});
  assert.equal(trapCalls,0);
 });
+
+
+test("rejects inconsistent persisted publish/archive lifecycle evidence",()=>{
+ const draft=createLearningContentVersion(base);
+ const invalidPublished={...draft,status:"published",publishedBy:"reviewer-1",publishedAt:"not-a-date"};
+ assert.deepEqual(transitionLearningContent(invalidPublished,"archive","reviewer-1",["learning.content.archive"],now,"Replaced by the approved handbook."),{allowed:false,code:"INVALID_INPUT"});
+ const strayDraft={...draft,publishedBy:"reviewer-1"};
+ assert.deepEqual(transitionLearningContent(strayDraft,"publish","reviewer-1",["learning.content.publish"],now),{allowed:false,code:"INVALID_INPUT"});
+ const published=transitionLearningContent(draft,"publish","reviewer-1",["learning.content.publish"],now);
+ assert.equal(published.allowed,true);
+ if(published.allowed){
+  const invalidArchive={...published.content,status:"archived",archivedBy:"reviewer-1",archivedAt:"2026-12-21T10:30:00.000Z",archiveReason:"Replaced by the approved handbook."};
+  assert.deepEqual(transitionLearningContent(invalidArchive,"publish","reviewer-1",["learning.content.publish"],now),{allowed:false,code:"INVALID_INPUT"});
+ }
+});
