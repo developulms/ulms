@@ -56,10 +56,10 @@ export function evaluateDeploymentEnvironmentPlan(plan:DeploymentEnvironmentPlan
   "createdBy","approvedBy","deployedBy","approvedAt","variables","demoDataEnabled"]);
  if(!source)return invalid("INVALID_DEPLOYMENT_PLAN");
  const variables=snapshotArray(source.variables,200);
- if(!variables||!ID.test(String(source.planId))||!Number.isSafeInteger(source.version)||(source.version as number)<1||
+ if(!variables||typeof source.planId!=="string"||!ID.test(source.planId)||!Number.isSafeInteger(source.version)||(source.version as number)<1||
   typeof source.environment!=="string"||!ENVIRONMENTS.includes(source.environment as Environment)||
   typeof source.status!=="string"||!["draft","approved","retired"].includes(source.status)||
-  !ID.test(String(source.projectId))||typeof source.artifactSha256!=="string"||!SHA256.test(source.artifactSha256)||
+  typeof source.projectId!=="string"||!ID.test(source.projectId)||typeof source.artifactSha256!=="string"||!SHA256.test(source.artifactSha256)||
   !Number.isSafeInteger(source.configRevision)||(source.configRevision as number)<1||
   typeof source.createdBy!=="string"||!ID.test(source.createdBy)||
   typeof source.approvedBy!=="string"||!ID.test(source.approvedBy)||
