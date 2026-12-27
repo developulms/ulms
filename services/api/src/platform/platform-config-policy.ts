@@ -46,7 +46,8 @@ function id(value: unknown): value is string { return typeof value === "string" 
 function instant(value: unknown): value is string {
   if (typeof value !== "string" || !INSTANT.test(value)) return false;
   const ms = Date.parse(value);
-  return Number.isFinite(ms) && new Date(ms).toISOString().replace(".000Z", "Z") === value;
+  const canonical = new Date(ms).toISOString();
+  return Number.isFinite(ms) && (canonical === value || canonical.replace(".000Z", "Z") === value);
 }
 function validSecretReference(value: unknown): value is string {
   if (typeof value !== "string" || !SECRET_REF.test(value)) return false;
