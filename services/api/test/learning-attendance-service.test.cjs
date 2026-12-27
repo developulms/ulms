@@ -67,3 +67,31 @@ test("attendance session creation rejects unsafe request objects before persiste
   Object.defineProperty(input, "title", { enumerable: true, get() { throw new Error("hostile getter"); } });
   await assert.rejects(service.createSession(input), /own data properties/i);
 });
+
+
+test("attendance input rejects proxy-backed records before executing reflection traps", async () => {
+  const service = new AttendanceService(
+    { withTransaction: async () => assert.fail("transaction must not start") },
+    { require: () => ({ tenantId: "university-a", subjectId: "instructor-1" }) },
+    { assertCurrentAllowed: () => undefined },
+    { append: async () => undefined },
+    { forCollection: () => assert.fail("collection must not be accessed") },
+    { register: async () => undefined }
+  );
+  const valid = {
+    courseOfferingId: "offering-1",
+    title: "Seminar 1",
+    startsAt: "2026-09-01T09:00:00.000Z",
+    endsAt: "2026-09-01T10:00:00.000Z"
+  };
+  let trapCalls = 0;
+  const hostile = [
+    new Proxy(valid, { getPrototypeOf() { trapCalls += 1; throw new Error("prototype trap"); } }),
+    new Proxy(valid, { ownKeys() { trapCalls += 1; throw new Error("keys trap"); } }),
+    new Proxy(valid, { getOwnPropertyDescriptor() { trapCalls += 1; throw new Error("descriptor trap"); } })
+  ];
+  for (const input of hostile) {
+    await assert.rejects(service.createSession(input), /plain, non-proxy data object/i);
+  }
+  assert.equal(trapCalls, 0);
+});
