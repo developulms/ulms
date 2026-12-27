@@ -395,3 +395,12 @@ Do not publish an unqualified "better than all competitors" claim. Use a dated, 
 - OneRoster: https://www.1edtech.org/standards/oneroster
 
 Research snapshot: 27 December 2026. Competitor features, pricing, plan restrictions and standards versions change; revalidate primary vendor documentation and test current releases before procurement or public claims.
+
+
+## 10.10 Follow-up implementation record (27 December 2026)
+
+- The notification-preferences handler on `feature/ulms-wp-standalone-modules` was hardened in commit `120b38c7477e2912e8a477bbbb79092f3ec62fd1`: posted preference data is now rebuilt from explicit category/channel allowlists, each value is type-checked and passed through `sanitize_text_field`, and only the literal enabled value is accepted. The mandatory system in-app channel remains enabled.
+- A smoke assertion covering this allowlist was added in commit `9e1a2c8f57e99593b5896214802a24d9ced137c3`.
+- PR #1167 now points to that exact head. Its ULMS WP Plugin CI run `52084011596` was pending at the last check; the separate announcements API CI run `52084011647` was queued. This is not yet a passing CI claim.
+- The previous failed run `52003778584` remains a valid historical failure for its exact commit. The smoke-test route assertion is now expressed as a string-includes check on the standalone branch; the notification-preferences sanitization was hardened in the two commits above.
+- PR #1172's head branch remains a separate stacked branch. Its source/log mismatch must be reconciled before treating the fix on PR #1167's base branch as a fix to PR #1172. Keep PR #1172 open until its date-range change is either rebased/ported and validated or explicitly superseded.
