@@ -44,3 +44,26 @@
 The following current-mainline increments have now merged after exact-head checks passed: #1166 (University Gateway OIDC/self-service foundation), #1175 (ANA-004 search input security), #1176 (MAD-001 health snapshot security), #1177 (DEV-002 credential input security), #1178 (LIB-005 charge evidence validation), #1179 (ANA-003 export metadata policy), #1180 (OFF-003/OFF-004 sync/conflict input security), #1182 (MAC deployment operation lifecycle foundation), #1183 (LRN attendance input security), #1184 (PPL-004 staff assignment input security), #1185 (PPL-003 responsibility assignment input security), and #1186 (LRN-001 content policy input security).
 
 These are twelve merged implementation increments, not twelve completed modules. All affected module acceptance states remain In progress. The canonical module catalogue has been synchronized byte-for-byte to the original repository; runtime source parity has not been achieved. See the 2026-12-27 checkpoint in the canonical catalogue for merge SHAs and bounded scope.
+
+
+## Parallel execution continuation — 2026-12-27 (latest)
+
+### Additional merged increments
+- Development #1189 / original #399: ACA-007 academic progression policy hardened and architecture-aware port merged. Pending grades, active appeals and unresolved transfer credits remain human-review blockers; no automatic adverse action.
+- Development #1190: MAC-004 provider registry API and strict MongoDB Native migration 0062 merged. This initial increment is metadata-only, requires platform grant/recent MFA, stores secret references only, and writes integrity-hashed audit evidence.
+- Development #1191: FIN-006 refund policy hardening merged; Proxy-backed records are rejected before reflection and payment-event/prior-refund arrays are snapshotted as dense own-data arrays.
+- Development #1192 / original #400: PLT-006 tenant regional settings policy and browser formatting foundation merged in both repositories.
+- Original #398: LRN-001 learning activity input-boundary hardening merged.
+
+### MAC-004 lifecycle safety follow-up — open, not accepted
+The merged #1190 registry initially permitted active/suspended registration with a single hosting grant + MFA. This does not satisfy the existing MAC-004 policy contract requiring independent approval before activation. Follow-up PR #1193 is open and restricts new registrations to draft, expands the strict lifecycle validator in migration 0063, and keeps non-active providers blocked by the provisioning evaluator. Its exact-head CI and replica-set workflows are running. Do not treat any provider as activated or connected; independent activation/suspension/retirement approval, credential broker, adapters, deployment execution and rollback remain outstanding.
+
+### Original repository parity
+- ACA-007 policy port merged in original PR #399 after CodeQL, canonical-register, dependency, both verify and both replica-set workflows passed.
+- PLT-006 server policy port merged in original PR #400 after exact-head CodeQL, register, dependency, verify and replica-set checks passed.
+- LRN-001 policy hardening merged in original PR #398.
+- Original regional formatting helper additionally protects tenant currency from caller option override.
+- MAC-004 provider registry and FIN-006 refund-policy implementation have not yet been ported to the original repository. Do not infer runtime parity from the synchronized catalogue.
+
+### Programme accounting
+The canonical catalogue still contains 91 unique modules; all 91 are labeled In progress and 0 are verified through the live-acceptance register. The label is a roadmap classification, not a completion claim. The catalogue source and mirror were fetched with matching blob SHA `c3e34d023fa9868662d3c252822fa6b78a9e1be2` at this checkpoint. The two repositories retain different runtime source layouts and require architecture-aware subsystem ports.
