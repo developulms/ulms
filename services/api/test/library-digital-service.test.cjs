@@ -253,3 +253,12 @@ test("managed digital resource listing can isolate suspended and archived lifecy
   assert.equal(calls.reads.at(-1).filter.status, "suspended");
   await assert.rejects(run(() => service.list({ status: "deleted" })), BadRequestException);
 });
+
+test("inactive digital resource management lists require manage permission", async () => {
+  const reader = setup({ permissions: ["library.digital-resource.read"], resourceRows: [] });
+  const active = await reader.run(() => reader.service.list({ status: "active" }));
+  assert.deepEqual(active.items, []);
+  await assert.rejects(reader.run(() => reader.service.list({ status: "suspended" })), ForbiddenException);
+  await assert.rejects(reader.run(() => reader.service.list({ status: "archived" })), ForbiddenException);
+  assert.equal(reader.calls.reads.length, 1);
+});
