@@ -1,4 +1,5 @@
 import { BadRequestException } from "@nestjs/common";
+import { types as utilTypes } from "node:util";
 
 const JOB_TYPE = /^[a-z][a-z0-9.-]{2,119}$/;
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
@@ -31,7 +32,7 @@ function snapshotRecord(value: unknown, field: string, allowedKeys?: readonly st
   let keys: (string | symbol)[];
   let descriptors: PropertyDescriptorMap;
   try {
-    if (!value || typeof value !== "object" || Array.isArray(value)) {
+    if (!value || typeof value !== "object" || Array.isArray(value) || utilTypes.isProxy(value)) {
       throw new BadRequestException(`${field} must be a plain object.`);
     }
     prototype = Object.getPrototypeOf(value);
@@ -73,7 +74,7 @@ function snapshotJsonValue(value: unknown, depth: number, budget: PayloadBudget)
   }
   try {
     if (Array.isArray(value)) {
-      if (Object.getPrototypeOf(value) !== Array.prototype) {
+      if (utilTypes.isProxy(value) || Object.getPrototypeOf(value) !== Array.prototype) {
         throw new BadRequestException("Job payload arrays must use the standard array prototype.");
       }
       const lengthDescriptor = Object.getOwnPropertyDescriptor(value, "length");
