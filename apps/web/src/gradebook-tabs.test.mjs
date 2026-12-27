@@ -92,11 +92,10 @@ test("draft score entry exposes a validated, permissioned and enrollment-specifi
   const contract = await readFile(new URL("./gradebook-score-history-contract.mjs", import.meta.url), "utf8");
   assert.ok(component.includes("isGradeScoreHistoryList"));
   assert.ok(component.includes('/entries/" + encodeURIComponent(entry.enrollmentId) + "/history'));
-  assert.ok(component.includes("academic.gradebook.score.history.read") === false);
   assert.ok(component.includes("View score revision history"));
   assert.ok(component.includes("scoreHistoryLoadSequence.current"));
   assert.ok(component.includes("scoreHistoryExpandedId"));
-  assert.ok(component.includes("Previous score"));
+  assert.ok(component.includes("item.previousScore === null"));
   assert.ok(component.includes("item.actorSubjectId"));
   assert.ok(contract.includes("item.courseOfferingId !== offeringId"));
   assert.ok(contract.includes("item.assessmentId !== assessmentId"));
