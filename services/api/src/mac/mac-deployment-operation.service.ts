@@ -2,7 +2,7 @@ import {
   ConflictException, ForbiddenException, Injectable, NotFoundException, OnModuleInit
 } from "@nestjs/common";
 import { Document, UpdateFilter } from "mongodb";
-import { types as utilTypes, isDeepStrictEqual } from "node:util";
+import { types as utilTypes } from "node:util";
 import { MongoService } from "../database/mongo.service";
 import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
@@ -199,7 +199,7 @@ export class MacDeploymentOperationService implements OnModuleInit {
         const sameIntent = existing !== null && existing !== undefined &&
           existing.operationId === record.operationId && existing.createdAt === record.createdAt &&
           initial?.actorId === context.subjectId && initial?.reason === record.history[0].reason &&
-          isDeepStrictEqual(existing.payload, record.payload);
+          JSON.stringify(existing.payload) === JSON.stringify(record.payload);
         if (sameIntent) return existing;
         throw new ConflictException("Operation ID or tenant idempotency key already exists with a different intent.");
       }
