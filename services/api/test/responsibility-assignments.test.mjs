@@ -35,26 +35,24 @@ test("bounds and validates conflict arrays as dense ordinary data arrays", () =>
 });
 
 
-test("snapshots responsibility records without invoking proxy get traps", () => {
+test("rejects proxy-backed responsibility records before any get trap can run", () => {
   const source = assignment();
+  let invoked = false;
   const proxied = new Proxy(source, {
-    get() { throw new Error("record get trap must not run"); }
+    get() { invoked = true; throw new Error("record get trap must not run"); }
   });
-  const result = normalizeResponsibilityAssignment(proxied);
-  assert.equal(result.staffId, "staff-1");
-  assert.equal(Object.getPrototypeOf(result), Object.prototype);
+  assert.throws(() => normalizeResponsibilityAssignment(proxied), /non-proxy object/);
+  assert.equal(invoked, false);
 });
 
-test("snapshots assignment arrays and does not retain caller-owned values", () => {
-  const source = assignment();
-  const values = [source];
+test("rejects proxy-backed assignment arrays before any get trap can run", () => {
+  const values = [assignment()];
+  let invoked = false;
   const proxied = new Proxy(values, {
-    get() { throw new Error("array get trap must not run"); }
+    get() { invoked = true; throw new Error("array get trap must not run"); }
   });
-  const conflicts = findResponsibilityAssignmentConflicts(proxied);
-  source.staffId = "mutated";
-  values.push(assignment({ assignmentId: "a-2" }));
-  assert.deepEqual(conflicts, []);
+  assert.throws(() => findResponsibilityAssignmentConflicts(proxied), /non-proxy plain array/);
+  assert.equal(invoked, false);
 });
 
 test("fails closed on hostile proxy reflection for records and arrays", () => {
