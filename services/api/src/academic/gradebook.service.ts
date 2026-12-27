@@ -1977,8 +1977,8 @@ export class GradebookService {
 
     let dueAt: Date | undefined;
     if (input.dueAt !== undefined) {
-      if (typeof input.dueAt !== "string" || !/^\d{4}-\d{2}-\d{2}T/.test(input.dueAt) || !Number.isFinite(Date.parse(input.dueAt))) {
-        throw new BadRequestException("Assessment dueAt must be an ISO date-time.");
+      if (typeof input.dueAt !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(input.dueAt) || !Number.isFinite(Date.parse(input.dueAt)) || new Date(input.dueAt).toISOString() !== input.dueAt) {
+        throw new BadRequestException("Assessment dueAt must be a canonical UTC ISO date-time.");
       }
       dueAt = new Date(input.dueAt);
     }

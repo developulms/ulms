@@ -139,6 +139,22 @@ test("gradebook assessment creation registers its academic-term dependency and e
   }]);
 });
 
+test("gradebook accepts only canonical UTC ISO date-time assessment due dates", async () => {
+  const { service, run, rows } = setup();
+  const valid = await run(() => service.createAssessment("course-101", {
+    name: "Timed quiz", maxScore: 20, weightPercentage: 10, dueAt: "2026-12-28T10:30:00.000Z"
+  }));
+  assert.ok(valid.dueAt instanceof Date);
+  assert.equal(valid.dueAt.toISOString(), "2026-12-28T10:30:00.000Z");
+  for (const dueAt of ["2026-12-28", "December 28, 2026", "2026-12-28T10:30:00+01:00", "2026-02-31T10:30:00.000Z", "not-a-date"]) {
+    await assert.rejects(
+      run(() => service.createAssessment("course-101", { name: "Timed quiz", maxScore: 20, weightPercentage: 10, dueAt })),
+      /canonical UTC ISO date-time/
+    );
+  }
+  assert.equal(rows.length, 1);
+});
+
 test("gradebook refuses an assessment weight budget above 100 percent", async () => {
   const { service, run, rows } = setup();
   await run(() => service.createAssessment("course-101", { name: "Coursework", maxScore: 100, weightPercentage: 60 }));
