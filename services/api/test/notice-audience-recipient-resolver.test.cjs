@@ -91,3 +91,19 @@ test("rejects an audience policy outside the authenticated tenant before queryin
   );
   assert.equal(calls.length, 0);
 });
+
+test("fails closed on malformed, duplicate or oversized persisted selectors before membership queries", async () => {
+  const invalidPolicies = [
+    { ...audience, roleCodes: [ { $ne: null } ] },
+    { ...audience, userIds: ["user-3", "user-3"] },
+    { ...audience, roleCodes: Array.from({ length: 201 }, (_, index) => "role-" + index) },
+    { ...audience, userIds: [" user-3"] },
+    { ...audience, cohortIds: [null] },
+    { ...audience, roleCodes: [], userIds: [], cohortIds: [] }
+  ];
+  for (const policy of invalidPolicies) {
+    const { resolver, calls } = setup([]);
+    await assert.rejects(resolver.resolve(policy), ServiceUnavailableException);
+    assert.equal(calls.length, 0);
+  }
+});
