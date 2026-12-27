@@ -86,3 +86,23 @@ test("rejects cross-tenant/malformed identifiers, invalid versions and duplicate
   assert.throws(() => evaluateOfflineConflict({ ...base, localChangedFields: ["body", "body"] }), TypeError);
   assert.throws(() => evaluateOfflineConflict({ ...base, serverChangedFields: ["unsafe field"] }), TypeError);
 });
+
+
+test("rejects proxy-backed conflict records and changed-field arrays before invoking traps",()=>{
+ let invoked=false;
+ const proxyInput=new Proxy(base,{get(){invoked=true;throw new Error("conflict input trap must not execute");},ownKeys(){invoked=true;throw new Error("conflict keys trap must not execute");}});
+ assert.throws(()=>evaluateOfflineConflict(proxyInput),TypeError);
+ assert.equal(invoked,false);
+ const proxyLocal=new Proxy(["body"],{get(){invoked=true;throw new Error("local fields trap must not execute");}});
+ assert.throws(()=>evaluateOfflineConflict({...base,localChangedFields:proxyLocal}),TypeError);
+ assert.equal(invoked,false);
+ const proxyServer=new Proxy(["title"],{getOwnPropertyDescriptor(){invoked=true;throw new Error("server fields trap must not execute");}});
+ assert.throws(()=>evaluateOfflineConflict({...base,serverChangedFields:proxyServer}),TypeError);
+ assert.equal(invoked,false);
+ const accessor={...base};
+ Object.defineProperty(accessor,"tenantId",{enumerable:true,get(){invoked=true;return "tenant-a";}});
+ assert.throws(()=>evaluateOfflineConflict(accessor),TypeError);
+ assert.equal(invoked,false);
+ const sparse=[];sparse.length=1;
+ assert.throws(()=>evaluateOfflineConflict({...base,localChangedFields:sparse}),TypeError);
+});
