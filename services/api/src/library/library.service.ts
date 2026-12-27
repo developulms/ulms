@@ -28,16 +28,16 @@ export class LibraryService {
 
   private validate(input: CreateLibraryCatalogRecordInput): CreateLibraryCatalogRecordInput {
     const fail = (message: string): never => { throw new BadRequestException(message); };
-    if (!input || typeof input !== "object" || Array.isArray(input) || utilTypes.isProxy(input)) fail("A plain catalog record is required.");
+    if (!input || typeof input !== "object" || Array.isArray(input) || utilTypes.isProxy(input)) throw new BadRequestException("A plain catalog record is required.");
     const allowed = new Set(["accessionNumber", "title", "creators", "materialType", "isbn", "subjects", "publicationYear"]);
     const snapshot: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
     try {
       const prototype = Object.getPrototypeOf(input);
       if (prototype !== Object.prototype && prototype !== null) fail("Catalog record must be a plain object.");
       for (const key of Reflect.ownKeys(input)) {
-        if (typeof key !== "string" || !allowed.has(key)) fail("Catalog record contains unsupported fields.");
+        if (typeof key !== "string" || !allowed.has(key)) throw new BadRequestException("Catalog record contains unsupported fields.");
         const descriptor = Object.getOwnPropertyDescriptor(input, key);
-        if (!descriptor || descriptor.enumerable !== true || !Object.prototype.hasOwnProperty.call(descriptor, "value")) fail("Catalog record must contain own enumerable data properties.");
+        if (!descriptor || descriptor.enumerable !== true || !Object.prototype.hasOwnProperty.call(descriptor, "value")) throw new BadRequestException("Catalog record must contain own enumerable data properties.");
         snapshot[key] = descriptor.value;
       }
     } catch (error) {
@@ -46,7 +46,7 @@ export class LibraryService {
     }
     for (const key of ["accessionNumber", "title", "creators", "materialType"]) if (!Object.prototype.hasOwnProperty.call(snapshot, key)) fail("Catalog record is missing a required field.");
     const safeArray = (value: unknown, maximum: number, field: string): string[] => {
-      if (!Array.isArray(value) || utilTypes.isProxy(value) || Object.getPrototypeOf(value) !== Array.prototype) fail(field + " must be a plain array.");
+      if (!Array.isArray(value) || utilTypes.isProxy(value) || Object.getPrototypeOf(value) !== Array.prototype) throw new BadRequestException(field + " must be a plain array.");
       const length = Object.getOwnPropertyDescriptor(value, "length")?.value;
       if (!Number.isSafeInteger(length) || length < 0 || length > maximum) fail(field + " exceeds its item limit.");
       const keys = Reflect.ownKeys(value);
@@ -54,7 +54,7 @@ export class LibraryService {
       const result: string[] = [];
       for (let index = 0; index < length; index += 1) {
         const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
-        if (!descriptor || descriptor.enumerable !== true || !Object.prototype.hasOwnProperty.call(descriptor, "value") || typeof descriptor.value !== "string" || !descriptor.value.trim() || descriptor.value.trim().length > 160) fail(field + " must contain bounded non-empty text values.");
+        if (!descriptor || descriptor.enumerable !== true || !Object.prototype.hasOwnProperty.call(descriptor, "value") || typeof descriptor.value !== "string" || !descriptor.value.trim() || descriptor.value.trim().length > 160) throw new BadRequestException(field + " must contain bounded non-empty text values.");
         result.push(descriptor.value.trim());
       }
       return result;
