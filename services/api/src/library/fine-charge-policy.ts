@@ -1,3 +1,4 @@
+import { types as utilTypes } from "node:util";
 import { BadRequestException, ConflictException } from "@nestjs/common";
 
 const IDENTIFIER=/^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$/;
@@ -15,23 +16,36 @@ export interface LibraryChargeAssessment {
 }
 function fail(message:string):never{throw new BadRequestException(message);}
 function strictRecord(value:unknown,allowed:readonly string[],required:readonly string[],field:string):Record<string,unknown>{
-  if(typeof value!=="object"||value===null||Array.isArray(value))fail(field+" must be a plain object.");
-  const prototype=Object.getPrototypeOf(value);if(prototype!==Object.prototype&&prototype!==null)fail(field+" must be a plain object.");
-  const keys=Reflect.ownKeys(value);if(keys.some(key=>typeof key!=="string"||!allowed.includes(key)))fail(field+" contains unsupported fields.");
-  for(const key of keys){const descriptor=Object.getOwnPropertyDescriptor(value,key);if(!descriptor||!("value" in descriptor))fail(field+" cannot contain accessor properties.");}
-  for(const key of required)if(!Object.prototype.hasOwnProperty.call(value,key))fail(field+"."+key+" is required.");
-  return value as Record<string,unknown>;
+  if(typeof value!=="object"||value===null||Array.isArray(value)||utilTypes.isProxy(value))fail(field+" must be a plain object.");
+  try{
+    const prototype=Object.getPrototypeOf(value);if(prototype!==Object.prototype&&prototype!==null)fail(field+" must be a plain object.");
+    const snapshot:Record<string,unknown>=Object.create(null) as Record<string,unknown>;
+    const keys=Reflect.ownKeys(value);if(keys.some(key=>typeof key!=="string"||!allowed.includes(key)))fail(field+" contains unsupported fields.");
+    for(const key of keys){const descriptor=Object.getOwnPropertyDescriptor(value,key);if(!descriptor||descriptor.enumerable!==true||!("value" in descriptor))fail(field+" cannot contain accessor or non-enumerable properties.");snapshot[key]=descriptor.value;}
+    for(const key of required)if(!Object.prototype.hasOwnProperty.call(snapshot,key))fail(field+"."+key+" is required.");
+    return snapshot;
+  }catch(error){if(error instanceof BadRequestException)throw error;fail(field+" could not be safely inspected.");}
 }
 function identifier(value:unknown,field:string):string{if(typeof value!=="string"||!IDENTIFIER.test(value)||value.trim()!==value)fail(field+" must be a valid identifier.");return value;}
 function timestamp(value:unknown,field:string):string{if(typeof value!=="string"||value.length>40)fail(field+" must be a canonical UTC ISO timestamp.");const d=new Date(value);if(!Number.isFinite(d.getTime())||d.toISOString()!==value)fail(field+" must be a canonical UTC ISO timestamp.");return value;}
 function minor(value:unknown,field:string):number{if(typeof value!=="number"||!Number.isSafeInteger(value)||value<0)fail(field+" must be a non-negative safe integer in minor units.");return value;}
 function integer(value:unknown,field:string,min=0,max=3650):number{if(typeof value!=="number"||!Number.isSafeInteger(value)||value<min||value>max)fail(field+" must be a safe integer between "+min+" and "+max+".");return value;}
+function strictArray(value:unknown,field:string,maxLength=1000):unknown[]{
+  if(!Array.isArray(value)||utilTypes.isProxy(value)||Object.getPrototypeOf(value)!==Array.prototype||value.length<1||value.length>maxLength)fail(field+" must be a bounded ordinary array.");
+  try{
+    const keys=Reflect.ownKeys(value);if(keys.length!==value.length+1||!keys.includes("length"))fail(field+" must be dense and contain no extra properties.");
+    const result:unknown[]=[];
+    for(let index=0;index<value.length;index++){const descriptor=Object.getOwnPropertyDescriptor(value,String(index));if(!descriptor||descriptor.enumerable!==true||!("value" in descriptor))fail(field+" cannot contain holes or accessor properties.");result.push(descriptor.value);}
+    return result;
+  }catch(error){if(error instanceof BadRequestException)throw error;fail(field+" could not be safely inspected.");}
+}
 function eventTime(loan:Record<string,unknown>,state:"returned"|"lost"):string{
-  if(!Array.isArray(loan.events))fail("Loan events are required to assess terminal charges.");
+  const events=strictArray(loan.events,"loan events");
   const type=state==="returned"?"returned":"marked_lost";
-  const matches=loan.events.filter((value)=>typeof value==="object"&&value!==null&&(value as Record<string,unknown>).type===type);
+  const normalized=events.map(value=>strictRecord(value,["eventId","type","actorId","occurredAt","reason","version"],["eventId","type","actorId","occurredAt","version"],"loan event"));
+  const matches=normalized.filter(value=>value.type===type);
   if(matches.length!==1)throw new ConflictException("Loan terminal event is missing or ambiguous.");
-  const e=strictRecord(matches[0],["eventId","type","actorId","occurredAt","reason","version"],["eventId","type","actorId","occurredAt","version"],"loan terminal event");
+  const e=matches[0];
   if(e.version!==loan.version)throw new ConflictException("Loan terminal event does not match the current loan version.");
   identifier(e.eventId,"loan terminal event.eventId");identifier(e.actorId,"loan terminal event.actorId");
   return timestamp(e.occurredAt,"loan terminal event.occurredAt");
