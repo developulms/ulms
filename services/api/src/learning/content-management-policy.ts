@@ -126,8 +126,8 @@ export function transitionLearningContent(
   reason?: string
 ): LearningContentDecision {
   const permissions = safePermissions(actorPermissions);
-  if (!plain(current) || !permissions || current.schemaVersion !== 1 || !ID.test(actorSubjectId) || !instant(now) ||
-      !safePermissions(actorPermissions) ||
+  const allowedCurrentKeys = new Set(["schemaVersion","contentId","courseOfferingId","version","contentType","title","description","sourceRef","mimeType","byteLength","checksumSha256","externalUrl","audience","createdBy","createdAt","status","publishedBy","publishedAt","archivedBy","archivedAt","archiveReason"]);
+  if (!plain(current) || Object.keys(current).some(key => !allowedCurrentKeys.has(key)) || !permissions || current.schemaVersion !== 1 || !ID.test(actorSubjectId) || !instant(now) ||
       !ID.test(current.contentId) || !ID.test(current.courseOfferingId) || !ID.test(current.sourceRef) ||
       !Number.isSafeInteger(current.version) || current.version < 1 || !instant(current.createdAt) ||
       !["draft", "published", "archived"].includes(current.status)) {
