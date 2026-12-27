@@ -81,3 +81,16 @@ test("rejects accessor-backed input rather than executing getters", () => {
   Object.defineProperty(input, "tenantId", { enumerable: true, get() { throw new Error("getter executed"); } });
   assert.throws(() => createVerifiedPaymentReceipt(input), /accessor-backed/);
 });
+
+
+test("rejects proxy-backed receipt and settlement objects without invoking proxy traps", () => {
+  const throwingProxy = value => new Proxy(value, {
+    getPrototypeOf() { throw new Error("proxy trap executed"); },
+    ownKeys() { throw new Error("proxy trap executed"); }
+  });
+  assert.throws(() => createVerifiedPaymentReceipt(throwingProxy(valid)), /plain object/);
+  assert.throws(() => createVerifiedPaymentReceipt({
+    ...valid,
+    settlement: throwingProxy(valid.settlement)
+  }), /settlement evidence is required/);
+});
