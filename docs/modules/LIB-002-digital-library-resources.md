@@ -53,3 +53,7 @@ The first exact-head workspace test run exposed an incorrectly escaped timestamp
 ### Inactive resource listing authorization — 27 December 2026
 
 Managed list queries for suspended or archived resources now require `library.digital-resource.manage`; ordinary active-resource reads continue to require `library.digital-resource.read`. This prevents a read-only role from enumerating inactive licence/resource inventory. A regression test verifies active reads remain available to readers while suspended/archived filters are denied without the manager grant.
+
+### MongoDB snapshot test-double correction — 27 December 2026
+
+The first rerun after timestamp validation correction exposed a test-double fidelity issue: its `updateOne` mutated the same JavaScript object previously returned by `findOne`. Real MongoDB reads return a detached document snapshot, so the test double now replaces the stored map entry rather than mutating the caller's snapshot. This preserves the pre-update status for transactional outbox assertions and tests the service against MongoDB-like read semantics. No production service behavior was changed for this test-only correction.
