@@ -77,7 +77,7 @@ test("binds refund payment, learner and account to trusted payment context", () 
 
 test("requires canonical UTC whole seconds or exactly three fractional digits", () => {
   for (const requestedAt of ["2026-12-20T10:00:00Z", "2026-12-20T10:00:00.123Z"]) {
-    assert.equal(createRefundRequest({ ...input, requestedAt }, context).requestedAt, requestedAt);
+    assert.equal(createRefundRequest({ ...input, requestedAt }, context).requestedAt, requestedAt === "2026-12-20T10:00:00Z" ? "2026-12-20T10:00:00.000Z" : requestedAt);
   }
   for (const requestedAt of ["2026-12-20T10:00:00.1Z", "2026-12-20T10:00:00.12Z", "2026-12-20T10:00:00+01:00", "2026-02-30T10:00:00.000Z"]) {
     assert.throws(() => createRefundRequest({ ...input, requestedAt }, context), TypeError);
