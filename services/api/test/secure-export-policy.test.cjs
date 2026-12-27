@@ -2,7 +2,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
   createSecureExportRequestPlan,
-  evaluateSecureExportExecution
+  evaluateSecureExportExecution,
+  createSecureExportArtifactMetadata
 } = require("../dist/analytics/secure-export-policy");
 
 const now = new Date("2026-12-22T18:00:00.000Z");
@@ -223,4 +224,91 @@ test("rejects proxy descriptor spoofing across trusted records and arrays", () =
     }
   });
   assert.throws(() => createSecureExportRequestPlan(request(), baseContext(), report({ columns: proxiedColumns }), now));
+});
+
+
+test("validates bounded private encrypted export artifact metadata", () => {
+  const context = {
+    tenantId: "tenant-a", jobId: "export-job-001", format: "csv", maxBytes: 5000000, maxRows: 1000,
+    retentionExpiresAt: "2027-01-21T18:00:00.000Z", encryptionKeyReference: "ref_encryptionKey0001"
+  };
+  const input = {
+    tenantId: "tenant-a", jobId: "export-job-001", storageReference: "ref_privateArtifact001", format: "csv",
+    contentSha256: "a".repeat(64), byteCount: 4096, rowCount: 25,
+    createdAt: "2026-12-22T18:00:00.000Z", expiresAt: "2027-01-01T00:00:00.000Z",
+    encryptionKeyReference: "ref_encryptionKey0001", encrypted: true, visibility: "private"
+  };
+  const artifact = createSecureExportArtifactMetadata(input, context, now);
+  assert.equal(artifact.tenantId, "tenant-a");
+  assert.equal(artifact.storageReference, "ref_privateArtifact001");
+  assert.equal(artifact.encrypted, true);
+  assert.equal(artifact.visibility, "private");
+  assert.equal(artifact.publicUrlForbidden, true);
+  assert.ok(Object.isFrozen(artifact));
+});
+
+test("rejects cross-tenant, unencrypted, public, oversized and over-retained export artifacts", () => {
+  const context = {
+    tenantId: "tenant-a", jobId: "export-job-001", format: "csv", maxBytes: 5000000, maxRows: 1000,
+    retentionExpiresAt: "2027-01-21T18:00:00.000Z", encryptionKeyReference: "ref_encryptionKey0001"
+  };
+  const input = {
+    tenantId: "tenant-a", jobId: "export-job-001", storageReference: "ref_privateArtifact001", format: "csv",
+    contentSha256: "a".repeat(64), byteCount: 4096, rowCount: 25,
+    createdAt: "2026-12-22T18:00:00.000Z", expiresAt: "2027-01-01T00:00:00.000Z",
+    encryptionKeyReference: "ref_encryptionKey0001", encrypted: true, visibility: "private"
+  };
+  for (const change of [
+    { tenantId: "tenant-b" }, { encrypted: false }, { visibility: "public" },
+    { byteCount: 5000001 }, { rowCount: 1001 }, { expiresAt: "2027-01-22T00:00:00.000Z" },
+    { storageReference: "https://example.invalid/artifact" }, { contentSha256: "A".repeat(64) }
+  ]) assert.throws(() => createSecureExportArtifactMetadata({ ...input, ...change }, context, now), TypeError);
+  assert.throws(() => createSecureExportArtifactMetadata(input, { ...context, encryptionKeyReference: "ref_otherEncryptionKey01" }, now), TypeError);
+  assert.throws(() => createSecureExportArtifactMetadata({ ...input, publicUrl: "https://example.invalid" }, context, now), TypeError);
+});
+
+
+test("rejects proxy-backed export artifact metadata and trusted context before traps run", () => {
+  const context = {
+    tenantId: "tenant-a", jobId: "export-job-001", format: "csv", maxBytes: 5000000, maxRows: 1000,
+    retentionExpiresAt: "2027-01-21T18:00:00.000Z", encryptionKeyReference: "ref_encryptionKey0001"
+  };
+  const input = {
+    tenantId: "tenant-a", jobId: "export-job-001", storageReference: "ref_privateArtifact001", format: "csv",
+    contentSha256: "a".repeat(64), byteCount: 4096, rowCount: 25,
+    createdAt: "2026-12-22T18:00:00.000Z", expiresAt: "2027-01-01T00:00:00.000Z",
+    encryptionKeyReference: "ref_encryptionKey0001", encrypted: true, visibility: "private"
+  };
+  let trapCalls = 0;
+  const hostileInput = new Proxy(input, {
+    get() { trapCalls += 1; throw new Error("artifact getter trap must not run"); },
+    ownKeys() { trapCalls += 1; throw new Error("artifact keys trap must not run"); }
+  });
+  assert.throws(() => createSecureExportArtifactMetadata(hostileInput, context, now), TypeError);
+  const hostileContext = new Proxy(context, {
+    getPrototypeOf() { trapCalls += 1; throw new Error("context prototype trap must not run"); }
+  });
+  assert.throws(() => createSecureExportArtifactMetadata(input, hostileContext, now), TypeError);
+  assert.equal(trapCalls, 0);
+});
+
+test("artifact metadata snapshots both caller-owned inputs", () => {
+  const context = {
+    tenantId: "tenant-a", jobId: "export-job-001", format: "csv", maxBytes: 5000000, maxRows: 1000,
+    retentionExpiresAt: "2027-01-21T18:00:00.000Z", encryptionKeyReference: "ref_encryptionKey0001"
+  };
+  const input = {
+    tenantId: "tenant-a", jobId: "export-job-001", storageReference: "ref_privateArtifact001", format: "csv",
+    contentSha256: "a".repeat(64), byteCount: 4096, rowCount: 25,
+    createdAt: "2026-12-22T18:00:00.000Z", expiresAt: "2027-01-01T00:00:00.000Z",
+    encryptionKeyReference: "ref_encryptionKey0001", encrypted: true, visibility: "private"
+  };
+  const artifact = createSecureExportArtifactMetadata(input, context, now);
+  input.tenantId = "tenant-b";
+  input.storageReference = "ref_otherArtifact0001";
+  context.encryptionKeyReference = "ref_otherEncryptionKey01";
+  assert.equal(artifact.tenantId, "tenant-a");
+  assert.equal(artifact.storageReference, "ref_privateArtifact001");
+  assert.equal(artifact.encryptionKeyReference, "ref_encryptionKey0001");
+  assert.equal(Object.isFrozen(artifact), true);
 });
