@@ -10,7 +10,83 @@ interface TenantMembership {
   roles: string[];
 }
 
+interface AudienceSnapshot {
+  tenantId: string;
+  matchMode: "any" | "all";
+  roleCodes: string[];
+  cohortIds: string[];
+  userIds: string[];
+}
+
 const MAX_RECIPIENTS = 5_000;
+const MAX_SELECTOR_VALUES = 500;
+const MAX_SELECTOR_LENGTH = 128;
+
+function ownDataValue(record: object, key: string): unknown {
+  const descriptor = Object.getOwnPropertyDescriptor(record, key);
+  if (!descriptor || descriptor.enumerable !== true || !("value" in descriptor)) {
+    throw new Error("Audience policy fields must be enumerable own data properties.");
+  }
+  return descriptor.value;
+}
+
+function snapshotIdentifiers(value: unknown): string[] {
+  if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype) {
+    throw new Error("Audience selectors must be ordinary arrays.");
+  }
+
+  const keys = Reflect.ownKeys(value);
+  const lengthDescriptor = Object.getOwnPropertyDescriptor(value, "length");
+  const length = lengthDescriptor && "value" in lengthDescriptor ? lengthDescriptor.value : -1;
+  if (!Number.isSafeInteger(length) || length < 0 || length > MAX_SELECTOR_VALUES ||
+      keys.length !== length + 1 || !keys.includes("length")) {
+    throw new Error("Audience selector arrays must be dense, bounded and contain no extra properties.");
+  }
+
+  const result: string[] = [];
+  for (let index = 0; index < length; index += 1) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+    if (!descriptor || descriptor.enumerable !== true || !("value" in descriptor) ||
+        typeof descriptor.value !== "string" || descriptor.value.length === 0 ||
+        descriptor.value.length > MAX_SELECTOR_LENGTH || descriptor.value.trim() !== descriptor.value) {
+      throw new Error("Audience selector identifiers must be bounded own data strings.");
+    }
+    if (!result.includes(descriptor.value)) result.push(descriptor.value);
+  }
+  return result;
+}
+
+function snapshotAudience(input: unknown): AudienceSnapshot {
+  try {
+    if (input === null || typeof input !== "object" || Array.isArray(input) ||
+        (Object.getPrototypeOf(input) !== Object.prototype && Object.getPrototypeOf(input) !== null)) {
+      throw new Error("Audience policy must be a plain record.");
+    }
+
+    if (Reflect.ownKeys(input).some(key => typeof key === "symbol")) {
+      throw new Error("Audience policy cannot contain symbol properties.");
+    }
+
+    const tenantId = ownDataValue(input, "tenantId");
+    const matchMode = ownDataValue(input, "matchMode");
+    if (typeof tenantId !== "string" || tenantId.length === 0 ||
+        (matchMode !== "any" && matchMode !== "all")) {
+      throw new Error("Audience policy tenant and match mode are invalid.");
+    }
+
+    return Object.freeze({
+      tenantId,
+      matchMode,
+      roleCodes: Object.freeze(snapshotIdentifiers(ownDataValue(input, "roleCodes"))),
+      cohortIds: Object.freeze(snapshotIdentifiers(ownDataValue(input, "cohortIds"))),
+      userIds: Object.freeze(snapshotIdentifiers(ownDataValue(input, "userIds")))
+    });
+  } catch {
+    // Proxy traps and accessor descriptors are untrusted input. Never allow
+    // reflection failures or getters to execute beyond this boundary.
+    throw new ServiceUnavailableException("A valid explicit notice audience policy is required.");
+  }
+}
 
 /**
  * Resolves explicit notice selectors against active membership records.
@@ -27,31 +103,26 @@ export class NoticeAudienceRecipientResolver {
   ) {}
 
   async resolve(audience: TenantNoticeAudience): Promise<string[]> {
-    if (!audience || !Array.isArray(audience.roleCodes) ||
-      !Array.isArray(audience.cohortIds) || !Array.isArray(audience.userIds) ||
-      (audience.matchMode !== "any" && audience.matchMode !== "all")) {
-      throw new ServiceUnavailableException("A valid explicit notice audience policy is required.");
-    }
-
+    const policy = snapshotAudience(audience);
     const tenantId = this.context.require().tenantId;
-    if (audience.tenantId !== tenantId) {
+    if (policy.tenantId !== tenantId) {
       throw new ForbiddenException("The notice audience does not belong to the authenticated tenant.");
     }
 
-    if (audience.cohortIds.length > 0) {
+    if (policy.cohortIds.length > 0) {
       throw new ServiceUnavailableException(
         "Cohort audience resolution is unavailable until tenant-scoped cohort enrolments are integrated."
       );
     }
 
     const dimensions: Record<string, unknown>[] = [];
-    if (audience.roleCodes.length) dimensions.push({ roles: { $in: audience.roleCodes } });
-    if (audience.userIds.length) dimensions.push({ subjectId: { $in: audience.userIds } });
+    if (policy.roleCodes.length) dimensions.push({ roles: { $in: policy.roleCodes } });
+    if (policy.userIds.length) dimensions.push({ subjectId: { $in: policy.userIds } });
     if (dimensions.length === 0) {
       throw new ServiceUnavailableException("An empty or tenant-wide audience is not permitted.");
     }
 
-    const selector = audience.matchMode === "all"
+    const selector = policy.matchMode === "all"
       ? { $and: dimensions }
       : { $or: dimensions };
     const rows = await this.collections
@@ -71,12 +142,12 @@ export class NoticeAudienceRecipientResolver {
     // adapters and database operator changes cannot broaden the result set.
     const recipients = rows.filter(row => {
       if (row.tenantId !== tenantId || row.status !== "active") return false;
-      const roleMatch = audience.roleCodes.length > 0 &&
-        Array.isArray(row.roles) && row.roles.some(role => audience.roleCodes.includes(role));
-      const userMatch = audience.userIds.length > 0 && audience.userIds.includes(row.subjectId);
-      const matches = [audience.roleCodes.length === 0 || roleMatch,
-        audience.userIds.length === 0 || userMatch];
-      return audience.matchMode === "all" ? matches.every(Boolean) : roleMatch || userMatch;
+      const roleMatch = policy.roleCodes.length > 0 &&
+        Array.isArray(row.roles) && row.roles.some(role => policy.roleCodes.includes(role));
+      const userMatch = policy.userIds.length > 0 && policy.userIds.includes(row.subjectId);
+      const matches = [policy.roleCodes.length === 0 || roleMatch,
+        policy.userIds.length === 0 || userMatch];
+      return policy.matchMode === "all" ? matches.every(Boolean) : roleMatch || userMatch;
     }).map(row => row.subjectId);
 
     const resolved = [...new Set(recipients)].sort();
