@@ -2,9 +2,9 @@
 
 ## Implemented foundation
 
-This increment provides a pure job-envelope and retry policy. Tenant identity is supplied by trusted server context, never by the submitted job payload. The policy validates stable job and idempotency identifiers, a constrained job-type namespace, plain JSON-compatible payloads, prototype-key rejection, nesting and serialized-size bounds, and capped exponential retry settings.
+This increment provides a pure job-envelope and retry policy. Tenant identity is supplied by trusted server context, never by the submitted job payload. The policy validates stable job and idempotency identifiers, a constrained job-type namespace, plain JSON-compatible payloads, prototype-key rejection, nesting, array-item, aggregate-node and serialized-size bounds, and capped exponential retry settings.
 
-The normalized payload is detached from caller-owned objects and deeply frozen. Retry policies are revalidated at the public delay-calculation boundary. This policy does not itself enqueue, persist, execute, retry or acknowledge jobs.
+The normalized payload is detached from caller-owned objects and deeply frozen. Traversal is bounded to 100 array items per array and 500 aggregate payload nodes, limiting CPU and memory amplification even when serialized bytes remain small. Retry policies are revalidated at the public delay-calculation boundary. This policy does not itself enqueue, persist, execute, retry or acknowledge jobs.
 
 ## Security and integration boundaries
 
