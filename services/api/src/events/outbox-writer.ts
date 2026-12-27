@@ -146,28 +146,28 @@ export class OutboxWriter {
 
   async append(event: NewOutboxEvent, session: ClientSession): Promise<string> {
     if (!session || session.hasEnded || !session.inTransaction()) {
-      throw new Error("A live MongoDB transaction session is required to append an outbox event.");
+      throw new Error("A live MongoDB transaction session is required to append an outbox source.");
     }
     const source = snapshotOutboxEvent(event);
     if (!/^[a-z][a-z0-9_.-]{2,127}$/.test(source.eventType)) {
       throw new Error("Invalid outbox event type.");
     }
-    if (!Number.isInteger(source.schemaVersion) || event.schemaVersion < 1) {
+    if (!Number.isInteger(source.schemaVersion) || source.schemaVersion < 1) {
       throw new Error("Outbox schemaVersion must be a positive integer.");
     }
     if (
       typeof source.aggregateType !== "string" ||
-      event.aggregateType.length === 0 ||
-      event.aggregateType.length > MAX_AGGREGATE_TYPE_LENGTH ||
-      event.aggregateType !== event.aggregateType.trim()
+      source.aggregateType.length === 0 ||
+      source.aggregateType.length > MAX_AGGREGATE_TYPE_LENGTH ||
+      source.aggregateType !== source.aggregateType.trim()
     ) {
       throw new Error("Outbox aggregate type must be a non-empty, trimmed string of at most 128 characters.");
     }
     if (
       typeof source.aggregateId !== "string" ||
-      event.aggregateId.length === 0 ||
-      event.aggregateId.length > MAX_AGGREGATE_ID_LENGTH ||
-      event.aggregateId !== event.aggregateId.trim()
+      source.aggregateId.length === 0 ||
+      source.aggregateId.length > MAX_AGGREGATE_ID_LENGTH ||
+      source.aggregateId !== source.aggregateId.trim()
     ) {
       throw new Error("Outbox aggregate identifier must be a non-empty, trimmed string of at most 256 characters.");
     }
@@ -180,9 +180,9 @@ export class OutboxWriter {
       _id: eventId,
       tenantId,
       eventType: source.eventType,
-      schemaVersion: event.schemaVersion,
-      aggregateType: event.aggregateType,
-      aggregateId: event.aggregateId,
+      schemaVersion: source.schemaVersion,
+      aggregateType: source.aggregateType,
+      aggregateId: source.aggregateId,
       payload,
       status: "pending",
       attempts: 0,
@@ -195,9 +195,9 @@ export class OutboxWriter {
       _id: eventId,
       tenantId,
       subjectId: this.tenantContext.require().subjectId,
-      eventType: event.eventType,
-      aggregateType: event.aggregateType,
-      aggregateId: event.aggregateId,
+      eventType: source.eventType,
+      aggregateType: source.aggregateType,
+      aggregateId: source.aggregateId,
       occurredAt: now
     };
     await this.collections.forCollection<TenantActivityEvent>("tenant_activity_events").insertOne(activity, session);
