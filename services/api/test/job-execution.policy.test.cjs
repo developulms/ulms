@@ -185,3 +185,12 @@ test("snapshots proxy descriptors once and rejects descriptor reflection failure
     BadRequestException
   );
 });
+
+
+test("bounds array item counts and aggregate payload node counts", () => {
+  const tooManyItems = { values: Array.from({ length: 101 }, (_, index) => index) };
+  assert.throws(() => normalizeJobEnvelope(job({ payload: tooManyItems }), "tenant-a"), BadRequestException);
+
+  const branch = (depth) => depth === 0 ? true : ({ a: branch(depth - 1), b: branch(depth - 1), c: branch(depth - 1), d: branch(depth - 1) });
+  assert.throws(() => normalizeJobEnvelope(job({ payload: { tree: branch(5) } }), "tenant-a"), BadRequestException);
+});
