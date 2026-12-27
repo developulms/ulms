@@ -63,6 +63,18 @@ export interface SaveDraftGradeScoreInput {
   expectedRevision: unknown;
 }
 
+export interface GradeAssessmentScoreHistoryDocument extends TenantOwnedDocument {
+  _id: string;
+  courseOfferingId: string;
+  assessmentId: string;
+  enrollmentId: string;
+  scoreEntryId: string;
+  revision: number;
+  previousScore: number | null;
+  score: number;
+  actorSubjectId: string;
+  occurredAt: Date;
+}
 
 export interface GradeAssessmentModerationRecord extends TenantOwnedDocument {
   _id: string;
