@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { BadRequestException, ForbiddenException, NotFoundException } = require("@nestjs/common");
+const { BadRequestException, ConflictException, ForbiddenException, NotFoundException } = require("@nestjs/common");
 const { TenantContextService } = require("../dist/tenancy/tenant-context.service");
 const { AuthorizationService } = require("../dist/authorization/authorization.service");
 const { LibraryDigitalService } = require("../dist/library/library-digital.service");
@@ -29,7 +29,7 @@ function setup({ permissions = ["library.digital-resource.manage", "library.digi
   const tenant = new TenantContextService();
   const catalog = new Map(catalogRows.map(row => [row._id, { ...row }]));
   const resources = new Map(resourceRows.map(row => [row._id, { ...row }]));
-  const calls = { inserts: [], events: [], reads: [] };
+  const calls = { inserts: [], updates: [], events: [], reads: [] };
   const session = { id: "digital-library-session" };
   const collection = (name, map) => ({
     findOne: async filter => [...map.values()].find(row =>
@@ -38,6 +38,14 @@ function setup({ permissions = ["library.digital-resource.manage", "library.digi
       map.set(document._id, document);
       calls.inserts.push({ name, document, session: activeSession });
       return { acknowledged: true };
+    },
+    updateOne: async (filter, update, activeSession) => {
+      const row = [...map.values()].find(candidate =>
+        candidate.tenantId === tenant.require().tenantId && matches(candidate, filter));
+      if (!row) return { matchedCount: 0, modifiedCount: 0 };
+      Object.assign(row, update.$set);
+      calls.updates.push({ name, filter, update, session: activeSession });
+      return { matchedCount: 1, modifiedCount: 1 };
     },
     find: filter => {
       let rows = [...map.values()].filter(row =>
@@ -161,4 +169,71 @@ test("digital resource creation rejects Proxy-backed and revoked Proxy inputs wi
   revokedRoles.revoke();
   await assert.rejects(run(() => service.create(createInput({ allowedRoles: revokedRoles.proxy }))), BadRequestException);
   assert.equal(traps, 0);
+});
+
+test("digital resource lifecycle suspends transactionally and appends a status event", async () => {
+  const resource = {
+    _id: "resource-001", tenantId: "university-a", catalogRecordId: baseCatalog._id,
+    title: "Research database", description: "Description", resourceUrl: "https://provider.example/resource",
+    accessLevel: "institutional", allowedRoles: [], licenceName: "University licence",
+    licenceExpiresAt: new Date("2027-12-31T23:59:59.000Z"), status: "active",
+    createdBy: "librarian-1", updatedBy: "librarian-1", createdAt: now, updatedAt: now
+  };
+  const { service, run, resources, calls, session } = setup({ resourceRows: [resource] });
+  const result = await run(() => service.updateStatus(resource._id, {
+    status: "suspended", expectedUpdatedAt: now.toISOString()
+  }));
+  assert.equal(result.status, "suspended");
+  assert.equal(resources.get(resource._id).status, "suspended");
+  assert.equal(calls.updates[0].session, session);
+  assert.equal(calls.events[0].session, session);
+  assert.equal(calls.events[0].event.eventType, "library.digital-resource.suspended");
+  assert.equal(calls.events[0].event.payload.previousStatus, "active");
+});
+
+test("digital resource reactivation requires active digital parent and unexpired licence", async () => {
+  const resource = {
+    _id: "resource-002", tenantId: "university-a", catalogRecordId: baseCatalog._id,
+    title: "Research database", description: "Description", resourceUrl: "https://provider.example/resource",
+    accessLevel: "institutional", allowedRoles: [], licenceName: "University licence",
+    licenceExpiresAt: new Date("2027-12-31T23:59:59.000Z"), status: "suspended",
+    createdBy: "librarian-1", updatedBy: "librarian-1", createdAt: now, updatedAt: now
+  };
+  const { service, run, resources, calls } = setup({ resourceRows: [resource] });
+  const result = await run(() => service.updateStatus(resource._id, {
+    status: "active", expectedUpdatedAt: now.toISOString()
+  }));
+  assert.equal(result.status, "active");
+  assert.equal(resources.get(resource._id).status, "active");
+  assert.equal(calls.events[0].event.eventType, "library.digital-resource.reactivated");
+
+  const expired = setup({ resourceRows: [{ ...resource, _id: "resource-expired", licenceExpiresAt: new Date("2026-01-01T00:00:00.000Z") }] });
+  await assert.rejects(expired.run(() => expired.service.updateStatus("resource-expired", {
+    status: "active", expectedUpdatedAt: now.toISOString()
+  })), ConflictException);
+  const withdrawn = setup({
+    catalogRows: [{ ...baseCatalog, status: "withdrawn" }],
+    resourceRows: [{ ...resource, _id: "resource-withdrawn" }]
+  });
+  await assert.rejects(withdrawn.run(() => withdrawn.service.updateStatus("resource-withdrawn", {
+    status: "active", expectedUpdatedAt: now.toISOString()
+  })), ConflictException);
+});
+
+test("digital resource lifecycle rejects stale writes and keeps archived resources terminal", async () => {
+  const archived = {
+    _id: "resource-archived", tenantId: "university-a", catalogRecordId: baseCatalog._id,
+    title: "Archived resource", description: "Description", resourceUrl: "https://provider.example/resource",
+    accessLevel: "open", allowedRoles: [], licenceName: "Open licence", licenceExpiresAt: null,
+    status: "archived", createdBy: "librarian-1", updatedBy: "librarian-1", createdAt: now, updatedAt: now
+  };
+  const { service, run, calls } = setup({ resourceRows: [archived] });
+  await assert.rejects(run(() => service.updateStatus(archived._id, {
+    status: "active", expectedUpdatedAt: now.toISOString()
+  })), ConflictException);
+  await assert.rejects(run(() => service.updateStatus(archived._id, {
+    status: "suspended", expectedUpdatedAt: "2026-12-19T12:00:00.000Z"
+  })), ConflictException);
+  assert.equal(calls.updates.length, 0);
+  assert.equal(calls.events.length, 0);
 });
