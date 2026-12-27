@@ -356,3 +356,37 @@ test("retries IndexedDB database opening after a transient failure", async () =>
   assert.equal(await storage.get("offline-key"), null);
   assert.equal(attempts, 2);
 });
+
+
+test("reopens the IndexedDB connection after a version-change event", async () => {
+  let attempts = 0;
+  const connections = [];
+  const indexedDBFactory = {
+    open() {
+      attempts += 1;
+      const database = {
+        closed: false,
+        close() { this.closed = true; },
+        transaction() {
+          const transaction = { objectStore() { return { get() { return { result: null }; } }; } };
+          queueMicrotask(() => transaction.oncomplete?.());
+          return transaction;
+        }
+      };
+      connections.push(database);
+      const request = {};
+      queueMicrotask(() => {
+        request.result = database;
+        request.onsuccess?.();
+      });
+      return request;
+    }
+  };
+  const storage = createIndexedDbOfflineStorage({ indexedDBFactory, keyRange: { only: value => value } });
+  assert.equal(await storage.get("offline-key"), null);
+  assert.equal(attempts, 1);
+  connections[0].onversionchange();
+  assert.equal(connections[0].closed, true);
+  assert.equal(await storage.get("offline-key"), null);
+  assert.equal(attempts, 2);
+});
