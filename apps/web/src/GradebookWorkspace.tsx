@@ -77,7 +77,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const [scoreSavingEnrollmentId, setScoreSavingEnrollmentId] = useState("");
   const [scoreMessage, setScoreMessage] = useState("");
   const [scoreDrafts, setScoreDrafts] = useState<Record<string, string>>({});
-  const [scoreHistoryItems, setScoreHistoryItems] = useState<Record<string, GradeScoreHistoryEntry[]>>({});
+  const [scoreHistoryItems, setScoreHistoryItems] = useState<Record<string, GradeScoreHistoryEntry[] | null>>({});
   const [scoreHistoryExpandedId, setScoreHistoryExpandedId] = useState("");
   const [scoreHistoryLoadingId, setScoreHistoryLoadingId] = useState("");
   const [moderationNotes, setModerationNotes] = useState<Record<string, string>>({});
@@ -976,11 +976,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       setScoreHistoryItems(current => ({ ...current, [entry.enrollmentId]: result.items }));
     } catch (error) {
       if (sequence !== scoreHistoryLoadSequence.current) return;
-      setScoreHistoryItems(current => {
-        const next = { ...current };
-        delete next[entry.enrollmentId];
-        return next;
-      });
+      setScoreHistoryItems(current => ({ ...current, [entry.enrollmentId]: null }));
       setScoreMessage(error instanceof Error && error.message === "AUTH"
         ? "Your account does not have academic.gradebook.score.history.read permission. No history was displayed."
         : error instanceof Error && error.message === "INVALID_RESPONSE"
@@ -1567,7 +1563,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
                         {scoreHistoryLoadingId === entry.enrollmentId ? "Loading history…" : scoreHistoryExpandedId === entry.enrollmentId ? "Hide history" : "View history"}
                       </button>
                       {scoreHistoryExpandedId === entry.enrollmentId && <div className="inline-note">
-                        {!scoreHistoryItems[entry.enrollmentId] ? "Loading the authorized revision history…" : scoreHistoryItems[entry.enrollmentId].length === 0 ? "No score revisions have been recorded." :
+                        {scoreHistoryItems[entry.enrollmentId] === undefined ? "Loading the authorized revision history…" : scoreHistoryItems[entry.enrollmentId] === null ? "History could not be loaded. Use View history to retry." : scoreHistoryItems[entry.enrollmentId].length === 0 ? "No score revisions have been recorded." :
                           <ol>{scoreHistoryItems[entry.enrollmentId].map(item => <li key={item._id}>
                             <b>Revision {item.revision}: {item.previousScore === null ? "Initial score" : item.previousScore} → {item.score}</b>
                             <small>{item.actorSubjectId} · {new Date(item.occurredAt).toLocaleString()}</small>
