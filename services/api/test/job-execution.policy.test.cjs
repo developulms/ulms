@@ -138,7 +138,7 @@ test("rejects proxy reflection failures at envelope, retry and nested payload bo
 });
 
 
-test("snapshots proxied arrays without invoking their property getters", () => {
+test("rejects proxied arrays without invoking their property getters", () => {
   let lengthGetterCalls = 0;
   const values = new Proxy(["safe"], {
     get(target, property, receiver) {
@@ -146,7 +146,7 @@ test("snapshots proxied arrays without invoking their property getters", () => {
       return Reflect.get(target, property, receiver);
     }
   });
-  assert.doesNotThrow(() => normalizeJobEnvelope(job({ payload: { values } }), "tenant-a"));
+  assert.throws(() => normalizeJobEnvelope(job({ payload: { values } }), "tenant-a"), BadRequestException);
   assert.equal(lengthGetterCalls, 0);
 });
 
@@ -161,7 +161,7 @@ test("bounds object property counts before traversing job payload records", () =
   );
 });
 
-test("snapshots proxy descriptors once and rejects descriptor reflection failures", () => {
+test("rejects all proxy-backed payload records without invoking proxy traps", () => {
   let descriptorReads = 0;
   const payload = new Proxy({ safe: true }, {
     getOwnPropertyDescriptor(target, property) {
@@ -172,8 +172,8 @@ test("snapshots proxy descriptors once and rejects descriptor reflection failure
       throw new Error("caller getter must not run");
     }
   });
-  assert.doesNotThrow(() => normalizeJobEnvelope(job({ payload }), "tenant-a"));
-  assert.equal(descriptorReads, 1);
+  assert.throws(() => normalizeJobEnvelope(job({ payload }), "tenant-a"), BadRequestException);
+  assert.equal(descriptorReads, 0);
 
   const hostile = new Proxy({ safe: true }, {
     getOwnPropertyDescriptor() {
