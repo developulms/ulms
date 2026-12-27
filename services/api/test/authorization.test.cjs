@@ -371,3 +371,49 @@ test("authorization revalidates trusted principal tenant and entitlement arrays 
   }
   assert.equal(getterInvoked, false);
 });
+
+
+test("ABAC rejects Proxy-backed and revoked Proxy entitlement arrays before array inspection", () => {
+  const tenantContext = new TenantContextService();
+  const authorization = new AuthorizationService(tenantContext);
+  const base = {
+    subjectId: "staff-1", tenantIds: ["university-a"],
+    permissions: ["records.read"], roles: ["registrar"]
+  };
+  const hostile = new Proxy(["records.read"], {
+    getPrototypeOf() { throw new Error("prototype trap"); },
+    ownKeys() { throw new Error("keys trap"); },
+    get() { throw new Error("get trap"); }
+  });
+  const revoked = Proxy.revocable(["records.read"], {});
+  revoked.revoke();
+  for (const permissions of [hostile, revoked.proxy]) {
+    const principal = { ...base, permissions };
+    tenantContext.run({ tenantId: "university-a", subjectId: "staff-1", principal }, () => {
+      assert.throws(() => authorization.assertAllowed(principal,
+        { type: "record", tenantId: "university-a" }, "read",
+        { requiredPermissions: ["records.read"] }), ForbiddenException);
+    });
+  }
+});
+
+test("ABAC rejects Proxy-backed principal and resource objects without invoking traps", () => {
+  const tenantContext = new TenantContextService();
+  const authorization = new AuthorizationService(tenantContext);
+  const trusted = {
+    subjectId: "staff-1", tenantIds: ["university-a"], permissions: ["records.read"]
+  };
+  const hostile = new Proxy(trusted, {
+    getPrototypeOf() { throw new Error("prototype trap"); },
+    getOwnPropertyDescriptor() { throw new Error("descriptor trap"); }
+  });
+  tenantContext.run({ tenantId: "university-a", subjectId: "staff-1", principal: hostile }, () => {
+    assert.throws(() => authorization.assertAllowed(hostile,
+      { type: "record", tenantId: "university-a" }, "read", {}), ForbiddenException);
+  });
+  const revoked = Proxy.revocable({ type: "record", tenantId: "university-a" }, {});
+  revoked.revoke();
+  tenantContext.run({ tenantId: "university-a", subjectId: "staff-1", principal: trusted }, () => {
+    assert.throws(() => authorization.assertAllowed(trusted, revoked.proxy, "read", {}), ForbiddenException);
+  });
+});
