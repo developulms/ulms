@@ -54,7 +54,7 @@ function fail(message: string): never { throw new BadRequestException(message); 
  * detached snapshot prevents caller mutation between validation and use.
  */
 function strictRecord(value: unknown, allowed: readonly string[], required: readonly string[], field: string): Record<string, unknown> {
-  if (typeof value !== "object" || value === null || Array.isArray(value) || utilTypes.isProxy(value)) {
+  if (typeof value !== "object" || value === null || utilTypes.isProxy(value) || Array.isArray(value)) {
     fail(field + " must be a plain data object.");
   }
   let prototype: object | null;
@@ -86,7 +86,7 @@ function strictRecord(value: unknown, allowed: readonly string[], required: read
 
 /** Bounds and snapshots event history before any event lookup is performed. */
 function safeEventHistory(value: unknown): readonly unknown[] {
-  if (!Array.isArray(value) || utilTypes.isProxy(value)) fail("Payment event history must be a plain data array.");
+  if (utilTypes.isProxy(value) || !Array.isArray(value)) fail("Payment event history must be a plain data array.");
   try {
     if (Object.getPrototypeOf(value) !== Array.prototype) fail("Payment event history must be a plain data array.");
     const lengthDescriptor = Object.getOwnPropertyDescriptor(value, "length");
