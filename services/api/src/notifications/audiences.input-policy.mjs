@@ -26,7 +26,7 @@ function snapshotRoles(value) {
   try {
     if (Object.getPrototypeOf(value) !== Array.prototype) fail("Audience roles must be a plain array.");
     const keys = Reflect.ownKeys(value), length = value.length;
-    if (!Number.isSafeInteger(length) || length < 1 || length > 8 || keys.length !== length + 1 || !keys.includes("length")) fail("Select one or more supported, unique audience roles.");
+    if (!Number.isSafeInteger(length) || length < 1 || length > 7 || keys.length !== length + 1 || !keys.includes("length")) fail("Select one or more supported, unique audience roles.");
     const roles = [];
     for (let index = 0; index < length; index += 1) {
       const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
