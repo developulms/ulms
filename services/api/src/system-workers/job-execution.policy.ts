@@ -1,4 +1,5 @@
 import { BadRequestException } from "@nestjs/common";
+import { types as utilTypes } from "node:util";
 
 const JOB_TYPE = /^[a-z][a-z0-9.-]{2,119}$/;
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
@@ -40,7 +41,7 @@ export interface JobEnvelope {
 /** Copy only own enumerable data properties; never invoke caller-controlled getters. */
 function record(value: unknown, field: string): Record<string, unknown> {
   try {
-    if (!value || typeof value !== "object" || Array.isArray(value) ||
+    if (!value || typeof value !== "object" || Array.isArray(value) || utilTypes.isProxy(value) ||
         Object.getPrototypeOf(value) !== Object.prototype) {
       throw new BadRequestException(`${field} must be a plain object.`);
     }
@@ -66,7 +67,7 @@ function record(value: unknown, field: string): Record<string, unknown> {
 
 function normalizeJsonArray(value: unknown[], depth: number, budget: PayloadBudget): readonly unknown[] {
   try {
-    if (Object.getPrototypeOf(value) !== Array.prototype) {
+    if (utilTypes.isProxy(value) || Object.getPrototypeOf(value) !== Array.prototype) {
       throw new BadRequestException("Job payload arrays must be plain arrays.");
     }
     const lengthDescriptor = Object.getOwnPropertyDescriptor(value, "length");
