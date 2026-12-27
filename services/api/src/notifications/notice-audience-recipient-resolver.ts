@@ -64,7 +64,7 @@ function snapshotAudience(input: unknown): AudienceSnapshot {
     }
 
     const keys = Reflect.ownKeys(input);
-    const allowedKeys = new Set(["tenantId", "matchMode", "roleCodes", "cohortIds", "userIds"]);
+    const allowedKeys = new Set(["_id", "noticeId", "tenantId", "matchMode", "roleCodes", "cohortIds", "userIds"]);
     if (keys.some(key => typeof key !== "string" || !allowedKeys.has(key))) {
       throw new Error("Audience policy contains unsupported properties.");
     }
