@@ -38,3 +38,11 @@ test("rejects proxy-backed offline records and aggregate arrays before invoking 
  assert.throws(()=>recordOfflineSyncOutcome(queued,tenant,device,proxyResponse),BadRequestException);
  assert.equal(invoked,false);
 });
+
+
+test("rejects revoked aggregate-type Proxy arrays before Array.isArray inspection", () => {
+  const revoked = Proxy.revocable(["user_preferences"], {});
+  revoked.revoke();
+  assert.throws(() => createOfflineMutationEnvelope(input(), tenant, device,
+    policy({ allowedAggregateTypes: revoked.proxy })), BadRequestException);
+});
