@@ -137,3 +137,36 @@ test("route RBAC rejects custom-prototype tenant and entitlement arrays", () => 
     );
   }
 });
+
+
+test("route RBAC rejects Proxy-backed and revoked entitlement arrays before array inspection", () => {
+  const base = {
+    subjectId: "staff-1", tenantIds: ["university-a"],
+    permissions: ["academic.course.read"], roles: ["lecturer"]
+  };
+  const hostile = new Proxy(["university-a"], {
+    getPrototypeOf() { throw new Error("prototype trap"); },
+    ownKeys() { throw new Error("keys trap"); },
+    get() { throw new Error("get trap"); }
+  });
+  const revoked = Proxy.revocable(["academic.course.read"], {});
+  revoked.revoke();
+  assert.throws(() => guardFor(requirements).canActivate(contextFor({
+    ulmsTenantId: "university-a", user: { ...base, tenantIds: hostile }
+  })), ForbiddenException);
+  assert.throws(() => guardFor(requirements).canActivate(contextFor({
+    ulmsTenantId: "university-a", user: { ...base, permissions: revoked.proxy }
+  })), ForbiddenException);
+});
+
+test("route RBAC rejects revoked tenant membership arrays without leaking native errors", () => {
+  const revoked = Proxy.revocable(["university-a"], {});
+  revoked.revoke();
+  assert.throws(() => guardFor(requirements).canActivate(contextFor({
+    ulmsTenantId: "university-a",
+    user: {
+      subjectId: "staff-1", tenantIds: revoked.proxy,
+      permissions: ["academic.course.read"], roles: ["lecturer"]
+    }
+  })), ForbiddenException);
+});
