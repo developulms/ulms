@@ -85,3 +85,20 @@ test("assessment publication, weighted results, grading schemes, immutable snaps
     ]) assert.ok(controller.includes(route), "Missing Gradebook API route: " + route);
   }
 });
+
+
+test("draft score entry exposes a validated, permissioned and enrollment-specific revision history", async () => {
+  const component = await readFile(new URL("./GradebookWorkspace.tsx", import.meta.url), "utf8");
+  const contract = await readFile(new URL("./gradebook-score-history-contract.mjs", import.meta.url), "utf8");
+  assert.ok(component.includes("isGradeScoreHistoryList"));
+  assert.ok(component.includes('/entries/" + encodeURIComponent(entry.enrollmentId) + "/history'));
+  assert.ok(component.includes("View score revision history"));
+  assert.ok(component.includes("scoreHistoryLoadSequence.current"));
+  assert.ok(component.includes("scoreHistoryExpandedId"));
+  assert.ok(component.includes("item.previousScore === null"));
+  assert.ok(component.includes("item.actorSubjectId"));
+  assert.ok(contract.includes("item.courseOfferingId !== offeringId"));
+  assert.ok(contract.includes("item.assessmentId !== assessmentId"));
+  assert.ok(contract.includes("item.enrollmentId !== enrollmentId"));
+  assert.ok(contract.includes("item.revision"));
+});
