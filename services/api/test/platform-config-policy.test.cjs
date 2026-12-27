@@ -43,6 +43,11 @@ test("rejects malformed keys, values, revisions and timestamps", () => {
   assert.throws(() => createPlatformConfigChange({ ...base, value: "" }), TypeError);
   assert.throws(() => createPlatformConfigChange({ ...base, requestedAt: "2026-02-30T10:00:00Z" }), TypeError);
   assert.throws(() => createPlatformConfigChange({ ...base, rawSecret: "leak" }), TypeError);
+  let coerced = false;
+  const hostileKey = { [Symbol.toPrimitive]() { coerced = true; throw new Error("coercion executed"); } };
+  assert.throws(() => createPlatformConfigChange({ ...base, key: hostileKey }), TypeError);
+  assert.equal(coerced, false);
+  assert.throws(() => createPlatformConfigChange({ ...base, ...Object.fromEntries(Array.from({ length: 20 }, (_, i) => ["extra" + i, true])) }), /too many fields/);
 });
 test("approval requires independent approver and authorization/audit references", () => {
   const approval = createPlatformConfigApproval({
