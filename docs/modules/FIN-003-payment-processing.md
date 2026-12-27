@@ -47,3 +47,12 @@ This is a pure policy only. It does not provide:
 ## Required next delivery
 
 Implement provider adapters and webhook verification/key rotation, tenant-scoped MongoDB persistence with unique indexes, transactional FIN-002 ledger + audit + outbox posting, replay/idempotency and reconciliation workers, receipts and failure/refund/chargeback flows, MAC provider configuration, student/Finance workspaces, and replica-set/browser acceptance.
+
+
+## Provider-neutral policy increment — 27 December 2026
+
+Adds a provider-neutral immutable payment intent policy and normalized provider-outcome transition validator. Payment intents require stable payment/invoice/provider identifiers, a bounded idempotency key, a positive safe-integer amount in minor currency units, an uppercase three-letter currency and an optional bounded description. The resulting schema-versioned intent starts in the initiated state.
+
+Normalized provider outcomes are checked against provider identity, exact amount and currency, a stable provider transaction reference, and an explicit state-transition table. Failed and cancelled attempts are terminal; refunds can follow success only. The policy must be invoked only after the provider adapter authenticates and normalizes its response.
+
+The policy does not reserve idempotency keys, persist attempts, contact providers, authenticate callbacks, or post ledger entries. A successful provider outcome is not a student-account credit until FIN-002 ledger posting commits. Tenant-scoped persistence, unique idempotency/reference indexes, replica-set duplicate/replay handling, provider adapters and signed callbacks, atomic ledger/outbox integration, payment APIs/UI, and E2E/replica-set acceptance remain outstanding. FIN-003 remains In Progress.
