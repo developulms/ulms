@@ -149,3 +149,10 @@ test('public announcements adapter is registered and uses server-side credential
   assert.ok(client.includes("'/communications/announcements'"));
   assert.match(bootstrap, /class-ulms-wp-public-announcements.php/);
 });
+
+test('notification preferences rebuild a validated allowlist of scalar values', () => {
+  assert.match(plugin, /sanitize_text_field\(\$raw_row\[\$channel\]\)/);
+  assert.match(plugin, /array_diff\(array_keys\(\$raw_preferences\), \$categories\)/);
+  assert.match(plugin, /array_diff\(array_keys\(\$raw_row\), \$channels\)/);
+  assert.doesNotMatch(plugin, /map_deep\(wp_unslash\(\$_POST\['preferences'\]\)/);
+});
