@@ -378,12 +378,13 @@ final class ULMS_WP_Standalone
 
         $date_pattern = '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/D';
         $valid_start = $this->is_valid_event_datetime($start, $date_pattern);
+        $valid_range = $this->is_valid_event_range($start, $end, $date_pattern);
         if ($valid_start) {
             update_post_meta($post_id, self::EVENT_START_META, $start);
         } else {
             delete_post_meta($post_id, self::EVENT_START_META);
         }
-        if ($valid_start && $this->is_valid_event_datetime($end, $date_pattern) && $end >= $start) {
+        if ($valid_range) {
             update_post_meta($post_id, self::EVENT_END_META, $end);
         } else {
             delete_post_meta($post_id, self::EVENT_END_META);
