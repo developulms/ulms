@@ -273,3 +273,56 @@ export function evaluateSecureExportExecution(plan: unknown, trustedExecutionCon
     evaluatedAt: now.toISOString()
   });
 }
+
+
+/**
+ * Validates metadata for an already-written private export artifact.
+ * This does not upload bytes, verify a digest against storage, or grant download access.
+ */
+export function createSecureExportArtifactMetadata(input: unknown, trustedContext: unknown, now = new Date()) {
+  const context = strictRecord(trustedContext,
+    ["tenantId", "jobId", "format", "maxBytes", "maxRows", "retentionExpiresAt", "encryptionKeyReference"],
+    ["tenantId", "jobId", "format", "maxBytes", "maxRows", "retentionExpiresAt", "encryptionKeyReference"],
+    "Trusted export artifact context");
+  const source = strictRecord(input,
+    ["tenantId", "jobId", "storageReference", "format", "contentSha256", "byteCount", "rowCount", "createdAt", "expiresAt", "encryptionKeyReference", "encrypted", "visibility"],
+    ["tenantId", "jobId", "storageReference", "format", "contentSha256", "byteCount", "rowCount", "createdAt", "expiresAt", "encryptionKeyReference", "encrypted", "visibility"],
+    "Export artifact metadata");
+  const tenantId = identifier(context.tenantId, "tenantId");
+  const jobId = identifier(context.jobId, "jobId");
+  const format = context.format;
+  if (source.tenantId !== tenantId || source.jobId !== jobId) fail("Export artifact is outside the trusted tenant/job scope.");
+  if (typeof format !== "string" || !FORMATS.has(format) || source.format !== format) fail("Export artifact format does not match the authorized export plan.");
+  const maxBytes = positiveInteger(context.maxBytes, "maxBytes", 1024, 100 * 1024 * 1024);
+  const maxRows = positiveInteger(context.maxRows, "maxRows", 1, 10000);
+  const byteCount = positiveInteger(source.byteCount, "byteCount", 1, maxBytes);
+  const rowCount = positiveInteger(source.rowCount, "rowCount", 0, maxRows);
+  const storageReference = boundedString(source.storageReference, "storageReference", 12, 128);
+  if (!OPAQUE_REFERENCE.test(storageReference)) fail("Export artifact storage reference must be opaque.");
+  const encryptionKeyReference = boundedString(source.encryptionKeyReference, "encryptionKeyReference", 12, 128);
+  const trustedEncryptionKeyReference = boundedString(context.encryptionKeyReference, "trusted encryption key reference", 12, 128);
+  if (!OPAQUE_REFERENCE.test(encryptionKeyReference) || encryptionKeyReference !== trustedEncryptionKeyReference) fail("Export artifact encryption key reference does not match the trusted execution context.");
+  if (source.encrypted !== true || source.visibility !== "private") fail("Export artifacts must be encrypted and private.");
+  if (typeof source.contentSha256 !== "string" || !/^[a-f0-9]{64}$/.test(source.contentSha256)) fail("Export artifact content digest must be a lowercase SHA-256 value.");
+  const createdAt = canonicalInstant(source.createdAt, "createdAt", now);
+  const expiresAt = canonicalInstant(source.expiresAt, "expiresAt", now, true);
+  const retentionExpiresAt = canonicalInstant(context.retentionExpiresAt, "retentionExpiresAt", now, true);
+  if (Date.parse(createdAt) > now.getTime() + 300000 || Date.parse(expiresAt) <= Date.parse(createdAt) ||
+      Date.parse(expiresAt) > Date.parse(retentionExpiresAt)) fail("Export artifact timestamps exceed the authorized retention window.");
+  return Object.freeze({
+    schemaVersion: 1 as const,
+    tenantId,
+    jobId,
+    storageReference,
+    format,
+    contentSha256: source.contentSha256,
+    byteCount,
+    rowCount,
+    createdAt,
+    expiresAt,
+    encryptionKeyReference,
+    encrypted: true as const,
+    visibility: "private" as const,
+    publicUrlForbidden: true as const
+  });
+}
