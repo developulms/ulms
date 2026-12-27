@@ -393,3 +393,45 @@ test("aggregate job payload size is capped even when each individual string is v
   );
   assert.equal(verifierCalled, false, "oversized payloads must be rejected before cryptographic verification");
 });
+
+test("Proxy-backed and revoked Proxy job payloads are rejected before traps execute", async () => {
+  let traps = 0;
+  const hostile = new Proxy({ recordId: "record-1" }, {
+    getPrototypeOf() { traps++; throw new Error("prototype trap"); },
+    ownKeys() { traps++; throw new Error("keys trap"); },
+    getOwnPropertyDescriptor() { traps++; throw new Error("descriptor trap"); }
+  });
+  await assert.rejects(
+    verifyTenantJobEnvelope(envelope({ payload: hostile }), acceptingVerifier, { now }),
+    UnauthorizedException
+  );
+
+  const revoked = Proxy.revocable([], {});
+  revoked.revoke();
+  await assert.rejects(
+    verifyTenantJobEnvelope(envelope({ payload: revoked.proxy }), acceptingVerifier, { now }),
+    UnauthorizedException
+  );
+  assert.equal(traps, 0);
+});
+
+test("Proxy-backed and revoked Proxy envelopes fail closed without invoking traps", async () => {
+  let traps = 0;
+  const hostile = new Proxy(envelope(), {
+    getPrototypeOf() { traps++; throw new Error("prototype trap"); },
+    ownKeys() { traps++; throw new Error("keys trap"); },
+    getOwnPropertyDescriptor() { traps++; throw new Error("descriptor trap"); }
+  });
+  await assert.rejects(
+    verifyTenantJobEnvelope(hostile, acceptingVerifier, { now }),
+    UnauthorizedException
+  );
+
+  const revoked = Proxy.revocable(envelope(), {});
+  revoked.revoke();
+  await assert.rejects(
+    verifyTenantJobEnvelope(revoked.proxy, acceptingVerifier, { now }),
+    UnauthorizedException
+  );
+  assert.equal(traps, 0);
+});
