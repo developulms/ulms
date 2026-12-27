@@ -63,7 +63,7 @@ function snapshotRecord(value: unknown, label: string): Record<string, unknown> 
     }
     return snapshot;
   } catch (error) {
-    if (error instanceof TypeError && /must be|contains unsupported/.test(error.message)) throw error;
+    if (error instanceof TypeError && /must be|must contain|contains unsupported/.test(error.message)) throw error;
     throw new TypeError(label + " could not be safely inspected.");
   }
 }
