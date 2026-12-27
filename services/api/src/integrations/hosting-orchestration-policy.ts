@@ -1,3 +1,5 @@
+import { types as utilTypes } from "node:util";
+
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const SHA256 = /^[a-f0-9]{64}$/;
 // Catalogue identifiers are not proof of a live connector. Each service/plan still
@@ -20,12 +22,35 @@ const CAPABILITIES = new Set([
 const ENVIRONMENTS = new Set(["development", "preview", "production"]);
 const CLASSIFICATIONS = new Set(["public", "internal", "confidential", "restricted"]);
 function record(value: unknown): value is Record<string, any> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const proto = Object.getPrototypeOf(value);
-  return proto === Object.prototype || proto === null;
+  if (!value || typeof value !== "object" || Array.isArray(value) || utilTypes.isProxy(value)) return false;
+  try {
+    const proto = Object.getPrototypeOf(value);
+    if (proto !== Object.prototype && proto !== null) return false;
+    return Reflect.ownKeys(value).every(key => {
+      if (typeof key !== "string") return false;
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      return Boolean(descriptor?.enumerable && Object.prototype.hasOwnProperty.call(descriptor, "value"));
+    });
+  } catch { return false; }
 }
 function exactKeys(value: Record<string, any>, allowed: string[]): boolean {
-  return Object.keys(value).every(key => allowed.includes(key));
+  try {
+    const keys = Reflect.ownKeys(value);
+    return keys.length === allowed.length && keys.every(key => typeof key === "string" && allowed.includes(key));
+  } catch { return false; }
+}
+function safeDenseArray(value: unknown): value is unknown[] {
+  if (!Array.isArray(value) || utilTypes.isProxy(value)) return false;
+  try {
+    const keys = Reflect.ownKeys(value);
+    if (keys.length !== value.length + 1) return false;
+    for (let index = 0; index < value.length; index += 1) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+      if (!descriptor?.enumerable || !Object.prototype.hasOwnProperty.call(descriptor, "value")) return false;
+    }
+    const length = Object.getOwnPropertyDescriptor(value, "length");
+    return Boolean(length && !length.enumerable && length.value === value.length);
+  } catch { return false; }
 }
 function semver(value: unknown): value is string {
   return typeof value === "string" && /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(value);
@@ -54,7 +79,7 @@ export function createHostingProviderManifest(input: unknown) {
     ["resourceTypes", input.resourceTypes, RESOURCES, 10],
     ["capabilities", input.capabilities, CAPABILITIES, 22]
   ] as const) {
-    if (!Array.isArray(values) || values.length < 1 || values.length > max ||
+    if (!safeDenseArray(values) || values.length < 1 || values.length > max ||
         values.some((value: unknown) => typeof value !== "string" || !/^[a-z0-9][a-z0-9-]{0,31}$/.test(value) ||
           (allowlist !== null && !allowlist.has(value))) ||
         new Set(values).size !== values.length) throw new TypeError("Provider " + field + " must be bounded, unique and supported.");
