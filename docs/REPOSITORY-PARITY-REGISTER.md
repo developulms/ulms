@@ -1631,3 +1631,32 @@ The original stacked MAC PR #743 was not force-rebased; it contains substantial 
 
 - PR #1257 received a test-only correction to assert the actual safe rejection message for accessor-backed arrays. Current head: `25b3a37b85434cd86fbf430d55450579ef497b59`.
 - Four checks were queued at the latest observation; no exact-head pass/fail claim. API image workflow had not yet appeared in the check-run list.
+
+ 
+## Verified parallel engineering merge update — 27 December 2026
+
+This entry supersedes earlier same-day draft/pending notes for the listed PRs. Exact-head PR checks passed before the merges; post-merge mainline checks are tracked separately.
+
+### Merged development-repository increments
+
+- **CI reliability — PR #1271:** merged as `03cabb451f3d6c846df23f4ffa33fa2c3c7157cd`; five exact-head workflows passed (CI, CodeQL, dependency review, governance and API image). Recursive pnpm workspace tests are serialized without removing package test commands.
+- **MAC-002 approval-to-sync — PR #1269:** merged as `858de5a62f718f43e40f7687c5355376a3a89536`; five exact-head workflows passed. Sync intent is bound to the exact pending config change and distinct requester/approver with authorization/audit evidence. Persisted configuration, privileged MFA/authorization, secret resolution and actual Vercel sync remain open.
+- **FIN-003 / LIB-005 currency validation — PR #1270:** merged as `bcc041028cbb2b7fc21efe42c07a865b504b0f33`; five exact-head workflows passed. Payment attempt/provider outcome and library fine assessment reject currency codes outside runtime-supported ISO currency values, including `ZZZ`.
+- **FIN-007 deterministic preview ordering — PR #1268:** merged as `d479f4388e5fe08e2b910389cc595fddbaf6cfe8`; five exact-head workflows passed. Line IDs and currency totals use locale-independent code-point ordering.
+- **COM-002 explicit audience gate — PR #1169:** merged as `1eb7e272298482a6ae1b4c36f7282046d0c16a4f`; five exact-head workflows passed. Scheduling/publication requires a valid explicit tenant-owned audience; recipient resolution is bounded and fails closed for unresolved cohort selectors. Cohort integration and actual message dispatch remain open.
+
+### Companion-repository increments
+
+- Original repository PR #423 merged as `3263b971a5ef1ab50bd25cb11fd68ff96ffd1ce2` after four exact-head workflows passed, applying FIN-007 deterministic ordering in its native API layout.
+- Original repository PR #426 merged as `b480b2331f83ad01d06de005aea79ea3b6bf8fd3` after four exact-head workflows passed, applying the equivalent CI test-concurrency correction.
+
+### Mainline post-merge workflow state
+
+- Development main at `d479f4388e5fe08e2b910389cc595fddbaf6cfe8`: governance and API image passed; CI and CodeQL were still running at last observation.
+- Original main at `b480b2331f83ad01d06de005aea79ea3b6bf8fd3`: dependency audit passed; CI, CodeQL and governance were still running at last observation.
+
+### Parity and acceptance boundary
+
+CI scheduling and FIN-007 ordering have been adapted in both repositories using their native layouts. MAC-002 approval-to-sync, COM-002 audience recipient resolution and FIN-003/LIB-005 currency validation in this batch are development-repository runtime increments only. The original repository mainline has no matching `payment-attempt-policy` or `library-fine-policy` source paths; no source parity is claimed for those modules.
+
+These are partial engineering increments, not module completion. No production deployment, external payment/configuration operation or live university acceptance was performed. Keep the 91-module register evidence-gated.
