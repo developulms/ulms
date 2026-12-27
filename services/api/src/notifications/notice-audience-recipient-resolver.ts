@@ -11,6 +11,14 @@ interface TenantMembership {
 }
 
 const MAX_RECIPIENTS = 5_000;
+const MAX_SELECTORS_PER_DIMENSION = 200;
+
+function validSelectors(value: unknown, pattern: RegExp): value is string[] {
+  return Array.isArray(value) && value.length <= MAX_SELECTORS_PER_DIMENSION &&
+    value.every(item => typeof item === "string" && item === item.trim() && pattern.test(item)) &&
+    new Set(value).size === value.length;
+}
+
 
 /**
  * Resolves explicit notice selectors against active membership records.
@@ -27,10 +35,13 @@ export class NoticeAudienceRecipientResolver {
   ) {}
 
   async resolve(audience: TenantNoticeAudience): Promise<string[]> {
-    if (!audience || !Array.isArray(audience.roleCodes) ||
-      !Array.isArray(audience.cohortIds) || !Array.isArray(audience.userIds) ||
-      (audience.matchMode !== "any" && audience.matchMode !== "all")) {
-      throw new ServiceUnavailableException("A valid explicit notice audience policy is required.");
+    if (!audience || typeof audience !== "object" ||
+      (audience.matchMode !== "any" && audience.matchMode !== "all") ||
+      !validSelectors(audience.roleCodes, /^[a-z][a-z0-9._:-]{1,63}$/) ||
+      !validSelectors(audience.cohortIds, /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/) ||
+      !validSelectors(audience.userIds, /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/) ||
+      audience.roleCodes.length + audience.cohortIds.length + audience.userIds.length === 0) {
+      throw new ServiceUnavailableException("A valid, bounded explicit notice audience policy is required.");
     }
 
     const tenantId = this.context.require().tenantId;
