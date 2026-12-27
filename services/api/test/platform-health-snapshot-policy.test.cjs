@@ -57,3 +57,26 @@ test("rejects accessor and symbol-backed fields without invoking accessors", () 
   assert.equal(invoked, false);
   assert.throws(() => createPlatformHealthSnapshot({ ...base, [Symbol("tenant")]: "tenant-a" }, now), TypeError);
 });
+
+
+test("rejects proxy-backed snapshots and component arrays before invoking traps", () => {
+  let invoked = false;
+  const proxySnapshot = new Proxy({ ...base }, {
+    get() { invoked = true; throw new Error("snapshot get trap must not execute"); },
+    ownKeys() { invoked = true; throw new Error("snapshot ownKeys trap must not execute"); }
+  });
+  assert.throws(() => createPlatformHealthSnapshot(proxySnapshot, now), TypeError);
+  assert.equal(invoked, false);
+
+  const proxyComponent = new Proxy({ ...base.components[0] }, {
+    getOwnPropertyDescriptor() { invoked = true; throw new Error("component descriptor trap must not execute"); }
+  });
+  assert.throws(() => createPlatformHealthSnapshot({ ...base, components: [proxyComponent] }, now), TypeError);
+  assert.equal(invoked, false);
+
+  const proxyComponents = new Proxy([...base.components], {
+    get() { invoked = true; throw new Error("components get trap must not execute"); }
+  });
+  assert.throws(() => createPlatformHealthSnapshot({ ...base, components: proxyComponents }, now), TypeError);
+  assert.equal(invoked, false);
+});
