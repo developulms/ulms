@@ -67,3 +67,87 @@ test("rejects stale versions and incomplete audit reasons", () => {
     action: "approve", actorId: "registrar-1", reason: "short", at: 1100, expectedVersion: 1
   }).code, "DEVICE_TRANSITION_METADATA_INVALID");
 });
+
+
+test("rejects Proxy-backed and revoked enrollment records before invoking traps", () => {
+  let traps = 0;
+  const hostile = new Proxy(request, {
+    getPrototypeOf() { traps++; throw new Error("prototype trap"); },
+    ownKeys() { traps++; throw new Error("keys trap"); },
+    getOwnPropertyDescriptor() { traps++; throw new Error("descriptor trap"); }
+  });
+  assert.equal(evaluateDeviceRegistration(hostile).code, "DEVICE_IDENTITY_INVALID");
+  const revoked = Proxy.revocable({ ...request }, {});
+  revoked.revoke();
+  assert.equal(evaluateDeviceRegistration(revoked.proxy).code, "DEVICE_IDENTITY_INVALID");
+  assert.equal(traps, 0);
+});
+
+test("rejects accessors, symbols, hidden and unknown enrollment fields without invoking getters", () => {
+  let getters = 0;
+  const accessor = { ...request };
+  Object.defineProperty(accessor, "tenantId", { enumerable: true, get() { getters++; return "tenant-a"; } });
+  assert.equal(evaluateDeviceRegistration(accessor).code, "DEVICE_IDENTITY_INVALID");
+  const symbol = { ...request };
+  symbol[Symbol("extra")] = true;
+  assert.equal(evaluateDeviceRegistration(symbol).code, "DEVICE_IDENTITY_INVALID");
+  const hidden = { ...request };
+  Object.defineProperty(hidden, "extra", { value: true, enumerable: false });
+  assert.equal(evaluateDeviceRegistration(hidden).code, "DEVICE_IDENTITY_INVALID");
+  assert.equal(evaluateDeviceRegistration({ ...request, unexpected: true }).code, "DEVICE_IDENTITY_INVALID");
+  assert.equal(getters, 0);
+});
+
+test("returns detached immutable enrollment records", () => {
+  const mutable = { ...request };
+  const result = evaluateDeviceRegistration(mutable);
+  mutable.tenantId = "tenant-other";
+  mutable.label = "changed";
+  assert.equal(result.device.tenantId, "tenant-a");
+  assert.equal(result.device.label, "Student phone");
+  assert.equal(Object.isFrozen(result), true);
+  assert.equal(Object.isFrozen(result.device), true);
+});
+
+test("rejects Proxy-backed and revoked transition records before invoking traps", () => {
+  const pending = evaluateDeviceRegistration(request).device;
+  let traps = 0;
+  const command = {
+    action: "approve", actorId: "registrar-1", reason: "Verified device ownership",
+    at: 1100, expectedVersion: 1
+  };
+  const hostileCommand = new Proxy(command, {
+    ownKeys() { traps++; throw new Error("command keys trap"); },
+    get() { traps++; throw new Error("command get trap"); }
+  });
+  assert.equal(evaluateDeviceTransition(pending, hostileCommand).code, "DEVICE_TRANSITION_IDENTITY_INVALID");
+  const revokedCommand = Proxy.revocable({ ...command }, {});
+  revokedCommand.revoke();
+  assert.equal(evaluateDeviceTransition(pending, revokedCommand.proxy).code, "DEVICE_TRANSITION_IDENTITY_INVALID");
+  const hostileDevice = new Proxy(pending, {
+    getPrototypeOf() { traps++; throw new Error("device prototype trap"); },
+    ownKeys() { traps++; throw new Error("device keys trap"); }
+  });
+  assert.equal(evaluateDeviceTransition(hostileDevice, command).code, "DEVICE_TRANSITION_IDENTITY_INVALID");
+  assert.equal(traps, 0);
+});
+
+test("rejects transition accessors and malformed persisted device snapshots", () => {
+  const pending = evaluateDeviceRegistration(request).device;
+  let getters = 0;
+  const accessor = {
+    action: "approve", actorId: "registrar-1", reason: "Verified device ownership",
+    at: 1100, expectedVersion: 1
+  };
+  Object.defineProperty(accessor, "actorId", { enumerable: true, get() { getters++; return "registrar-1"; } });
+  assert.equal(evaluateDeviceTransition(pending, accessor).code, "DEVICE_TRANSITION_IDENTITY_INVALID");
+  assert.equal(evaluateDeviceTransition({ ...pending, tenantId: "bad tenant" }, {
+    action: "approve", actorId: "registrar-1", reason: "Verified device ownership",
+    at: 1100, expectedVersion: 1
+  }).code, "DEVICE_TRANSITION_IDENTITY_INVALID");
+  assert.equal(evaluateDeviceTransition({ ...pending, extra: true }, {
+    action: "approve", actorId: "registrar-1", reason: "Verified device ownership",
+    at: 1100, expectedVersion: 1
+  }).code, "DEVICE_TRANSITION_IDENTITY_INVALID");
+  assert.equal(getters, 0);
+});
