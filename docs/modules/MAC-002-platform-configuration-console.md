@@ -26,3 +26,8 @@ MAC-002 remains **In progress**, not complete. This increment validates metadata
 The policy now classifies access-key, credential, signing-key and encryption-key variable names as sensitive in addition to secret/token/password/private/API-key/database/connection-string names. Secret references reject empty path segments and literal `.` or `..` path segments, preventing ambiguous traversal-like references from entering the approved change record. Tests cover AWS access-key classification and malformed/traversal secret paths.
 
 This remains metadata validation only. The secret resolver must still enforce provider namespace authorization, canonical path normalization, secret version access, rotation/revocation, least-privilege reads and redaction at execution time.
+
+
+### Policy snapshot hardening — 27 December 2026
+
+Configuration policy snapshots now reject oversized records and non-string environment-variable keys before regex validation, avoiding untrusted object coercion. Tests assert hostile key coercion is not invoked and oversized records fail closed.
