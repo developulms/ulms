@@ -59,10 +59,10 @@ export class AnnouncementAudienceResolver {
     if (users.length) dimensions.push({ subjectId: { $in: users } });
     const rows = await this.collections
       .forCollection<TenantMembership>("tenant_memberships")
-      .find({ tenantId, status: "active", $or: dimensions })
+      .find({ tenantId, status: "active", $or: dimensions }, session)
       .sort({ subjectId: 1 })
       .limit(MAX_RECIPIENTS + 1)
-      .toArray(session);
+      .toArray();
 
     if (rows.length > MAX_RECIPIENTS) {
       throw new ServiceUnavailableException("The resolved announcement audience exceeds the safe batch limit.");
