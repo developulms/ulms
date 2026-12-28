@@ -31,8 +31,8 @@ export class MacCredentialBroker {
     if (typeof use !== "function") throw new TypeError("A credential consumer callback is required.");
 
     const expectedPrefix = [
-      "vault://ulms/tenants", encodeURIComponent(safeScope.tenantId), "providers",
-      encodeURIComponent(safeScope.providerId), encodeURIComponent(safeScope.accountId), safeScope.environment
+      "vault://ulms/tenants", safeScope.tenantId, "providers",
+      safeScope.providerId, safeScope.accountId, safeScope.environment
     ].join("/");
     const pattern = /^vault:\/\/ulms\/tenants\/([A-Za-z0-9][A-Za-z0-9._:-]{0,127})\/providers\/([a-z][a-z0-9-]{0,63})\/([A-Za-z0-9][A-Za-z0-9._:-]{0,127})\/(development|preview|staging|production)\/([A-Za-z0-9][A-Za-z0-9._-]{0,127})$/;
     const match = typeof reference === "string" ? pattern.exec(reference) : null;
