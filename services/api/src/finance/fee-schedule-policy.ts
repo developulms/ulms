@@ -3,7 +3,7 @@ import { types as utilTypes } from "node:util";
 
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$/;
 const ISO_4217_CURRENCIES = new Set(Intl.supportedValuesOf("currency"));
-const DATE = /^\\d{4}-\\d{2}-\\d{2}$/;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const LINE_FIELDS = ["code", "description", "amountMinor", "dueOffsetDays", "refundable"] as const;
 const SCHEDULE_FIELDS = ["scheduleId", "tenantId", "programId", "cohortId", "termId", "currency", "effectiveFrom", "effectiveTo", "createdBy", "version", "lines"] as const;
 const CURRENT_FIELDS = [...SCHEDULE_FIELDS, "status", "totalMinor", "publishedBy", "publishedAt", "retiredBy", "retiredAt"] as const;
