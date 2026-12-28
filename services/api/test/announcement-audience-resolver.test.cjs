@@ -63,3 +63,29 @@ test("fails closed for empty, oversized and zero-recipient audiences", async () 
   })));
   await assert.rejects(large.resolver.resolve([{ kind: "ROLE", tenantId, targetId: "STUDENT" }]), /safe batch limit/);
 });
+
+
+test("rejects malformed persisted subject identifiers and role arrays at the recipient boundary", async () => {
+  const rows = [
+    { tenantId, subjectId: "", status: "active", roles: ["STUDENT"] },
+    { tenantId, subjectId: {}, status: "active", roles: ["STUDENT"] },
+    { tenantId, subjectId: "malformed-role-object", status: "active", roles: [{ code: "STUDENT" }] },
+    { tenantId, subjectId: "malformed-role-string", status: "active", roles: ["STUDENT ", "STAFF"] },
+    { tenantId, subjectId: "oversized-roles", status: "active", roles: Array.from({ length: 201 }, () => "STUDENT") },
+    { tenantId, subjectId: "valid-student", status: "active", roles: ["STUDENT"] }
+  ];
+  const f = setup(rows);
+  assert.deepEqual(
+    await f.resolver.resolve([{ kind: "ROLE", tenantId, targetId: "STUDENT" }]),
+    ["valid-student"]
+  );
+});
+
+test("rejects malformed audience selector identifiers before querying memberships", async () => {
+  const f = setup([]);
+  await assert.rejects(
+    f.resolver.resolve([{ kind: "USER", tenantId, targetId: " " }]),
+    ServiceUnavailableException
+  );
+  assert.equal(f.calls.length, 0);
+});
