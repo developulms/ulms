@@ -72,7 +72,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "IAM-001"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "MFA enrollment, challenge, recovery and privileged-user enforcement work."
   },
   {
@@ -105,7 +105,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-003",
       "IAM-004"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Sensitive platform actions require elevated authorization, MFA and audit evidence."
   },
   {
@@ -116,7 +116,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-001",
       "PLT-001"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Invitations, activation, suspension, deactivation and identity linking are controlled."
   },
   {
@@ -211,7 +211,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ACA-006",
       "REC-004"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Progression rules calculate standing and flag exceptions with traceable decisions."
   },
   {
@@ -222,7 +222,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ACA-005",
       "PPL-004"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Schedules validate staff, cohort, room and time conflicts."
   },
   {
@@ -243,7 +243,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "LRN-001"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Versioned learning materials support access rules and lifecycle management."
   },
   {
@@ -253,7 +253,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "LRN-001"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Activities expose defined instructions, availability and completion states."
   },
   {
@@ -286,7 +286,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "LRN-004",
       "LRN-005"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Assessment outcomes are aggregated using documented grading rules."
   },
   {
@@ -297,7 +297,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ACA-005",
       "PPL-004"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Attendance is recorded, corrected and reported with role-based access."
   },
   {
@@ -308,7 +308,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "LRN-001",
       "COM-003"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Course conversations are permission-scoped, moderated and auditable."
   },
   {
@@ -319,7 +319,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "LRN-006",
       "IAM-003"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Authorized staff enter grades with validation, attribution and change history."
   },
   {
@@ -330,7 +330,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "REC-001",
       "IAM-004"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Configurable review/approval gates prevent unauthorized grade release."
   },
   {
@@ -340,7 +340,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "REC-002"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Approved results are released to intended learners with publication audit."
   },
   {
@@ -351,7 +351,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ACA-006",
       "REC-003"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Student academic history is complete, versioned and access-controlled."
   },
   {
@@ -361,7 +361,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "REC-004"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Official transcripts are generated from verified records with integrity controls."
   },
   {
@@ -372,7 +372,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-006",
       "PLT-001"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Student identity and profile data are validated, tenant-scoped and permissioned."
   },
   {
@@ -383,7 +383,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-006",
       "PLT-001"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Staff/faculty records, affiliations and status are maintained securely."
   },
   {
@@ -394,7 +394,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PPL-002",
       "ACA-002"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Teaching, supervision and academic responsibilities have effective dates and ownership."
   },
   {
@@ -404,7 +404,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "PPL-002"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Work assignments and availability are recorded with conflict validation."
   },
   {
@@ -415,7 +415,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PPL-001",
       "PPL-002"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Documents have access controls, metadata, retention and audit history."
   },
   {
@@ -426,7 +426,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ACA-003",
       "PLT-006"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Fee schedules are versioned by program, cohort, term and applicable conditions."
   },
   {
@@ -437,7 +437,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "FIN-001",
       "PPL-001"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Charges and balances reconcile to student accounts with traceable adjustments."
   },
   {
@@ -449,7 +449,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "INT-001",
       "INT-004"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Payments use provider adapters, idempotency, secure status handling and reconciliation."
   },
   {
@@ -459,7 +459,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "FIN-003"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Receipts are issued only for verified transactions and are auditable."
   },
   {
@@ -470,7 +470,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "FIN-002",
       "IAM-004"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Awards and waivers follow eligibility, approval and audit rules."
   },
   {
@@ -481,7 +481,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "FIN-002",
       "FIN-003"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Refunds/adjustments require authorization, reason codes and ledger consistency."
   },
   {
@@ -493,7 +493,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "FIN-003",
       "FIN-006"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Institutional totals reconcile against payment-provider and ledger records."
   },
   {
@@ -514,7 +514,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "LIB-001",
       "IAM-003"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Licensed digital content is discoverable and access-controlled."
   },
   {
@@ -525,7 +525,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "LIB-001",
       "PPL-001"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Check-out, return, renewal and loan rules update item availability correctly."
   },
   {
@@ -536,7 +536,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "LIB-001",
       "LIB-003"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Eligible users can place, queue and cancel holds consistently."
   },
   {
@@ -547,7 +547,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "LIB-003",
       "FIN-002"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Overdue charges follow policy and reconcile to financial accounts."
   },
   {
@@ -568,8 +568,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PLT-001",
       "IAM-004"
     ],
-    "status": "Planned",
-    "acceptance": "Messages reach only intended tenants, roles, cohorts and users."
+    "status": "In progress",
+    "acceptance": "Tenant-scoped draft-notice audience policies support bounded explicit role, cohort and user selectors, any/all match mode, optimistic concurrency and transactional audit/outbox; recipient resolution, dispatch-time enforcement, UI and live cross-tenant acceptance remain open."
   },
   {
     "id": "COM-003",
@@ -589,7 +589,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "COM-001"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Approved templates support localization, variables and version history."
   },
   {
@@ -621,7 +621,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PLT-003",
       "IAM-005"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Platform configuration changes are validated, permissioned, versioned and synchronized to approved Vercel deployment environments with verification and audit."
   },
   {
@@ -633,7 +633,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-004",
       "IAM-005"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Privileged security policies can be managed with approval and audit controls."
   },
   {
@@ -644,7 +644,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "INT-001",
       "IAM-005"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Provider and hosting controls are safely managed and observable."
   },
   {
@@ -655,7 +655,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PLT-001",
       "IAM-005"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Synthetic demo data can be enabled/disabled, hidden/unhidden and removed; production seeding is prohibited."
   },
   {
@@ -666,7 +666,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "OPS-002",
       "OPS-003"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Dashboard presents authoritative health state and operational status."
   },
   {
@@ -677,7 +677,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PLT-002",
       "INT-003"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Provisioning progress and tenant activity are timely and attributable."
   },
   {
@@ -687,7 +687,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "OPS-002"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Latency, errors and availability are measured with defined thresholds."
   },
   {
@@ -698,7 +698,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "OPS-002",
       "OPS-003"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Resource consumption and capacity trends are traceable to source metrics."
   },
   {
@@ -709,7 +709,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "FIN-007",
       "OPS-002"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Authorized operational and financial indicators surface actionable alerts."
   },
   {
@@ -719,7 +719,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "PLT-003"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "External providers are integrated through versioned, replaceable adapter contracts."
   },
   {
@@ -729,7 +729,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "INT-001"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Inbound webhooks are authenticated, validated, deduplicated and replay-safe."
   },
   {
@@ -750,7 +750,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "INT-001",
       "INT-002"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Payment workflows handle initiation, callbacks, retries, reconciliation and failures."
   },
   {
@@ -761,7 +761,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PLT-003",
       "IAM-005"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Provisioning actions are scoped, auditable, retry-safe and observable."
   },
   {
@@ -772,7 +772,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-003",
       "INT-001"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Versioned APIs expose documented, authorized and rate-controlled contracts."
   },
   {
@@ -783,7 +783,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-005",
       "DEV-001"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Credentials are scoped, revocable, rotated and usage-limited."
   },
   {
@@ -793,7 +793,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "DEV-001"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Supported SDKs expose stable typed contracts and compatibility guidance."
   },
   {
@@ -804,7 +804,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "DEV-001",
       "DEV-003"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Extensions are registered, permission-scoped, versioned and governed."
   },
   {
@@ -825,7 +825,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "OFF-001",
       "IAM-001"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Only approved data is cached locally with tenant/user isolation."
   },
   {
@@ -836,7 +836,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "OFF-002",
       "INT-003"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Queued changes synchronize reliably with retry and observability."
   },
   {
@@ -846,7 +846,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "OFF-003"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Conflicts follow explicit domain policies and preserve audit history."
   },
   {
@@ -857,7 +857,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-005",
       "OFF-001"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Supported devices register, authenticate and operate within device policy."
   },
   {
@@ -867,7 +867,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "INT-003"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Jobs are durable, retry-safe, observable and tenant-context aware."
   },
   {
@@ -877,7 +877,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "PLT-003"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Services emit correlated, privacy-safe operational telemetry."
   },
   {
@@ -887,7 +887,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "OPS-002"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Readiness/liveness and actionable alerts reflect actual dependencies."
   },
   {
@@ -897,7 +897,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "PLT-001"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Backups are protected and restore procedures are regularly tested."
   },
   {
@@ -907,7 +907,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "PLT-003"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Environment configuration is reproducible, secret references are externally managed, and approved versioned changes synchronize to Vercel Development, Preview and Production with deployment verification and rollback."
   },
   {
@@ -918,7 +918,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "OPS-002",
       "OPS-004"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Incident roles, recovery objectives and tested restoration procedures exist."
   },
   {
@@ -929,7 +929,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PLT-001",
       "IAM-004"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Reports enforce tenant and role scope and expose documented definitions."
   },
   {
@@ -940,7 +940,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ANA-001",
       "MAD-001"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Metrics are reproducible, time-bounded and traceable to source data."
   },
   {
@@ -951,7 +951,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ANA-001",
       "COM-003"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Exports are authorized, logged, scoped and securely delivered."
   },
   {
@@ -962,7 +962,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-004",
       "PLT-001"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Search results respect tenant boundaries and record-level permissions."
   }
 ];
