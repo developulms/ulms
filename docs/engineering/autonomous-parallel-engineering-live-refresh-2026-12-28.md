@@ -1,0 +1,37 @@
+# ULMS Autonomous Parallel Engineering — Live Refresh (2026-12-28 07:27 +03:00)
+
+## Verified repository state
+- Primary: `developulms/ulms`, main `9d57fa63059fa0adc98b0fb7d7e2a57ea88f660b`, pushed 2026-12-28 04:25:53 UTC.
+- Companion: `helloinnovators4/ulms`, main `4530e1fdcd7fcf81a9b641129a9d9378addec715`, pushed 2026-12-28 04:18:39 UTC.
+- Recursive trees: primary 1,392 entries; companion 596 entries. These are tree entries, not module completion measures.
+- Both accounts report admin/maintain/push access. Both repositories use `main`.
+- Architectures differ: primary uses `services/api`, `packages/`, `infra/`, lower-case `docs/`; companion uses `apps/api` and `DOCS/`. Do not wholesale-copy files.
+
+## Programme accounting
+- Preserve 91 atomic modules across 16 workstreams.
+- Latest dated canonical catalogue snapshot inspected: 91 In Progress, 0 Planned, 0 fully implemented and verified.
+- No new module acceptance or production acceptance was established by this refresh.
+- Older 12 In Progress / 79 Planned figures are historical and superseded.
+- In Progress means active/partial delivery, not completion.
+
+## Exact-head workflow evidence inspected
+- Primary PR #1299, COM-002 persisted-membership validation, head `d64e266842254033feaa4d6f235399577ac0aad3`: CI, API container, CodeQL, dependency review and repository governance all completed successfully.
+- Primary PR #1301, FIN-007 ISO 4217 validation, head `6e19d9182242f9950f5a296a474b3d6f6f2a6f8a`: CI, API container, CodeQL, dependency review and repository governance all completed successfully.
+- Both remain draft. Their recorded base SHA is `b6084c5d54471c6233ce95f7e5fc3ce950fbc30c`, while current main is newer. Rebase/update and rerun exact-head checks before promotion. Do not merge on stale evidence.
+- Latest primary mainline commit #1304 hardens finance ledger posting against sparse and proxied arrays. Its observed repository-governance push workflow completed successfully. This is a focused increment, not FIN module acceptance.
+- Latest primary mainline commit #1303 expands ACA-001 term-dependency domain tests. No module completion is inferred.
+
+## Next parallel execution lanes
+1. Refresh all open PR heads, merge bases, dependencies, reviews, review threads and exact-head workflows. Rebase stale candidates; preserve draft status until acceptance gates pass.
+2. Continue trusted tenant context, identity/session lifecycle, RBAC/ABAC, MFA, privileged worker identity and audit.
+3. Close MongoDB tenant-scoped persistence, migration/index governance, replica-set cross-tenant tests, transaction rollback/retry and outbox/inbox dispatch parity.
+4. Continue independent admissions, academic, learning, gradebook/records, finance, library, people, student-services and communications increments.
+5. Continue MAC/MAD, provider adapters, deployment execution/rollback, developer APIs/SDKs, offline synchronization and device trust.
+6. Connect frontend journeys to authenticated APIs; preserve explicit unavailable/partial/error states and accessibility requirements.
+7. Reconcile every accepted increment into both repositories' catalogues, workstream registers, frontend traceability and live-acceptance evidence.
+
+## Acceptance controls
+A module remains In Progress until implementation, API/persistence integration, tenant and authorization controls, audit/events, idempotency/concurrency/failure recovery, relevant unit/contract/replica-set/browser/device tests, accessibility, telemetry, runbooks and synchronized documentation pass. Production acceptance additionally requires live authenticated deployment and operational evidence.
+
+## Evidence boundary
+This is a live repository and workflow refresh, not a claim that code for every workstream was changed in this turn, all 91 modules are complete, or a production deployment is accepted. External credentials, institution policy decisions and live infrastructure acceptance remain explicit dependencies.
