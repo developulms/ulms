@@ -1,4 +1,5 @@
 import { ForbiddenException, Injectable, ServiceUnavailableException } from "@nestjs/common";
+import { types as utilTypes } from "node:util";
 import type { ClientSession } from "mongodb";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
@@ -17,8 +18,48 @@ const ROLE_CODE = /^[A-Za-z][A-Za-z0-9._:-]{0,63}$/;
 const MAX_ROLES_PER_MEMBERSHIP = 200;
 
 function validMembershipRoles(value: unknown): value is string[] {
-  return Array.isArray(value) && value.length <= MAX_ROLES_PER_MEMBERSHIP &&
-    value.every(role => typeof role === "string" && ROLE_CODE.test(role));
+  if (!Array.isArray(value) || utilTypes.isProxy(value)) return false;
+  try {
+    if (Object.getPrototypeOf(value) !== Array.prototype || value.length > MAX_ROLES_PER_MEMBERSHIP) return false;
+    const keys = Reflect.ownKeys(value);
+    if (keys.length !== value.length + 1 || keys.some(key => key !== "length" &&
+        (typeof key !== "string" || !/^(0|[1-9][0-9]*)$/.test(key) || Number(key) >= value.length))) return false;
+    const descriptors = Object.getOwnPropertyDescriptors(value);
+    for (let index = 0; index < value.length; index += 1) {
+      const descriptor = descriptors[String(index)];
+      if (!descriptor || descriptor.enumerable !== true || !Object.prototype.hasOwnProperty.call(descriptor, "value") ||
+          typeof descriptor.value !== "string" || !ROLE_CODE.test(descriptor.value)) return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function membershipSnapshot(value: unknown): TenantMembership | null {
+  if (!value || typeof value !== "object" || Array.isArray(value) || utilTypes.isProxy(value)) return null;
+  try {
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) return null;
+    const read = (key: string, required = true): unknown => {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor) return required ? undefined : null;
+      if (descriptor.enumerable !== true || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+        throw new TypeError("Membership fields must be enumerable own data properties.");
+      }
+      return descriptor.value;
+    };
+    const tenantId = read("tenantId");
+    const subjectId = read("subjectId");
+    const status = read("status");
+    const roles = read("roles", false);
+    if (typeof tenantId !== "string" || typeof subjectId !== "string" ||
+        (status !== "active" && status !== "suspended" && status !== "revoked") ||
+        (roles !== null && !validMembershipRoles(roles))) return null;
+    return { tenantId, subjectId, status, roles: (roles ?? []) as string[] };
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -78,12 +119,13 @@ export class AnnouncementAudienceResolver {
     // Persisted membership documents are untrusted at the final delivery boundary.
     // Malformed subject IDs are never emitted, and malformed role arrays cannot
     // qualify a member through a role selector.
-    const resolved = [...new Set(rows.filter(row => {
-      if (row.tenantId !== tenantId || row.status !== "active" ||
-          typeof row.subjectId !== "string" || !IDENTIFIER.test(row.subjectId)) return false;
-      const roleMatch = validMembershipRoles(row.roles) && row.roles.some(role => roles.includes(role));
-      return roleMatch || users.includes(row.subjectId);
-    }).map(row => row.subjectId))].sort();
+    const resolved = [...new Set(rows.flatMap(row => {
+      const member = membershipSnapshot(row);
+      if (!member || member.tenantId !== tenantId || member.status !== "active" ||
+          !IDENTIFIER.test(member.subjectId)) return [];
+      const roleMatch = member.roles.some(role => roles.includes(role));
+      return roleMatch || users.includes(member.subjectId) ? [member.subjectId] : [];
+    }))].sort();
 
     if (resolved.length === 0) {
       throw new ServiceUnavailableException("The explicit announcement audience resolves to no active tenant members.");
