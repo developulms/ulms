@@ -21,6 +21,27 @@ test("requires provider reference before applying events",()=>{const p=createPay
 test("rejects verified payment events that predate intent creation or occur after expiry",()=>{const p=intent();assert.throws(()=>applyVerifiedPaymentEvent(p,event({occurredAt:"2026-12-01T09:59:59.999Z",receivedAt:"2026-12-01T10:00:00.000Z"}),tenant,proof({verifiedAt:"2026-12-01T10:00:00.000Z"})),BadRequestException);assert.throws(()=>applyVerifiedPaymentEvent(p,event({occurredAt:"2026-12-02T10:00:00.001Z",receivedAt:"2026-12-02T10:00:01.000Z"}),tenant,proof({verifiedAt:"2026-12-02T10:00:00.500Z"})),BadRequestException);});
 test("accepts delayed delivery when the provider event occurred inside the intent validity window",()=>{const p=intent();const delayed=applyVerifiedPaymentEvent(p,event({occurredAt:"2026-12-02T09:59:59.000Z",receivedAt:"2026-12-02T10:05:00.000Z"}),tenant,proof({verifiedAt:"2026-12-02T10:04:59.000Z"}));assert.equal(delayed.status,"authorized");assert.equal(delayed.events[0].occurredAt,"2026-12-02T09:59:59.000Z");});
 
+test("rejects Proxy-backed current payment intents before reading their properties",()=>{
+  let trapCalls=0;
+  const hostile=new Proxy(intent(),{
+    get(){trapCalls++;throw new Error("current intent get trap");},
+    getPrototypeOf(){trapCalls++;throw new Error("current intent prototype trap");},
+    ownKeys(){trapCalls++;throw new Error("current intent keys trap");}
+  });
+  assert.throws(()=>bindProviderPaymentReference(hostile,tenant,{providerPaymentRef:"provider-payment-002"}),BadRequestException);
+  assert.throws(()=>applyVerifiedPaymentEvent(hostile,event(),tenant,proof()),BadRequestException);
+  assert.equal(trapCalls,0);
+});
+test("rejects accessor-backed and inherited current payment intent state without invoking getters",()=>{
+  let getterCalls=0;
+  const accessor={...intent()};
+  Object.defineProperty(accessor,"tenantId",{enumerable:true,get(){getterCalls++;return tenant;}});
+  assert.throws(()=>bindProviderPaymentReference(accessor,tenant,{providerPaymentRef:"provider-payment-002"}),BadRequestException);
+  const inherited=Object.assign(Object.create({privileged:true}),intent());
+  assert.throws(()=>applyVerifiedPaymentEvent(inherited,event(),tenant,proof()),BadRequestException);
+  assert.equal(getterCalls,0);
+});
+
 test("rejects Proxy-backed intent, event and verification records without invoking traps",()=>{
   let trapCalls=0;
   const hostile=value=>new Proxy(value,{getPrototypeOf(){trapCalls++;throw new Error("prototype trap");},ownKeys(){trapCalls++;throw new Error("keys trap");},getOwnPropertyDescriptor(){trapCalls++;throw new Error("descriptor trap");}});
