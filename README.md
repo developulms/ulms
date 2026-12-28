@@ -118,3 +118,21 @@ The [ULMS AI Education Ecosystem Global Technology and GitHub Repository Researc
 **Strategic direction:** establish the shared ULMS Intelligence Core before building the 15 coordinated AI products. ULMS remains the institution-owned system of record; AI products integrate through versioned APIs/events, tenant-aware policy boundaries and human approval for consequential academic decisions. The register is a research baseline, not a claim that all candidates are production approved or that AI modules are implemented.
 
 Architecture decision: [ADR-AI-001 — Establish the Shared ULMS Intelligence Core Before AI Products](docs/architecture/decisions/ADR-AI-001-shared-intelligence-core-first.md). This is the accepted strategic direction; specific third-party technology choices remain subject to proof-of-concept, licence, security and maintenance review.
+
+
+## Canonical ULMS AI Education Ecosystem architecture
+
+The **ULMS AI Education Ecosystem** is the integrated, multi-institution, multi-tenant and multi-campus university AI ecosystem. Its positioning is **“One Connected University AI Ecosystem.”** ULMS remains the original **University Learning Management System** and the institutional platform; the AI ecosystem extends ULMS and does not rename or replace it.
+
+The approved five-layer architecture is:
+1. **Education product layer:** AI Teacher & Classroom (delivered as **ULMS AI Lecturer & Classroom**), AI Curriculum & Discovery, AI Exams & Assessment, AI Admissions, Programme Matching, Essay Coach, Career Intelligence, Student Support, Research Intelligence and Institutional Intelligence.
+2. **Shared ULMS Intelligence Core:** AI Orchestration Engine, Knowledge & RAG Infrastructure, Learner Intelligence, Identity/Access/Consent, Credentialing OS, AI Safety & Governance, Analytics & Evaluation, and Model Gateway & Metering.
+3. **Universal Service Execution Fabric:** APIs, agents, MCP, connectors, payments, notifications, events and integrations.
+4. **ULMS institutional platform:** MongoDB, identity, SIS, academic records, finance, courses, storage, MAC, workers and audit.
+5. **Delivery channels:** web, PWA, mobile, voice, messaging, institutional dashboards and offline learning.
+
+The five layers are one connected architecture, not five separate products. MongoDB remains the primary database. ULMS owns authoritative institutional records and authorization. AI services use approved APIs/events, scoped permissions and human approval for consequential decisions. The broader 15-product portfolio and the five-layer reference architecture are complementary: the ten product domains above are the ecosystem's principal user-facing capability groups; additional portfolio products and shared capabilities are mapped in the detailed architecture and research register.
+
+See the [canonical five-layer architecture and implementation blueprint](docs/architecture/ULMS-AI-Education-Ecosystem-Canonical-Architecture.md), the [global technology and GitHub research register](docs/research/ULMS-AI-Education-Ecosystem-Global-Technology-GitHub-Research-Master-Register-2026-12-28.md), and [ADR-AI-001](docs/architecture/decisions/ADR-AI-001-shared-intelligence-core-first.md).
+
+**Naming:** ULMS is the original LMS name. **ULMS AI Education Ecosystem** is the overall AI ecosystem. **ULMS AI Lecturer** is the AI teaching product within AI Teacher & Classroom. ODEI/OIPTECH names in external or supplied reference proposals are not adopted ULMS product or platform names.
