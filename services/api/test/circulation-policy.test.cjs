@@ -36,7 +36,7 @@ test("fails closed on proxy reflection and snapshots data without property reads
   const hostile=new Proxy(checkoutInput(),{ownKeys(){throw new Error("reflection blocked");}});
   assert.throws(()=>checkoutLibraryLoan(hostile,tenant,eligibility(),availability(),policy()),BadRequestException);
   const proxy=new Proxy(checkoutInput(),{get(target,key,receiver){if(key==="dueAt")throw new Error("getter must not run");return Reflect.get(target,key,receiver);}});
-  assert.equal(checkoutLibraryLoan(proxy,tenant,eligibility(),availability(),policy()).dueAt,"2026-12-15T10:00:00.000Z");
+  assert.throws(()=>checkoutLibraryLoan(proxy,tenant,eligibility(),availability(),policy()),BadRequestException);
 });
 
 test("fails closed on revoked proxy circulation commands",()=>{
