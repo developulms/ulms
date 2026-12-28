@@ -64,3 +64,34 @@ test("does not select suspended providers", () => {
   const result = selectHostingTopology([suspended], { environment: "staging", components });
   assert.equal(result.selected, false);
 });
+
+test("rejects proxy-backed and accessor-backed topology inputs without executing traps or getters", () => {
+  let traps = 0;
+  let getters = 0;
+  const proxyProviders = new Proxy([], {
+    getPrototypeOf() { traps += 1; throw new Error("prototype trap"); },
+    ownKeys() { traps += 1; throw new Error("keys trap"); }
+  });
+  assert.throws(() => selectHostingTopology(proxyProviders, { environment: "staging", components }));
+  const hostileProvider = new Proxy(provider("aws", ["static-site", "api-service", "worker"]), {
+    getPrototypeOf() { traps += 1; throw new Error("provider prototype trap"); },
+    ownKeys() { traps += 1; throw new Error("provider keys trap"); }
+  });
+  assert.throws(() => selectHostingTopology([hostileProvider], { environment: "staging", components }));
+  const accessorRequest = Object.defineProperties({}, {
+    environment: { enumerable: true, get() { getters += 1; return "staging"; } },
+    components: { enumerable: true, value: components }
+  });
+  assert.throws(() => selectHostingTopology([provider("aws", ["static-site", "api-service", "worker"])], accessorRequest));
+  const proxiedCapabilities = new Proxy(["provision"], {
+    getPrototypeOf() { traps += 1; throw new Error("array prototype trap"); },
+    ownKeys() { traps += 1; throw new Error("array keys trap"); }
+  });
+  const hostileComponent = { ...components[0], requiredCapabilities: proxiedCapabilities };
+  assert.throws(() => selectHostingTopology(
+    [provider("aws", ["static-site", "api-service", "worker"])],
+    { environment: "staging", components: [hostileComponent] }
+  ));
+  assert.equal(traps, 0);
+  assert.equal(getters, 0);
+});
