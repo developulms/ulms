@@ -183,3 +183,11 @@ Development PR [#1291](https://github.com/developulms/ulms/pull/1291) merged as 
 ## FIN-003 supported ISO currency validation — 2026-12-28
 
 Development PR [#1292](https://github.com/developulms/ulms/pull/1292) merged as `e3624ccc488d31d2d83efd6f2614fa2fbf369bf6`. Exact-head CodeQL, dependency review, production API image, required governance, TypeScript/JavaScript analysis and workspace install/typecheck/build passed. Payment intent creation now checks currency against the supported ISO 4217 set instead of accepting any three uppercase letters; unsupported `ZZZ` is rejected. FIN-003 remains In Progress and Not verified; provider integration, durable idempotency, ledger posting, settlement persistence and full lifecycle acceptance remain outstanding.
+
+## PLT-001 tenant-scoped query snapshot hardening — 2026-12-28
+
+Development PR [#1293](https://github.com/developulms/ulms/pull/1293) merged as `9d35c0492112198c4408aaab67326696df0d6f47`. Exact-head CodeQL, workspace install/typecheck/build, TypeScript/JavaScript analysis, dependency review, governance and production API image checks passed. `withTenantScope` now rejects non-record, array and Proxy-backed filters before reflection; snapshots enumerable own data fields only; rejects accessors, symbols, hidden fields and custom prototypes; and injects trusted tenant scope into the detached filter. Unit regressions cover ordinary operators, conflicting tenants and hostile inputs. This does not replace repository-level tenant-scoped collections or replica-set isolation acceptance. PLT-001 remains In Progress and Not verified.
+
+## FIN-006 refund ISO currency validation — 2026-12-28
+
+Development PR [#1294](https://github.com/developulms/ulms/pull/1294) merged as `23526438c05c54e55db2f445ce475e23ae92a15d`. Exact-head CodeQL, workspace install/typecheck/build, TypeScript/JavaScript analysis, dependency review, governance and production API image checks passed. Refund policy now rejects unsupported currency codes in captured-payment evidence using the supported ISO 4217 set. This is a pure policy validation increment; refund persistence, provider adapters, atomic ledger/audit/outbox, APIs and replica-set/browser acceptance remain open. FIN-006 remains In Progress and Not verified.
