@@ -22,7 +22,8 @@ function fixture({
     updateOne: async (filter, update) => { updates.push({ filter, update }); return { modifiedCount: 1 }; },
     findOne: async () => null
   };
-  const membershipCollection = { findOne: async () => membership };
+  let membershipFilter;
+  const membershipCollection = { findOne: async filter => { membershipFilter = filter; return membership; } };
   const preferenceCollection = { findOne: async () => preferences };
   const collections = {
     forCollection(name) {
@@ -39,6 +40,7 @@ function fixture({
   return {
     service: new NotificationsService(mongo, context, collections, outbox),
     inserted, updates, outboxEvents, session,
+    get membershipFilter() { return membershipFilter; },
     get findFilter() { return findFilter; },
     get requestedLimit() { return requestedLimit; }
   };
@@ -65,9 +67,27 @@ test("notification creation checks recipient membership and atomically writes in
   assert.equal(f.inserted[0].doc.title, "Exam notice");
   assert.equal(f.inserted[0].doc.readAt, null);
   assert.equal(f.inserted[0].session, f.session);
+  assert.equal(f.membershipFilter.subjectId, "recipient-a");
+  assert.equal(f.membershipFilter.status, "active");
+  assert.ok(f.membershipFilter.$and[0].$or[1].validFrom.$lte instanceof Date);
+  assert.ok(f.membershipFilter.$and[1].$or[1].validUntil.$gt instanceof Date);
   assert.equal(f.outboxEvents.length, 1);
   assert.equal(f.outboxEvents[0].usedSession, f.session);
   assert.equal(f.outboxEvents[0].event.eventType, "communications.notification.created");
+});
+
+test("notification creation rejects memberships outside their effective dates before writing", async () => {
+  for (const membership of [
+    { tenantId: "tenant-a", subjectId: "recipient-a", status: "active", validFrom: new Date(Date.now() + 60_000) },
+    { tenantId: "tenant-a", subjectId: "recipient-a", status: "active", validUntil: new Date(Date.now() - 60_000) }
+  ]) {
+    const f = fixture({ membership });
+    await assert.rejects(f.service.create({
+      recipientSubjectId: "recipient-a", title: "Exam notice", body: "Details", category: "academic"
+    }), /currently effective active recipient membership/);
+    assert.equal(f.inserted.length, 0);
+    assert.equal(f.outboxEvents.length, 0);
+  }
 });
 
 test("notification creation rejects malformed content and self-send", async () => {
