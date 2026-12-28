@@ -14,8 +14,8 @@ Maintain an attributable, tenant-scoped student account ledger for charges, cred
 - Each entry has a bounded idempotency key, bounded account identifiers, bounded memos and equal debit/credit totals.
 - Strict runtime object-shape checks reject unknown keys and accessor-backed properties.
 - Normalized entry and posting records are immutable.
-- Currency shape is validated as three uppercase letters; actual ISO 4217 membership and minor-unit exponent must be resolved through PLT-006 before posting.
-- Unit tests cover balance, tenant binding, precision, currency shape, malformed/accessor-backed inputs, repeated accounts, bounds, immutability and overflow.
+- Currency codes are checked against the runtime ISO 4217 currency set for both new entries and reconstructed historical ledger state; unsupported three-letter values are rejected. Currency minor-unit exponent handling remains a fee-schedule / money-formatting integration responsibility.
+- Unit tests cover balance, tenant binding, precision, ISO 4217 currency membership, malformed/accessor-backed inputs, repeated accounts, bounds, immutability and overflow.
 
 ## Required transactional implementation
 
