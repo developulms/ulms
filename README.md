@@ -110,3 +110,9 @@ See the [verified frontend capability demonstration](docs/frontend/capability-de
 ## Dual-repository reconciliation
 
 The companion repository `helloinnovators4/ulms` retains legacy API/security implementation and acceptance history that must be preserved while the broader 91-module frontend is reconciled. The canonical module catalogue and frontend coverage documents are now mirrored into both repositories. Track file-level and subsystem-level parity, rather than assuming matching commit histories or identical directory layouts, in [the repository parity register](docs/REPOSITORY-PARITY-REGISTER.md). Neither repository is independently declared complete or production-ready by this documentation sync.
+
+## AI Education Ecosystem — Global Research Register
+
+The [ULMS AI Education Ecosystem Global Technology and GitHub Repository Research Master Register](docs/research/ULMS-AI-Education-Ecosystem-Global-Technology-GitHub-Research-Master-Register-2026-12-28.md) records international product benchmarks, academic evidence, candidate repositories, technical/licence/security screening, mapping across the 15 AI products and additional capabilities, proposed technology stack, architecture, African affordability considerations, roadmap and production acceptance criteria.
+
+**Strategic direction:** establish the shared ULMS Intelligence Core before building the 15 coordinated AI products. ULMS remains the institution-owned system of record; AI products integrate through versioned APIs/events, tenant-aware policy boundaries and human approval for consequential academic decisions. The register is a research baseline, not a claim that all candidates are production approved or that AI modules are implemented.
