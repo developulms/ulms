@@ -1,5 +1,5 @@
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
-const FIELD = /^[A-Za-z][A-Za-z0-9_.-]{0,127}$/;
+const FIELD_SEGMENT = /^[A-Za-z][A-Za-z0-9_-]{0,127}$/;\nconst UNSAFE_FIELD_SEGMENTS = new Set(["constructor", "prototype", "__proto__"]);\nfunction isSafeFieldPath(value: string): boolean {\n  const segments = value.split(".");\n  return segments.length > 0 && segments.every(segment =>\n    FIELD_SEGMENT.test(segment) && !UNSAFE_FIELD_SEGMENTS.has(segment)\n  );\n}
 const RESOURCE_TYPES = new Set([
   "grade", "transcript", "financial_ledger", "identity", "enrollment",
   "attendance", "assessment", "draft_note", "personal_preference"
@@ -57,7 +57,7 @@ function validateFields(value: unknown): readonly string[] {
     const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
     if (!descriptor || descriptor.enumerable !== true || !("value" in descriptor)) invalid();
     const field = descriptor.value;
-    if (typeof field !== "string" || !FIELD.test(field) || seen.has(field)) invalid();
+    if (typeof field !== "string" || field.length > 128 || !isSafeFieldPath(field) || seen.has(field)) invalid();
     seen.add(field);
     result.push(field);
   }
