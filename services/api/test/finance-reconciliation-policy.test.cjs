@@ -132,3 +132,12 @@ test("rejects proxy-backed preview records and arrays before reflection traps ex
   assert.throws(() => createReconciliationPreview({ settlementLines: hostileArray, sourceRecords: [] }), /dense native array/);
   assert.equal(invoked, false);
 });
+
+test("rejects three-letter currency-shaped values that are not supported ISO 4217 codes", () => {
+  assert.throws(() => createReconciliationPreview({
+    settlementLines: [baseLine({ currency: "ZZZ" })], sourceRecords: []
+  }), /supported ISO 4217/);
+  assert.throws(() => createReconciliationPreview({
+    settlementLines: [], sourceRecords: [baseSource({ currency: "ZZZ" })]
+  }), /supported ISO 4217/);
+});

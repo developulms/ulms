@@ -1,7 +1,7 @@
 import { types as utilTypes } from "node:util";
 
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,191}$/;
-const CURRENCY = /^[A-Z]{3}$/;
+const ISO_4217_CURRENCIES = new Set(Intl.supportedValuesOf("currency"));
 const DIRECTIONS = new Set(["inflow", "outflow"]);
 const LINE_FIELDS = new Set(["lineId", "providerId", "providerAccountReference", "providerReference", "amountMinor", "currency", "direction"]);
 const SOURCE_FIELDS = new Set(["recordId", "providerId", "providerAccountReference", "providerReference", "expectedAmountMinor", "currency", "direction"]);
@@ -68,7 +68,7 @@ function assertMoney(value: unknown, label: string): asserts value is number {
   if (!Number.isSafeInteger(value) || (value as number) <= 0) throw new TypeError(label + " must be a positive safe integer in minor units.");
 }
 function assertCurrency(value: unknown): asserts value is string {
-  if (typeof value !== "string" || !CURRENCY.test(value)) throw new TypeError("Currency must be an uppercase three-letter ISO 4217 code.");
+  if (typeof value !== "string" || !ISO_4217_CURRENCIES.has(value)) throw new TypeError("Currency must be a supported ISO 4217 code.");
 }
 function assertDirection(value: unknown): asserts value is ReconciliationDirection {
   if (typeof value !== "string" || !DIRECTIONS.has(value)) throw new TypeError("Reconciliation direction is invalid.");
