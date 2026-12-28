@@ -833,3 +833,10 @@ Three source-code increments have since merged into the primary repository:
 For #714 and #713, all five required exact-head PR workflow groups were green before merge: ULMS CI, repository governance, CodeQL, dependency review and API container image. Post-merge mainline workflows were still in progress or cancelled/queued when checked; do not report those post-merge runs as passed. PR #1147 was previously merged after its required exact-head checks passed.
 
 These merges are implementation increments only. The canonical 91-module register remains 91 In Progress, 0 Planned, 0 fully accepted and 0 production accepted until each module satisfies its full acceptance contract. The 16 workstreams continue in parallel; the catalogue status is not automatically advanced merely because a policy increment merges.
+
+
+## ULMS AI Education Ecosystem architecture alignment (2026-12-28)
+
+The ULMS AI Education Ecosystem is a coordinated extension of the original **ULMS — University Learning Management System** identity, not a replacement platform. Its authoritative five-layer architecture and naming are maintained in the [canonical architecture and implementation blueprint](../architecture/ULMS-AI-Education-Ecosystem-Canonical-Architecture.md), with the [AI global technology and GitHub research register](./ULMS-AI-Education-Ecosystem-Global-Technology-GitHub-Research-Master-Register-2026-12-28.md) and [ADR-AI-001](../architecture/decisions/ADR-AI-001-shared-intelligence-core-first.md).
+
+The five layers are: (1) Education product layer, including **ULMS AI Lecturer** within AI Teacher & Classroom; (2) Shared ULMS Intelligence Core; (3) Universal Service Execution Fabric; (4) ULMS institutional platform; and (5) delivery channels. The platform is multi-institution, multi-tenant and multi-campus. MongoDB remains the primary database; ULMS retains authority over institutional records and authorization. This alignment does not change the implementation status or acceptance requirements recorded in this audit. Documentation of a target architecture is not evidence that products, integrations or production deployment are complete.
