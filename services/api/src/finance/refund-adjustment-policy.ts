@@ -41,7 +41,11 @@ function id(value: unknown): value is string { return typeof value === "string" 
 function instant(value: unknown): value is string {
   if (typeof value !== "string" || !UTC_INSTANT.test(value)) return false;
   const ms = Date.parse(value);
-  return Number.isFinite(ms) && new Date(ms).toISOString().replace(/\.000Z$/, "Z") === value.replace(/\.000Z$/, "Z");
+  if (!Number.isFinite(ms)) return false;
+  // Date#toISOString always emits milliseconds. Pad shorter accepted fractions
+  // before comparing so .1Z and .12Z remain valid, while impossible dates fail.
+  const canonicalInput = value.replace(/(\.\d{1,3})?Z$/, (fraction = "") => `${fraction ? fraction.padEnd(4, "0") : ".000"}Z`);
+  return new Date(ms).toISOString() === canonicalInput;
 }
 
 /** Context must be assembled by the trusted payment/ledger service, not a browser payload. */
