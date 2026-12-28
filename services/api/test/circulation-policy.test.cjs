@@ -45,7 +45,8 @@ test("fails closed on revoked proxy circulation commands",()=>{
   assert.throws(()=>checkoutLibraryLoan(revoked.proxy,tenant,eligibility(),availability(),policy()),BadRequestException);
 });
 
-\ntest("rejects Proxy evidence before executing reflection traps",()=>{
+
+test("rejects Proxy evidence before executing reflection traps",()=>{
   let invoked=false;
   const hostileCommand=new Proxy(checkoutInput(),{ownKeys(){invoked=true;throw new Error("trap");},getPrototypeOf(){invoked=true;throw new Error("trap");}});
   assert.throws(()=>checkoutLibraryLoan(hostileCommand,tenant,eligibility(),availability(),policy()),BadRequestException);
