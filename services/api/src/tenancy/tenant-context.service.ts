@@ -96,7 +96,7 @@ function immutableAuthenticationContext(
   value: unknown
 ): UlmsAuthenticatedPrincipal["authenticationContext"] {
   if (value === undefined) return undefined;
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
+  if (!value || typeof value !== "object" || utilTypes.isProxy(value) || Array.isArray(value)) {
     throw new Error("Tenant context principal contains invalid authentication context.");
   }
   const prototype = Object.getPrototypeOf(value);
