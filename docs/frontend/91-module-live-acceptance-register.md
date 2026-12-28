@@ -163,3 +163,7 @@ All 91 per-module roadmap labels in this register have been synchronized to the 
 
 
 | COM-001 | Notice and announcement publishing | AnnouncementWorkspace + tenant-scoped API/migration 0056 | Partial (proposed PR #1019) | Exact-head CI/security, authoritative audience membership validation, approval policy, scheduled worker, delivery providers and browser/replica-set acceptance pending |
+
+## COM-003 focused security increment — 2026-12-28
+
+Development PR [#1288](https://github.com/developulms/ulms/pull/1288) merged to `main` as `64aef251bda48f50734c25001bd3a0db1b215a5d`. Exact-head CodeQL, workspace install/typecheck/build, required governance documents, dependency review, TypeScript/JavaScript analysis and production API image checks passed. Notification creation now filters optional `validFrom` / `validUntil` membership bounds within the tenant transaction and revalidates returned date values before inbox or outbox writes. This is a focused security increment only: provider delivery, retries/receipts, full preference/announcement integration and replica-set/browser end-to-end acceptance remain outstanding; COM-003 remains In Progress and Not verified.
