@@ -205,3 +205,8 @@ Development PR #1296 adds detached strict snapshots of current payment-intent st
 ## MAC deployment worker lease history — 2026-12-28
 
 Development PR #1297 adds append-only lease claim/reclaim history to the current-mainline MAC deployment operation record. Successful lease updates now atomically append worker identity, fencing token, claim time, expiry and previous fencing token while publishing the matching enriched outbox event in the same MongoDB transaction. The replica-set integration test asserts both initial and reclaimed lease history. This does not deliver persistent polling, deployment-step execution, provider adapters, credential resolution, approval integration, retries/dead-letter handling, rollback execution or complete staging/production acceptance. MAC-003/MAC-004 remain In Progress; live acceptance remains Not verified.
+
+
+## FIN student-account ledger current-state validation — 2026-12-28
+
+Development PR #1298 validates and detaches the existing student-account ledger before accepting another entry. It checks historical entry shape, immutable tenant/account/currency scope, safe balance recomputation, duplicate identifiers/idempotency keys, canonical timestamps and one-time exact reversals, rejecting hostile or inconsistent current state. Tests cover Proxy/accessor-backed state, forged balance, mutable entry detachment and invalid reversal history. No durable database posting, transactionally reserved idempotency, audit/outbox integration or full acceptance is implied. FIN-002 remains In Progress; live acceptance remains Not verified.
