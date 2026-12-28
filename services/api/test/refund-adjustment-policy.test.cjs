@@ -68,3 +68,16 @@ test("accepts valid UTC instants and rejects normalized dates and control charac
   assert.throws(() => createRefundRequest({ ...input, requestedAt: "2026-02-30T10:00:00Z" }, context), TypeError);
   assert.throws(() => createRefundRequest({ ...input, reason: "Invalid" + String.fromCharCode(1) + "rationale" }, context), TypeError);
 });
+
+
+test("accepts fractional UTC seconds with one, two or three digits for requests and approvals", () => {
+  for (const [fraction, expected] of [[".1Z", ".100Z"], [".12Z", ".120Z"], [".123Z", ".123Z"]]) {
+    const requestedAt = "2026-12-20T10:00:00" + fraction;
+    assert.equal(createRefundRequest({ ...input, requestedAt }, context).requestedAt, "2026-12-20T10:00:00" + expected);
+    const approvedAt = "2026-12-20T10:10:00" + fraction;
+    assert.equal(validateRefundApproval({
+      refundId: "refund-001", requesterId: "staff-1", approverId: "staff-2",
+      approvedAt, authorizationReference: "grant-1", auditReference: "audit-1"
+    }).approvedAt, approvedAt);
+  }
+});
