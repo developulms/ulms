@@ -7,6 +7,7 @@ import { TenantMongoCollection, TenantOwnedDocument } from "../tenancy/tenant-mo
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import {
   COMMUNICATION_CATEGORIES,
+  COMMUNICATION_CHANNELS,
   CommunicationPreferences,
   CommunicationPreferenceInput,
   normalizeCommunicationPreferences
@@ -31,15 +32,21 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   const prototype = Object.getPrototypeOf(value);
   return prototype === Object.prototype || prototype === null;
 }
-function assertPlainDataRecord(value: unknown, message: string): asserts value is Record<string, unknown> {
-  if (!isRecord(value)) throw new BadRequestException(message);
-  const keys = Reflect.ownKeys(value);
-  if (keys.some(key => typeof key !== "string")) throw new BadRequestException(message);
-  for (const key of keys as string[]) {
-    const descriptor = Object.getOwnPropertyDescriptor(value, key);
-    if (!descriptor || descriptor.enumerable !== true || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
-      throw new BadRequestException(message);
+function snapshotPlainDataRecord(value: unknown, message: string): Record<string, unknown> {
+  try {
+    if (!isRecord(value)) throw new Error("not a plain record");
+    const keys = Reflect.ownKeys(value);
+    if (keys.some(key => typeof key !== "string")) throw new Error("symbol key");
+    const snapshot: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+    for (const key of keys as string[]) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || descriptor.enumerable !== true ||
+        !Object.prototype.hasOwnProperty.call(descriptor, "value")) throw new Error("not a data property");
+      snapshot[key] = descriptor.value;
     }
+    return snapshot;
+  } catch {
+    throw new BadRequestException(message);
   }
 }
 function canonicalInstant(value: unknown): Date {
@@ -51,17 +58,25 @@ function canonicalInstant(value: unknown): Date {
   return date;
 }
 function validatePatch(value: unknown): CommunicationPreferenceInput {
-  assertPlainDataRecord(value, "Communication preference categories are invalid.");
-  if (Object.keys(value).some(key => !["academic", "finance", "service", "system"].includes(key))) {
-    throw new BadRequestException("Communication preference categories are invalid.");
-  }
-  for (const category of Object.keys(value)) {
-    assertPlainDataRecord(value[category], "Communication preference category values must be plain data objects.");
+  const source = snapshotPlainDataRecord(value, "Communication preference categories are invalid.");
+  const snapshot: Record<string, Readonly<Record<string, boolean>>> = Object.create(null) as Record<string, Readonly<Record<string, boolean>>>;
+  for (const category of Object.keys(source)) {
+    if (!(COMMUNICATION_CATEGORIES as readonly string[]).includes(category)) {
+      throw new BadRequestException("Communication preference categories are invalid.");
+    }
+    const channels = snapshotPlainDataRecord(source[category], "Communication preference category values must be plain data objects.");
+    const normalizedChannels: Record<string, boolean> = Object.create(null) as Record<string, boolean>;
+    for (const channel of Object.keys(channels)) {
+      if (!(COMMUNICATION_CHANNELS as readonly string[]).includes(channel) || typeof channels[channel] !== "boolean") {
+        throw new BadRequestException("Communication preference patch contains an invalid or unsupported category, channel or value.");
+      }
+      normalizedChannels[channel] = channels[channel] as boolean;
+    }
+    snapshot[category] = Object.freeze(normalizedChannels);
   }
   try {
-    // The policy helper validates all category/channel keys and boolean values.
-    normalizeCommunicationPreferences(value);
-    return value as CommunicationPreferenceInput;
+    normalizeCommunicationPreferences(snapshot);
+    return Object.freeze(snapshot) as CommunicationPreferenceInput;
   } catch {
     throw new BadRequestException("Communication preference patch contains an invalid or unsupported category, channel or value.");
   }
@@ -103,20 +118,20 @@ export class CommunicationPreferencesService {
       "communications.preference.update",
       { requiredPermissions: ["communications.preference.update"] }
     );
-    assertPlainDataRecord(input, "A communication preference update object is required.");
-    if (Object.keys(input).some(key => !["preferences", "expectedUpdatedAt"].includes(key)) ||
-        !Object.prototype.hasOwnProperty.call(input, "preferences")) {
+    const update = snapshotPlainDataRecord(input, "A communication preference update object is required.");
+    if (Object.keys(update).some(key => !["preferences", "expectedUpdatedAt"].includes(key)) ||
+        !Object.prototype.hasOwnProperty.call(update, "preferences")) {
       throw new BadRequestException("A communication preference update object is required.");
     }
-    const patch = validatePatch(input.preferences);
+    const patch = validatePatch(update.preferences);
     return this.mongo.withTransaction(async session => {
       const current = await this.preferences.findOne({ subjectId: context.subjectId }, session);
       if (current) {
-        const expected = canonicalInstant(input.expectedUpdatedAt);
+        const expected = canonicalInstant(update.expectedUpdatedAt);
         if (expected.getTime() !== current.updatedAt.getTime()) {
           throw new ConflictException("Communication preferences changed before update; reload and retry.");
         }
-      } else if (input.expectedUpdatedAt !== undefined) {
+      } else if (update.expectedUpdatedAt !== undefined) {
         throw new ConflictException("Communication preferences do not yet exist; reload before creating them.");
       }
       const base = current?.preferences ?? normalizeCommunicationPreferences();
