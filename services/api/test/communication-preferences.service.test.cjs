@@ -97,3 +97,21 @@ test("preserves mandatory system in-app notices and rejects concurrent first wri
   const { service } = harness({ duplicate: true });
   await assert.rejects(service.updateMine({ preferences: { system: { inApp: false } } }), /created concurrently/);
 });
+
+test("snapshots validated preference patches before asynchronous transaction work", async () => {
+  const { service } = harness();
+  const input = { preferences: { academic: { email: true } } };
+  const pending = service.updateMine(input);
+  input.preferences.academic.email = false;
+  const result = await pending;
+  assert.equal(result.preferences.academic.email, true);
+});
+
+test("rejects proxy-backed update objects without leaking proxy exceptions", async () => {
+  const { service } = harness();
+  const hostile = new Proxy({}, {
+    getPrototypeOf() { throw new Error("trap should not escape"); },
+    ownKeys() { throw new Error("trap should not escape"); }
+  });
+  await assert.rejects(service.updateMine(hostile), /required/);
+});
