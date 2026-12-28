@@ -53,7 +53,8 @@ test("assignment rejects sparse and hostile queue arrays instead of skipping ent
   assert.throws(()=>assignment(current,hostileArray),BadRequestException);
 });
 
-\ntest("rejects Proxy evidence before executing reflection traps",()=>{
+
+test("rejects Proxy evidence before executing reflection traps",()=>{
   let invoked=false;
   const hostileInput=new Proxy(input(),{ownKeys(){invoked=true;throw new Error("trap");},getPrototypeOf(){invoked=true;throw new Error("trap");}});
   assert.throws(()=>createLibraryHold(hostileInput,tenant,member,eligibility(),policy(),[]),BadRequestException);
