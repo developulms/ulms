@@ -12,6 +12,16 @@ const submitted=(current=review())=>markRefundSubmitted(current,tenant,"merchant
 const event=(overrides={})=>({providerRefundRef:"provider-refund-001",providerEventId:"refund-event-001",providerPaymentRef:"provider-payment-001",eventType:"succeeded",amountMinor:2500,currency:"EUR",occurredAt:"2026-12-22T10:10:00.000Z",receivedAt:"2026-12-22T10:11:00.000Z",...overrides});
 const proof=(overrides={})=>({outcome:"verified",providerId:"provider-a",providerAccountRef:"merchant-a",providerRefundRef:"provider-refund-001",providerEventId:"refund-event-001",providerPaymentRef:"provider-payment-001",verificationId:"verification-001",method:"webhook-signature",verifiedAt:"2026-12-22T10:10:30.000Z",...overrides});
 
+test("rejects unsupported ISO currency codes in captured payment evidence", () => {
+  const captured = payment();
+  const originalLedger = ledger();
+  assert.throws(() => createRefundRequest(
+    input(), tenant, actor,
+    { ...captured, currency: "ZZZ" },
+    { ...originalLedger, currency: "ZZZ" }
+  ), /supported ISO 4217/);
+});
+
 test("creates an immutable refund request from captured tenant-bound payment and ledger evidence",()=>{const value=request();assert.equal(value.tenantId,tenant);assert.equal(value.status,"requested");assert.equal(value.amountMinor,2500);assert.ok(Object.isFrozen(value));});
 test("rejects untrusted tenant payload, uncaptured payments and mismatched ledger evidence",()=>{assert.throws(()=>createRefundRequest({...input(),tenantId:"tenant-b"},tenant,actor,payment(),ledger()),BadRequestException);assert.throws(()=>createRefundRequest(input(),tenant,actor,{...payment(),status:"pending"},ledger()),BadRequestException);assert.throws(()=>createRefundRequest(input(),tenant,actor,payment(),{...ledger(),direction:"debit"}),BadRequestException);assert.throws(()=>createRefundRequest(input(),tenant,actor,payment(),{...ledger(),sourceId:"other"}),BadRequestException);});
 test("requires valid amount, currency, reason, timestamp and idempotency key",()=>{for(const change of [{amountMinor:0},{amountMinor:1.2},{currency:"USD"},{reasonCode:"other-code"},{reason:" "},{requestedAt:"tomorrow"},{idempotencyKey:"short"}])assert.throws(()=>request(change),BadRequestException);});
