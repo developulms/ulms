@@ -52,7 +52,7 @@ function assertIdentifier(value: unknown, label: string): asserts value is strin
 
 function assertUtcTimestamp(value: unknown, label: string): asserts value is string {
   if (typeof value !== "string" ||
-      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)) {
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)) {
     throw new TypeError(label + " must be a canonical UTC timestamp.");
   }
   const parsed = new Date(value);
