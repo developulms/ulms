@@ -45,3 +45,54 @@ Unit tests cover tenant context requirements, immutable principal snapshots, nes
 ## Current status
 
 **In progress — initial enforcement primitives, OIDC verification boundary, server-controlled tenant memberships, automated repository-boundary test and live HTTP/MongoDB replica-set integration are committed.** Full tenant isolation is not yet production-complete: no production issuer or membership-provisioning workflow is configured, account/session/revocation controls remain outstanding, and the privileged worker runtime plus broader domain/background-job coverage are pending.
+
+## Multi-tenant storage topology decision (research refresh: 2026-12-28)
+
+This section records a design decision for future implementation and acceptance; it does not assert that every topology or control below is already deployed.
+
+### Decision
+
+ULMS uses a **tiered isolation strategy**, selected per tenant by explicit platform policy and recorded in the tenant registry:
+
+1. **Pooled default:** shared database and shared collections with a mandatory trusted `tenantId` discriminator, when tenant workloads and isolation requirements are compatible. Every read, write, aggregation, export, search operation and asynchronous task must carry and enforce the validated tenant scope.
+2. **Dedicated database option:** use a separate database for tenants whose isolation, customization, backup/restore or operational requirements justify the additional complexity. Database routing must be server-controlled and derived from the tenant registry, never from a caller-provided connection string or database name.
+3. **Dedicated deployment/project option:** reserve separate clusters/projects and network boundaries for tenants whose contractual, regulatory, residency or threat-model requirements need stronger infrastructure isolation.
+4. **No collection-per-tenant pattern:** do not create a separate collection for every tenant in one shared database as a general isolation strategy. It increases operational/index complexity without providing a sound database security boundary.
+
+This is a policy-driven hybrid, not a promise that pooled and dedicated tenants are already provisioned end-to-end. Tenant migration between tiers requires a governed migration plan, verified copy/consistency checks, cutover, rollback and audit.
+
+### Mandatory enforcement invariants
+
+- Tenant identity comes from authenticated server-side membership and the immutable tenant context described above. A request header or body field is only an untrusted selector.
+- Tenant-owned documents require a canonical tenant key. Tenant-local uniqueness uses compound indexes beginning with the tenant key where query patterns support it.
+- Repositories, transactions, aggregation pipelines, change-stream consumers, scheduled jobs, outbox/inbox handlers, search/vector-search filters, exports and offline sync must enforce the same tenant boundary.
+- Cross-tenant administration is a separate platform capability with explicit privileged authorization, step-up assurance where required, reason, audit record and narrowly scoped service identity.
+- Database-per-tenant routing must be resolved from a trusted registry and must not silently fall back to a pooled database on lookup or connectivity failure.
+- Tenant tier changes and tenant data movement are privileged, audited lifecycle operations. No automated cross-tier migration is implied by this decision.
+- Resource quotas and noisy-neighbour controls are required independently of logical data isolation.
+
+### Acceptance gates
+
+Before a tenant topology is called production-ready, prove at minimum:
+
+- Negative isolation tests for CRUD, counts, aggregations, references, transactions, search, exports and offline synchronization.
+- Async propagation tests for queues, scheduled jobs, outbox/inbox and retry/dead-letter paths, including forged or stale tenant envelopes.
+- Database-routing tests proving unknown, disabled or malformed tenant mappings fail closed without fallback.
+- Index and migration checks for each supported topology, including tenant-local uniqueness and rollback safety.
+- Backup/restore and tenant export/erasure exercises for pooled and dedicated tiers.
+- Audited authorization tests for platform operators and worker identities.
+- Capacity, noisy-neighbour and recovery tests appropriate to the tenant service tier.
+
+### Research basis
+
+MongoDB's current Atlas guidance describes shared collections with a tenant identifier as a scalable option when tenant structures and access requirements are sufficiently uniform; it also notes that logical isolation in this model must be enforced by the application tier. It describes database-per-tenant as an option for a smaller/stable tenant population with stricter access-control or customization needs, and warns against collection-per-tenant in one database. Its Search and Vector Search guidance likewise recommends tenant filtering and cautions against collection-per-tenant patterns. These recommendations inform the tiered policy above; they do not replace ULMS's own threat model or acceptance tests.
+
+References:
+- [MongoDB Atlas: Build a Multi-Tenant Architecture](https://www.mongodb.com/docs/atlas/build-multi-tenant-arch/)
+- [MongoDB Search: Multi-Tenant Architecture](https://www.mongodb.com/docs/search/deployment/multi-tenant-architecture/)
+- [MongoDB Vector Search: Multi-Tenant Architecture](https://www.mongodb.com/docs/vector-search/deployment/multi-tenant-architecture/)
+- [AWS SaaS Lens: Preventing cross-tenant access](https://docs.aws.amazon.com/pdfs/wellarchitected/latest/saas-lens/saas-lens.pdf)
+
+### Status
+
+**Architecture decision documented; implementation and acceptance remain in progress.** The current repository boundary provides important tenant-context and query-scoping primitives, but this document does not claim that dedicated database/project provisioning, topology migration, full async coverage or all acceptance gates have been completed.
