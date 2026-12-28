@@ -201,6 +201,7 @@ export function transitionFeeSchedule(current: FeeSchedule, input: FeeScheduleTr
       throw new BadRequestException("Only a valid published fee schedule can be retired.");
     }
     const publishedBy = identifier(source.publishedBy, "publishedBy");
+    if (publishedBy === normalized.createdBy) throw new BadRequestException("Fee schedule publication requires an independent approver.");
     const publishedAt = timestamp(source.publishedAt, "publishedAt");
     return Object.freeze({ ...normalized, version: source.version + 1, status: "retired", publishedBy, publishedAt, retiredBy: actorId, retiredAt: at });
   }
