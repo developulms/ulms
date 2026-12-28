@@ -78,7 +78,7 @@ test("Vercel sync intent is versioned, idempotent and bound to independent appro
   assert.equal(intent.changeId, change.changeId);
   assert.ok(Object.isFrozen(intent));
   assert.throws(() => createPlatformConfigSyncIntent({ ...sync, provider: "other" }, change, approval), TypeError);
-  assert.throws(() => createPlatformConfigSyncIntent(sync, change, { ...approval, approverId: "admin-1" }), /independent approval/);
+  assert.throws(() => createPlatformConfigSyncIntent(sync, change, { ...approval, approverId: "admin-1" }), /requester and approver must be different people/);
   assert.throws(() => createPlatformConfigSyncIntent(sync, { ...change, revision: 1 }, approval), /exact pending configuration change/);
   assert.throws(() => createPlatformConfigSyncIntent({ ...sync, requestedAt: "2026-12-01T10:30:00Z" }, change, approval), /independent approval/);
   assert.throws(() => createPlatformConfigSyncIntent(sync, change), TypeError);
