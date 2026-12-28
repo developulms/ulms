@@ -12,6 +12,22 @@ import { CreateLibraryCatalogRecordInput, LibraryCatalogRecord, LibraryMaterialT
 
 const MATERIAL_TYPES: readonly LibraryMaterialType[] = ["book", "journal", "thesis", "media", "digital"];
 
+function isValidIsbn(value: string): boolean {
+  const isbn = value.replace(/-/g, "").toUpperCase();
+  if (/^[0-9]{9}[0-9X]$/.test(isbn)) {
+    const checksum = Array.from(isbn).reduce((sum, character, index) =>
+      sum + (character === "X" ? 10 : Number(character)) * (10 - index), 0);
+    return checksum % 11 === 0;
+  }
+  if (/^97[89][0-9]{10}$/.test(isbn)) {
+    const digits = Array.from(isbn, Number);
+    const checksum = digits.slice(0, 12).reduce((sum, digit, index) =>
+      sum + digit * (index % 2 === 0 ? 1 : 3), 0);
+    return (10 - (checksum % 10)) % 10 === digits[12];
+  }
+  return false;
+}
+
 @Injectable()
 export class LibraryService {
   constructor(
@@ -52,10 +68,15 @@ export class LibraryService {
       const keys = Reflect.ownKeys(value);
       if (keys.length !== length + 1 || keys.some(key => key !== "length" && (typeof key !== "string" || !/^(0|[1-9]\d*)$/.test(key) || Number(key) >= length))) fail(field + " must be a dense array without custom properties.");
       const result: string[] = [];
+      const seen = new Set<string>();
       for (let index = 0; index < length; index += 1) {
         const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
         if (!descriptor || descriptor.enumerable !== true || !Object.prototype.hasOwnProperty.call(descriptor, "value") || typeof descriptor.value !== "string" || !descriptor.value.trim() || descriptor.value.trim().length > 160) throw new BadRequestException(field + " must contain bounded non-empty text values.");
-        result.push(descriptor.value.trim());
+        const item = descriptor.value.trim();
+        const normalized = item.toLocaleLowerCase("en");
+        if (seen.has(normalized)) fail(field + " cannot contain duplicate values.");
+        seen.add(normalized);
+        result.push(item);
       }
       return result;
     };
@@ -63,13 +84,19 @@ export class LibraryService {
     if (typeof snapshot.title !== "string" || snapshot.title.trim().length < 1 || snapshot.title.trim().length > 240) fail("Title must contain 1–240 characters.");
     const creators = safeArray(snapshot.creators, 20, "Creators");
     if (!MATERIAL_TYPES.includes(snapshot.materialType as LibraryMaterialType)) fail("Unsupported library material type.");
-    if (snapshot.isbn !== undefined && (typeof snapshot.isbn !== "string" || !/^[0-9Xx-]{10,17}$/.test(snapshot.isbn))) fail("ISBN format is invalid.");
+    let normalizedIsbn: string | undefined;
+    if (snapshot.isbn !== undefined) {
+      if (typeof snapshot.isbn !== "string" || snapshot.isbn.trim().length === 0 || !isValidIsbn(snapshot.isbn.trim())) {
+        fail("ISBN must have a valid ISBN-10 or ISBN-13 checksum.");
+      }
+      normalizedIsbn = snapshot.isbn.replace(/-/g, "").toUpperCase();
+    }
     const subjects = snapshot.subjects === undefined ? [] : safeArray(snapshot.subjects, 30, "Subjects");
     if (snapshot.publicationYear !== undefined && (!Number.isInteger(snapshot.publicationYear) || (snapshot.publicationYear as number) < 1400 || (snapshot.publicationYear as number) > new Date().getUTCFullYear() + 1)) fail("Publication year is outside the supported range.");
     return Object.freeze({
       accessionNumber: (snapshot.accessionNumber as string).trim(), title: (snapshot.title as string).trim(),
       creators: Object.freeze(creators) as unknown as string[], materialType: snapshot.materialType as LibraryMaterialType,
-      ...(snapshot.isbn ? { isbn: (snapshot.isbn as string).trim() } : {}),
+      ...(normalizedIsbn ? { isbn: normalizedIsbn } : {}),
       subjects: Object.freeze(subjects) as unknown as string[],
       ...(snapshot.publicationYear !== undefined ? { publicationYear: snapshot.publicationYear as number } : {})
     });
