@@ -195,3 +195,8 @@ Development PR [#1294](https://github.com/developulms/ulms/pull/1294) merged as 
 ## FIN-001 supported ISO currency validation — 2026-12-28
 
 Development PR [#1295](https://github.com/developulms/ulms/pull/1295) merged as `b32d131fa063dc345d13a6159cce7fe1b031e571`. Exact-head CodeQL, required governance, production API image, dependency review, workspace install/typecheck/build and TypeScript/JavaScript analysis passed. Fee schedule creation now rejects currency codes outside the supported ISO 4217 set. Tenant-specific regional-currency authorization remains a separate service-layer/PLT-006 requirement. FIN-001 remains In Progress and Not verified; persistence, versioned administration, overlap protection, audit/outbox and replica-set/browser acceptance remain open.
+
+
+## FIN-003 current payment-intent state boundary — 2026-12-28
+
+Development PR #1296 adds detached strict snapshots of current payment-intent state before provider-reference binding or verified-event processing. Proxy-backed, inherited, accessor-backed and malformed current-state records are rejected before property access; regression tests assert hostile traps/getters are not invoked. This is a policy-boundary increment only. Provider cryptography/API readback, durable idempotency reservation, persisted payment/settlement state, FIN-002 ledger/audit/outbox posting, authenticated APIs, provider adapters and full replica-set/browser acceptance remain outstanding. FIN-003 remains In Progress and Not verified.
