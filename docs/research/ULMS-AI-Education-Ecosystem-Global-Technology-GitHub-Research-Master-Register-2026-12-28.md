@@ -341,3 +341,174 @@ All 24 candidate repository links are listed in Section 4. Candidate projects ar
 ---
 
 **Research status:** First-stage global technology and repository register. This document does not claim every worldwide candidate has been discovered, that any external repository has passed a full audit, or that ULMS AI capabilities have been implemented or production accepted.
+
+
+## 18. Canonical ULMS AI Education Ecosystem architecture and naming (authoritative update)
+
+This section records the user's confirmed architecture and supersedes any ambiguity in earlier proposal material. The **ULMS AI Education Ecosystem** is the overall system, with the positioning **“One Connected University AI Ecosystem.”** It is multi-institution, multi-tenant and multi-campus. **ULMS** remains the original name and identity of the **University Learning Management System**; the AI ecosystem is an integrated extension of ULMS, not a rename, spin-off identity or replacement.
+
+### 18.1 Five-layer reference architecture
+
+**Layer 1 — Education product layer**
+- AI Teacher & Classroom — the named AI teaching product is **ULMS AI Lecturer** (the AI Lecturer & Classroom experience).
+- AI Curriculum & Discovery.
+- AI Exams & Assessment.
+- AI Admissions.
+- Programme Matching.
+- Essay Coach.
+- Career Intelligence.
+- Student Support.
+- Research Intelligence.
+- Institutional Intelligence.
+
+The wider 15-product portfolio recorded in this register remains a product-planning catalogue. It complements, and must map into, these ten principal product domains; it does not replace this confirmed five-layer view or create ten/fifteen disconnected stacks.
+
+**Layer 2 — Shared ULMS Intelligence Core**
+- AI Orchestration Engine.
+- Knowledge & RAG Infrastructure.
+- Learner Intelligence.
+- Identity, Access & Consent.
+- Credentialing OS.
+- AI Safety & Governance.
+- Analytics & Evaluation.
+- Model Gateway & Metering.
+
+**Layer 3 — Universal Service Execution Fabric**
+- APIs, agents, MCP, connectors, payments, notifications, events and integrations.
+- This is the governed execution and integration layer; it does not bypass ULMS authorization, service contracts, approval workflows or audit.
+
+**Layer 4 — ULMS institutional platform**
+- MongoDB, identity, SIS, academic records, finance, courses, storage, MAC, workers and audit.
+- MongoDB remains the primary database. Specialised vector retrieval infrastructure, if selected after a proof-of-concept, is not a parallel primary system of record.
+- ULMS remains authoritative for institutional identity, student and academic records, finance, admissions, grades, credentials and other official records.
+
+**Layer 5 — Delivery channels**
+- Web, PWA, mobile, voice, messaging, institutional dashboards and offline learning.
+
+All five layers form one connected ecosystem. Product experiences consume shared Intelligence Core capabilities and execute permitted actions through the Service Execution Fabric against authoritative ULMS platform services. Delivery channels are access surfaces, not independent data authorities.
+
+### 18.2 Confirmed naming and brand hierarchy
+
+| Name | Meaning and status |
+|---|---|
+| **ULMS** | Original University Learning Management System name and institutional platform identity; retained. |
+| **ULMS AI Education Ecosystem** | Overall integrated, five-layer university AI ecosystem; authoritative ecosystem name. |
+| **ULMS AI Lecturer** | Named AI teaching product within AI Teacher & Classroom; not the name of the entire ecosystem. |
+| **ULMS Intelligence Core** | Shared intelligence infrastructure used by the ecosystem's products. |
+| **Universal Service Execution Fabric** | Integration and governed service-execution layer. |
+| **ODEI / OIPTECH names** | Reference-proposal terminology only; not adopted as replacements for ULMS or its products. Useful architecture, feature, pilot and business concepts may be evaluated and mapped into ULMS without importing those names. |
+
+### 18.3 Cross-layer operating model
+
+1. A user enters through an approved delivery channel and authenticates through ULMS identity.
+2. The platform derives institution, tenant, campus, user, role, purpose and permitted data scope on the server.
+3. A product invokes the shared Intelligence Core for model routing, knowledge retrieval, learner context, orchestration, evaluation and policy checks.
+4. If a workflow needs an external or internal capability, the Service Execution Fabric brokers it through versioned APIs/events, MCP tools or approved connectors.
+5. Authoritative changes are committed only by authorized ULMS domain services. Consequential actions use institutional policy, approval, audit and human review.
+6. Results are returned through the selected delivery channel, with citations/provenance where knowledge-grounded and with appropriate offline/synchronization behavior.
+7. Usage, quality, cost, safety and operational evidence is attributable to tenant, product, model/provider and workflow under privacy and retention policy.
+
+### 18.4 Product capability requirements
+
+**ULMS AI Lecturer & Classroom**
+- Conversational and voice-enabled tutoring; Socratic explanations; diagnostic assessment; misconception and knowledge-gap identification; adaptive explanation and re-teaching; practice, quizzes and formative assessment; lesson and classroom support for educators; progress and mastery insights.
+- Ground answers in institution-approved course materials and knowledge sources; cite sources, show uncertainty and provide escalation/correction paths.
+- Respect learner age, accessibility, language, teacher controls and institutional policies. AI-generated marks or recommendations are advisory until accepted through authorized assessment workflows.
+
+**AI Curriculum & Discovery**
+- Reusable course and curriculum authoring, not a one-off hard-coded course.
+- The proposed 24-lesson AI Discovery Academy remains a flagship seed curriculum: six modules covering AI foundations; generative AI and tools; AI in education/research; AI development/technology; AI, business and society; and practical AI innovation.
+- Lessons support objectives, interactive/video material, readings, demonstrations, exercises, knowledge checks, assessment, feedback, progress and completion tracking.
+
+**AI Exams & Assessment**
+- Question banks, randomization, supported item types, practical/capstone assessments, accommodations, integrity controls, human moderation, appeals, attempt/result lifecycle, audit and controlled gradebook integration.
+- Automated marking only where suitable, evaluated and institutionally approved; never silently alter official grades.
+
+**AI Admissions**
+- Approved programme and entry information, enquiry handling, document-completeness guidance, application status and notifications, with human escalation.
+- Must not invent entry requirements or make binding admissions decisions.
+
+**Programme Matching**
+- Explainable matching based on qualifications, actual entry rules, interests, skills, career goals and learner preferences; show alternatives and pathway gaps.
+
+**Essay Coach**
+- Supports interpretation, planning, research, thesis development, structure, argument, language, citations and feedback to build learner capability; must not become an undisclosed ghostwriting service.
+
+**Career Intelligence**
+- Skills and interest profiles, gap analysis, career pathways, learning recommendations, CV/interview preparation, internships, employment and entrepreneurship guidance.
+
+**Student Support**
+- Governed support for timetables, exams, records, attendance, progress, fees/payment information, notifications and referrals; privacy-aware human escalation.
+
+**Research Intelligence**
+- Literature discovery, source-grounded synthesis, research design/methodology and data-analysis assistance with provenance, citation and uncertainty controls.
+
+**Institutional Intelligence**
+- Governed institutional reporting, analytics, trend analysis and forecasting, with metric definitions, cohort privacy and authorized access.
+
+### 18.5 Shared agents and workflow orchestration
+
+The proposed specialist capabilities are coordinated workflows under the Education Intelligence Orchestrator, not autonomous privileged applications:
+- AI Teacher Agent.
+- Assessment Agent.
+- Learning Analytics Agent.
+- Re-teaching Agent.
+- Curriculum Agent.
+- Admissions Agent.
+- Programme Matching Agent.
+- Essay Coach Agent.
+- Career Agent.
+- Student Support Agent.
+- Institutional Intelligence Agent.
+
+Every agent requires a scoped service identity, tenant and subject context, explicit tool allowlist, data minimization, budget/rate limits, durable state, idempotency, retries, audit, evaluation and human approval for consequential operations. Agent-to-agent handoffs must preserve authorization and provenance; one agent's output is untrusted input to another until validated.
+
+### 18.6 Canonical learner journey
+
+A learner may move through registration/admissions → programme and curriculum assignment → lessons and ULMS AI Lecturer tutoring → assessment → learning analytics and gap detection → adaptive re-teaching → institutionally approved completion decision → credential issuance by the authoritative credential service → career and further-learning recommendations. Every transition is a versioned, auditable workflow; completion, grades and credentials are not inferred solely from a chatbot conversation.
+
+### 18.7 Application and data model implications
+
+The proposal's initial domain concepts are retained for detailed schema design: institutions, campuses, users, students, teachers, programmes, admissions, applications, courses, modules, lessons, learning materials, AI tutor sessions, student learning profiles, assessments, question banks, examination attempts, certificates, career profiles, career recommendations, essay submissions, notifications and audit logs.
+
+These are logical domain concepts, not a directive to create one collection per noun. Before implementation, define canonical ownership, tenant partitioning, references, lifecycle/state machines, indexes, retention, encryption, access policy, migration/versioning, event contracts and audit semantics. Avoid duplicate identities or competing student/course/grade/certificate records. MongoDB is the primary persistence platform; vector indexing and caches are derived/search infrastructure with explicit source-of-truth and rebuild rules.
+
+### 18.8 Stack alignment and unresolved technical choices
+
+- Preserve the existing ULMS React, TypeScript, Vite, Tailwind, NestJS/Fastify and MongoDB foundations unless a measured ADR-approved reason justifies a change. Do not introduce Next.js or FastAPI as a wholesale replacement merely because they appear in a proposal.
+- Python may be used selectively for AI/ML workloads where benchmark evidence supports it, behind versioned ULMS service contracts.
+- Keep a provider-neutral model gateway and compare candidate orchestration, RAG, vector, evaluation and observability components through representative proof-of-concepts.
+- Compare MongoDB Atlas Vector Search and Qdrant on tenant isolation, retrieval quality, operations, cost, backup/restore and deployment portability before selecting; neither decision creates a second primary database.
+- Integrate identity and credential services with ULMS canonical identity and credential authority; do not create competing ODEI ID or ODEI Credentialing OS identities.
+- Payment concepts such as ODELPay HUB are unadopted external proposal names. Evaluate payment-provider integration through ULMS finance/payment contracts, reconciliation, security, settlement and audit requirements.
+- Use MAC for governed multi-provider deployment and infrastructure control; preserve explicit provider capability discovery, credentials broker, approvals, monitoring, rollback and recovery boundaries.
+
+### 18.9 Africa-first design and proposed pilot
+
+Africa-first is a product and validation strategy, not a claim that local performance is already proven. Priorities include institution-approved African curricula, locally relevant examples, progressive African-language support, low-bandwidth and offline learning, affordable device support, power-interruption recovery, transparent AI costs, regional skills/employment relevance and locally governed data protection.
+
+The proposed **OIPTECH Digital Skills and Innovation Academy** in Masaka, with a proposed 30-day programme and 300+ learner target, is recorded only as a pilot concept from the supplied proposal. It is not an approved or confirmed deployment, partner, cohort, date or commitment. Before use, confirm sponsor/institution, learner recruitment and consent, curriculum, educators, devices/connectivity, safeguarding, assessment, budget, credential authority, data controller/processor roles and success measures. A pilot must measure learning gains, completion, equity, reliability, cost per learner, educator workload and learner safety.
+
+### 18.10 Business model concepts for validation
+
+Potential models include individual and institutional subscriptions, enterprise/white-label licensing, paid course enrolment, certification fees, metered AI Lecturer usage, implementation/setup services, API usage and corporate training. A free AI-literacy offer may support access and adoption. These are hypotheses for pricing, market and affordability research—not approved prices, forecasts or commitments. Test willingness to pay, institutional procurement, payment access, support cost, inference cost and equitable access before launch.
+
+### 18.11 Implementation and acceptance sequence
+
+1. Reconcile product requirements, canonical identity, data ownership, tenant model, threat model, AI governance and service contracts.
+2. Build/verify the Intelligence Core, model gateway, identity/policy context, knowledge ingestion/retrieval, orchestration, metering, evaluation and audit.
+3. Deliver ULMS AI Lecturer & Classroom as first teaching vertical on real ULMS course and learner contracts.
+4. Build reusable curriculum authoring and AI Discovery Academy.
+5. Deliver assessment and credentialing workflows.
+6. Deliver admissions, matching, essay coaching and student support.
+7. Deliver research, career and institutional intelligence.
+8. Expand voice, multilingual, mobile, offline and regional deployment profiles.
+9. Validate institutional pilot(s), staging E2E, privacy, security, accessibility, reliability, backup/restore, disaster recovery, support and cost.
+10. Obtain explicit institutional and production approval before production rollout.
+
+Product discovery, content research, UX design, test design and independent modules may proceed in parallel after shared contracts and security boundaries are defined. Do not create disconnected AI applications or duplicate platform authorities.
+
+### 18.12 Traceability and no-false-completion rule
+
+This architecture update is a documentation and research decision. It does **not** mean the five layers, products, agents, integrations, pilot or production environment have been implemented. Each capability must have requirements, UI, backend, persistence, security, integration, observability, tests, documentation, operational runbooks and measurable acceptance evidence. Mark a product complete only after exact-head tests, tenant/security tests, end-to-end workflows, recovery, institutional acceptance and required staging evidence pass. Production requires explicit approval.
+
