@@ -61,7 +61,7 @@ export class LibraryService {
       fail("Catalog record cannot be safely inspected.");
     }
     for (const key of ["accessionNumber", "title", "creators", "materialType"]) if (!Object.prototype.hasOwnProperty.call(snapshot, key)) fail("Catalog record is missing a required field.");
-    const safeArray = (value: unknown, maximum: number, field: string): string[] => {
+    const safeArray = (value: unknown, maximum: number, field: string, maxTextLength = 160): string[] => {
       if (!Array.isArray(value) || utilTypes.isProxy(value) || Object.getPrototypeOf(value) !== Array.prototype) throw new BadRequestException(field + " must be a plain array.");
       const length = Object.getOwnPropertyDescriptor(value, "length")?.value;
       if (!Number.isSafeInteger(length) || length < 0 || length > maximum) fail(field + " exceeds its item limit.");
@@ -71,7 +71,7 @@ export class LibraryService {
       const seen = new Set<string>();
       for (let index = 0; index < length; index += 1) {
         const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
-        if (!descriptor || descriptor.enumerable !== true || !Object.prototype.hasOwnProperty.call(descriptor, "value") || typeof descriptor.value !== "string" || !descriptor.value.trim() || descriptor.value.trim().length > 160) throw new BadRequestException(field + " must contain bounded non-empty text values.");
+        if (!descriptor || descriptor.enumerable !== true || !Object.prototype.hasOwnProperty.call(descriptor, "value") || typeof descriptor.value !== "string" || !descriptor.value.trim() || descriptor.value.trim().length > maxTextLength) throw new BadRequestException(field + " must contain bounded non-empty text values.");
         const item = descriptor.value.trim();
         const normalized = item.toLocaleLowerCase("en");
         if (seen.has(normalized)) fail(field + " cannot contain duplicate values.");
@@ -91,7 +91,7 @@ export class LibraryService {
       }
       normalizedIsbn = (snapshot.isbn as string).replace(/-/g, "").toUpperCase();
     }
-    const subjects = snapshot.subjects === undefined ? [] : safeArray(snapshot.subjects, 30, "Subjects");
+    const subjects = snapshot.subjects === undefined ? [] : safeArray(snapshot.subjects, 30, "Subjects", 80);
     if (snapshot.publicationYear !== undefined && (!Number.isInteger(snapshot.publicationYear) || (snapshot.publicationYear as number) < 1400 || (snapshot.publicationYear as number) > new Date().getUTCFullYear() + 1)) fail("Publication year is outside the supported range.");
     return Object.freeze({
       accessionNumber: (snapshot.accessionNumber as string).trim(), title: (snapshot.title as string).trim(),
