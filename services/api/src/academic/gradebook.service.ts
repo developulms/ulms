@@ -147,7 +147,7 @@ export class GradebookService {
   }
 
   private async assertOfferingAccess(courseOfferingId: string, permission: string, session?: ClientSession): Promise<AcademicCourseOfferingReference> {
-    if (!IDENTIFIER.test(courseOfferingId)) throw new BadRequestException("A valid course offering identifier is required.");
+    if (typeof courseOfferingId !== "string" || !IDENTIFIER.test(courseOfferingId)) throw new BadRequestException("A valid course offering identifier is required.");
     const context = this.tenantContext.require();
     const offering = await this.offerings.findOne({ _id: courseOfferingId, status: "active" }, session);
     if (!offering) throw new NotFoundException("An active course offering was not found in this tenant.");
@@ -552,7 +552,7 @@ export class GradebookService {
   }
 
   private assertGradebookIdentifier(value: string, label: string): void {
-    if (!IDENTIFIER.test(value)) throw new BadRequestException(`A valid ${label} is required.`);
+    if (typeof value !== "string" || !IDENTIFIER.test(value)) throw new BadRequestException(`A valid ${label} is required.`);
   }
 
   private safeScoreEntry(entry: GradeAssessmentEntryDocument) {
