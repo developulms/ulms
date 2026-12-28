@@ -203,5 +203,5 @@ export function renderCommunicationTemplate(
   }
   const render = (source: string) => source.replace(/{{\s*([A-Za-z][A-Za-z0-9_]{0,63})\s*}}/g,
     (_match, name: string) => String(snapshot[name] ?? ""));
-  return { subject: render(template.subject), body: render(template.body) };
+  return { subject: render(safeTemplate.subject), body: render(safeTemplate.body) };
 }
