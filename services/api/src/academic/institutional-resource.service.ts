@@ -401,20 +401,28 @@ export class InstitutionalResourceService {
         term.registrationStartDate!.getTime() > term.registrationEndDate!.getTime()) {
       throw new ServiceUnavailableException("The academic term registration window is invalid; contact the academic administrator.");
     }
-    let localToday: string;
-    try {
+    const localDate = (instant: Date): string => {
       const parts = new Intl.DateTimeFormat("en-GB", {
         timeZone: calendar.timezone, year: "numeric", month: "2-digit", day: "2-digit"
-      }).formatToParts(new Date());
+      }).formatToParts(instant);
       const part = (type: string) => parts.find(item => item.type === type)?.value;
       const year = part("year"), month = part("month"), day = part("day");
       if (!year || !month || !day) throw new Error("Missing calendar date parts.");
-      localToday = year + "-" + month + "-" + day;
+      return year + "-" + month + "-" + day;
+    };
+    let localToday: string;
+    let start: string;
+    let end: string;
+    try {
+      // Registration boundaries are institutional calendar dates. Interpret
+      // both the current instant and stored boundaries in the calendar's
+      // timezone; UTC date slicing shifts the effective day near midnight.
+      localToday = localDate(new Date());
+      start = localDate(term.registrationStartDate!);
+      end = localDate(term.registrationEndDate!);
     } catch {
-      throw new ServiceUnavailableException("The academic calendar timezone is invalid; contact the academic administrator.");
+      throw new ServiceUnavailableException("The academic calendar timezone or registration dates are invalid; contact the academic administrator.");
     }
-    const start = term.registrationStartDate!.toISOString().slice(0, 10);
-    const end = term.registrationEndDate!.toISOString().slice(0, 10);
     if (localToday < start) throw new ConflictException("Registration for this academic term has not opened yet.");
     if (localToday > end) throw new ConflictException("The registration window for this academic term has closed.");
   }
