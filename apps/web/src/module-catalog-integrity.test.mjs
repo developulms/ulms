@@ -100,3 +100,41 @@ test("catalogue roll-ups and frontend traceability summary stay synchronized wit
   assert.ok(totals.includes("Planned modules: 0 ("), "canonical source must list zero planned module IDs");
   assert.doesNotMatch(totals, /In-progress modules: 64|Planned modules: 27/);
 });
+
+
+const liveAcceptanceRows = await readTable(
+  "../../../docs/frontend/91-module-live-acceptance-register.md",
+  "## Per-module traceability",
+  "## Required acceptance evidence for every module"
+);
+
+test("the live-acceptance register contains exactly one row for every canonical module", () => {
+  assert.equal(liveAcceptanceRows.length, 91);
+  assert.equal(new Set(liveAcceptanceRows.map(row => row[0])).size, 91);
+  assert.deepEqual([...liveAcceptanceRows.map(row => row[0])].sort(), [...canonicalById.keys()].sort());
+});
+
+test("the live-acceptance register mirrors canonical identity, workstream, dependencies and roadmap status", () => {
+  for (const [id, name, workstream, route, dependencyText, status, acceptance] of liveAcceptanceRows) {
+    const canonical = canonicalById.get(id);
+    assert.ok(canonical, "Unknown live-acceptance module " + id);
+    assert.equal(name, canonical[2], id + " name");
+    assert.equal(workstream, canonical[1], id + " workstream");
+    assert.equal(status, canonical[4], id + " roadmap status");
+    const dependencies = dependencyText === "—" || !dependencyText ? [] : dependencyText.split(",").map(value => value.trim()).sort();
+    const canonicalDependencies = canonical[3] === "—" || !canonical[3] ? [] : canonical[3].split(",").map(value => value.trim()).sort();
+    assert.deepEqual(dependencies, canonicalDependencies, id + " dependencies");
+    assert.ok(route, id + " must identify its workspace route");
+    assert.ok(acceptance.startsWith("Not verified"), id + " must remain evidence-gated");
+  }
+  assert.equal(liveAcceptanceRows.filter(row => row[5] === "In progress").length, 91);
+  assert.equal(liveAcceptanceRows.filter(row => row[5] === "Planned").length, 0);
+});
+
+test("live acceptance cannot be inferred from roadmap progress or route registration", async () => {
+  const register = await readFile(new URL("../../../docs/frontend/91-module-live-acceptance-register.md", import.meta.url), "utf8");
+  const baseline = register.split("## Baseline")[1]?.split("## Per-module traceability")[0] ?? "";
+  assert.ok(baseline.includes("Modules verified by this register: **0**"));
+  assert.match(baseline, /A workspace route is a navigation destination only/);
+  assert.ok(register.includes("Exact-head CI/security/governance results and post-merge main verification"));
+});
