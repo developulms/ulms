@@ -125,7 +125,7 @@ test("the live-acceptance register mirrors canonical identity, workstream, depen
     const canonicalDependencies = canonical[3] === "—" || !canonical[3] ? [] : canonical[3].split(",").map(value => value.trim()).sort();
     assert.deepEqual(dependencies, canonicalDependencies, id + " dependencies");
     assert.ok(route, id + " must identify its workspace route");
-    assert.match(acceptance, /^Not verified\\b/, id + " must remain evidence-gated");
+    assert.ok(acceptance.startsWith("Not verified"), id + " must remain evidence-gated");
   }
   assert.equal(liveAcceptanceRows.filter(row => row[5] === "In progress").length, 91);
   assert.equal(liveAcceptanceRows.filter(row => row[5] === "Planned").length, 0);
@@ -134,7 +134,7 @@ test("the live-acceptance register mirrors canonical identity, workstream, depen
 test("live acceptance cannot be inferred from roadmap progress or route registration", async () => {
   const register = await readFile(new URL("../../../docs/frontend/91-module-live-acceptance-register.md", import.meta.url), "utf8");
   const baseline = register.split("## Baseline")[1]?.split("## Per-module traceability")[0] ?? "";
-  assert.match(baseline, /Modules verified by this register: \\*\\*0\\*\\*/);
+  assert.ok(baseline.includes("Modules verified by this register: **0**"));
   assert.match(baseline, /A workspace route is a navigation destination only/);
-  assert.match(register, /Exact-head CI\\/security\\/governance results and post-merge main verification/);
+  assert.ok(register.includes("Exact-head CI/security/governance results and post-merge main verification"));
 });
