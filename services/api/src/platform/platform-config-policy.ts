@@ -136,6 +136,32 @@ export function createPlatformConfigSyncIntent(
       Object.keys(approvalData).some(key => !approvalFields.has(key))) {
     throw new TypeError("Change or approval evidence contains unsupported fields.");
   }
+  // Re-validate every required field of the supplied records. Merely checking
+  // a few linkage fields would let sparse, caller-forged objects become work.
+  const validatedChange = createPlatformConfigChange({
+    changeId: changeData.changeId as string,
+    key: changeData.key as string,
+    environment: changeData.environment as ConfigEnvironment,
+    operation: changeData.operation as "set" | "delete",
+    valueKind: changeData.valueKind as "plain" | "secret_reference" | undefined,
+    value: changeData.value as string | undefined,
+    secretReference: changeData.secretReference as string | undefined,
+    revision: changeData.revision as number,
+    requestedBy: changeData.requestedBy as string,
+    requestedAt: changeData.requestedAt as string
+  });
+  const validatedApproval = createPlatformConfigApproval({
+    changeId: approvalData.changeId as string,
+    requesterId: approvalData.requesterId as string,
+    approverId: approvalData.approverId as string,
+    approvedAt: approvalData.approvedAt as string,
+    authorizationReference: approvalData.authorizationReference as string,
+    auditReference: approvalData.auditReference as string
+  });
+  if (changeData.schemaVersion !== 1 || changeData.status !== "pending_approval" ||
+      approvalData.schemaVersion !== 1) {
+    throw new TypeError("Change and approval evidence must use the supported schema and state.");
+  }
   const allowed = new Set(["changeId", "revision", "target", "provider", "idempotencyKey", "requestedAt"]);
   if (Object.keys(data).some(key => !allowed.has(key))) throw new TypeError("Config sync intent contains unsupported fields.");
   if (!id(data.changeId) || !id(data.idempotencyKey)) throw new TypeError("Sync identifiers must be valid.");
@@ -145,18 +171,14 @@ export function createPlatformConfigSyncIntent(
 
   // A sync intent is executable work: bind it to the exact immutable change
   // and independent approval rather than trusting a caller-supplied change ID.
-  if (changeData.schemaVersion !== 1 || changeData.status !== "pending_approval" ||
-      changeData.changeId !== data.changeId || changeData.revision !== data.revision ||
-      changeData.environment !== data.target || !id(changeData.requestedBy) ||
-      !instant(changeData.requestedAt)) {
+  if (validatedChange.changeId !== data.changeId || validatedChange.revision !== data.revision ||
+      validatedChange.environment !== data.target) {
     throw new TypeError("Sync intent must reference the exact pending configuration change.");
   }
-  if (approvalData.schemaVersion !== 1 || approvalData.changeId !== data.changeId ||
-      approvalData.requesterId !== changeData.requestedBy || !id(approvalData.approverId) ||
-      approvalData.approverId === approvalData.requesterId ||
-      !id(approvalData.authorizationReference) || !id(approvalData.auditReference) ||
-      !instant(approvalData.approvedAt) || approvalData.approvedAt < changeData.requestedAt ||
-      data.requestedAt < approvalData.approvedAt) {
+  if (validatedApproval.changeId !== data.changeId ||
+      validatedApproval.requesterId !== validatedChange.requestedBy ||
+      validatedApproval.approvedAt < validatedChange.requestedAt ||
+      data.requestedAt < validatedApproval.approvedAt) {
     throw new TypeError("Sync intent requires matching independent approval and audit evidence.");
   }
   return Object.freeze({ schemaVersion: 1, ...data, status: "queued" });
