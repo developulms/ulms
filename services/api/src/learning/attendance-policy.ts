@@ -51,7 +51,7 @@ function safeDate(value: unknown): value is Date {
   try { return Number.isFinite(Date.prototype.getTime.call(value)); } catch { return false; }
 }
 function snapshotPermissions(value: unknown): readonly string[] | undefined {
-  if (!Array.isArray(value) || utilTypes.isProxy(value) || Object.getPrototypeOf(value) !== Array.prototype) return undefined;
+  if (utilTypes.isProxy(value) || !Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype) return undefined;
   try {
     const lengthDescriptor = Object.getOwnPropertyDescriptor(value, "length");
     if (!lengthDescriptor || !Object.prototype.hasOwnProperty.call(lengthDescriptor, "value") ||
