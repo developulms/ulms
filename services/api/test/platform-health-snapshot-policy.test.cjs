@@ -80,3 +80,17 @@ test("rejects proxy-backed snapshots and component arrays before invoking traps"
   assert.throws(() => createPlatformHealthSnapshot({ ...base, components: proxyComponents }, now), TypeError);
   assert.equal(invoked, false);
 });
+
+test("fails closed on revoked snapshot, component and component-array proxies", () => {
+  const snapshot = Proxy.revocable({ ...base }, {});
+  snapshot.revoke();
+  assert.throws(() => createPlatformHealthSnapshot(snapshot.proxy, now), TypeError);
+
+  const component = Proxy.revocable({ ...base.components[0] }, {});
+  component.revoke();
+  assert.throws(() => createPlatformHealthSnapshot({ ...base, components: [component.proxy] }, now), TypeError);
+
+  const components = Proxy.revocable([...base.components], {});
+  components.revoke();
+  assert.throws(() => createPlatformHealthSnapshot({ ...base, components: components.proxy }, now), TypeError);
+});
