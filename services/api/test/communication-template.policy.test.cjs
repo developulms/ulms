@@ -152,3 +152,30 @@ test("normalization rejects sparse, accessor-backed, decorated and proxied varia
   assert.throws(() => normalizeCommunicationTemplate(template({ variables: hostile })), BadRequestException);
   assert.equal(trapCalled, false);
 });
+
+
+test("rendering revalidates forged template records and never evaluates template accessors or proxy traps", () => {
+  const valid = normalizeCommunicationTemplate(template());
+  let getterCalled = false;
+  const accessor = { ...valid };
+  Object.defineProperty(accessor, "subject", {
+    enumerable: true, get() { getterCalled = true; return "unexpected"; }
+  });
+  assert.throws(() => renderCommunicationTemplate(accessor, {
+    studentName: "Amina", examDate: "today"
+  }), BadRequestException);
+  assert.equal(getterCalled, false);
+
+  let trapCalled = false;
+  const hostile = new Proxy(valid, {
+    ownKeys() { trapCalled = true; throw new Error("hostile template reflection"); }
+  });
+  assert.throws(() => renderCommunicationTemplate(hostile, {
+    studentName: "Amina", examDate: "today"
+  }), BadRequestException);
+  assert.equal(trapCalled, false);
+
+  assert.throws(() => renderCommunicationTemplate({
+    ...valid, variables: ["studentName", "studentName"]
+  }, { studentName: "Amina", examDate: "today" }), BadRequestException);
+});
