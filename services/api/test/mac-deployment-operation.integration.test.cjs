@@ -133,8 +133,16 @@ test("MAC deployment operation persistence enforces tenant isolation, CAS, idemp
         fencingToken: 1,
         expiresAt: "2026-12-23T10:04:00Z"
       };
-      await asTenant(tenantId, () => service.claimLease(tenantId, operationId, firstLease,
+      const firstClaim = await asTenant(tenantId, () => service.claimLease(tenantId, operationId, firstLease,
         "2026-12-23T10:00:05Z", 0), firstLease.workerId);
+      assert.equal(firstClaim.leaseHistory.length, 1);
+      assert.deepEqual(firstClaim.leaseHistory[0], {
+        workerId: firstLease.workerId,
+        fencingToken: 1,
+        claimedAt: "2026-12-23T10:00:05Z",
+        expiresAt: firstLease.expiresAt,
+        previousFencingToken: 0
+      });
 
       await assert.rejects(
         asTenant(tenantId, () => service.claimLease(tenantId, operationId, {
@@ -152,6 +160,14 @@ test("MAC deployment operation persistence enforces tenant isolation, CAS, idemp
       }, "2026-12-23T10:04:01Z", 1), "worker-mac-integration-02");
       assert.equal(reclaimed.lease.workerId, "worker-mac-integration-02");
       assert.equal(reclaimed.lease.fencingToken, 2);
+      assert.equal(reclaimed.leaseHistory.length, 2, "lease claim and reclaim are both retained");
+      assert.deepEqual(reclaimed.leaseHistory[1], {
+        workerId: "worker-mac-integration-02",
+        fencingToken: 2,
+        claimedAt: "2026-12-23T10:04:01Z",
+        expiresAt: "2026-12-23T10:08:00Z",
+        previousFencingToken: 1
+      });
       assert.ok(await database.collection("outbox_events").countDocuments({ tenantId, aggregateId: operationId }) >= 5,
         "operation state changes and worker lease claims emit transactional outbox events");
     } finally {
