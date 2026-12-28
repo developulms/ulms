@@ -17,7 +17,7 @@ function record(value:unknown,allowed:readonly string[]):Record<string,unknown>{
 }
 function array(value:unknown):unknown[]{
  try{if(!Array.isArray(value)||Object.getPrototypeOf(value)!==Array.prototype)return fail();
-  const keys=Reflect.ownKeys(value),length=value.length;if(keys.some(k=>k!=="length"&&(typeof k!=="string"||!/^(0|[1-9]\d*)$/.test(k))))return fail();
+  const keys=Reflect.ownKeys(value),length=value.length;if(length>100)return fail();if(keys.some(k=>k!=="length"&&(typeof k!=="string"||!/^(0|[1-9]\d*)$/.test(k))))return fail();
   const out:unknown[]=[];for(let i=0;i<length;i++){const d=Object.getOwnPropertyDescriptor(value,String(i));if(!d||!d.enumerable||!Object.prototype.hasOwnProperty.call(d,"value"))return fail();out.push(d.value);}
   if(keys.length!==length+1)return fail();return out;
  }catch{return fail();}
