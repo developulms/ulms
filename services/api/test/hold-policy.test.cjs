@@ -52,3 +52,16 @@ test("assignment rejects sparse and hostile queue arrays instead of skipping ent
   const hostileArray=new Proxy([current],{getOwnPropertyDescriptor(){throw new Error("array reflection trap");}});
   assert.throws(()=>assignment(current,hostileArray),BadRequestException);
 });
+
+\ntest("rejects Proxy evidence before executing reflection traps",()=>{
+  let invoked=false;
+  const hostileInput=new Proxy(input(),{ownKeys(){invoked=true;throw new Error("trap");},getPrototypeOf(){invoked=true;throw new Error("trap");}});
+  assert.throws(()=>createLibraryHold(hostileInput,tenant,member,eligibility(),policy(),[]),BadRequestException);
+  const hostileEligibility=new Proxy(eligibility(),{ownKeys(){invoked=true;throw new Error("trap");}});
+  assert.throws(()=>createLibraryHold(input(),tenant,member,hostileEligibility,policy(),[]),BadRequestException);
+  const hostileQueue=new Proxy([hold()],{getOwnPropertyDescriptor(){invoked=true;throw new Error("trap");}});
+  assert.throws(()=>assignLibraryHold(hold(),tenant,"librarian-001",{expectedVersion:1,assignedAt:"2026-12-02T10:00:00.000Z",reason:"Assign"},hostileQueue,{tenantId:tenant,itemId:item,itemCopyId:"copy-001",available:true},policy()),BadRequestException);
+  const hostileCurrent=new Proxy(hold(),{get(){invoked=true;throw new Error("trap");}});
+  assert.throws(()=>assignLibraryHold(hostileCurrent,tenant,"librarian-001",{expectedVersion:1,assignedAt:"2026-12-02T10:00:00.000Z",reason:"Assign"},[hold()],{tenantId:tenant,itemId:item,itemCopyId:"copy-001",available:true},policy()),BadRequestException);
+  assert.equal(invoked,false);
+});
