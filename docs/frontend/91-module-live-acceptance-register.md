@@ -167,3 +167,7 @@ All 91 per-module roadmap labels in this register have been synchronized to the 
 ## COM-003 focused security increment — 2026-12-28
 
 Development PR [#1288](https://github.com/developulms/ulms/pull/1288) merged to `main` as `64aef251bda48f50734c25001bd3a0db1b215a5d`. Exact-head CodeQL, workspace install/typecheck/build, required governance documents, dependency review, TypeScript/JavaScript analysis and production API image checks passed. Notification creation now filters optional `validFrom` / `validUntil` membership bounds within the tenant transaction and revalidates returned date values before inbox or outbox writes. This is a focused security increment only: provider delivery, retries/receipts, full preference/announcement integration and replica-set/browser end-to-end acceptance remain outstanding; COM-003 remains In Progress and Not verified.
+
+## OPS-001 privileged outbox worker regression increment — 2026-12-28
+
+Development PR [#1289](https://github.com/developulms/ulms/pull/1289) merged as `361c3e661b11c1ab71605a2500bf85270dcc5255`. Exact-head CodeQL, dependency review, TypeScript/JavaScript analysis, governance, production API image, workspace typecheck/build and full tests passed. Added regression tests for failure of the required started-audit append (dispatch must not run) and success-audit append (failure surfaced after dispatch; worker context cleared). Test-only increment; OPS-001 remains In Progress and Not verified.
