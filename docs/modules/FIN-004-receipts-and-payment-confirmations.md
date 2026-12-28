@@ -7,6 +7,7 @@ Issue immutable, tenant-bound receipts only after a payment has been authoritati
 - Added a pure receipt policy that accepts only a successful settlement state and requires provider reference, provider event UUID, verification provenance and canonical settlement timestamp.
 - Binds the receipt to tenant, invoice, payment attempt, institutional issuer, amount in integer minor units and ISO currency code.
 - Requires a unique receipt identity and bounded receipt number supplied by the trusted issuing workflow.
+- Enforces one canonical UTC timestamp representation (`YYYY-MM-DDTHH:mm:ss.sssZ`) consistently with JavaScript `toISOString()` output.
 - Rejects pending/failed/cancelled/expired payments, malformed provenance, unsafe monetary values, invalid timestamps, issue-before-settlement, unknown/sensitive fields and accessor-backed objects.
 - Returns frozen receipt and settlement objects to prevent in-process mutation.
 
