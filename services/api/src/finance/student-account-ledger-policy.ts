@@ -57,8 +57,77 @@ function amount(value: unknown): number {
   if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0) throw new BadRequestException("amountMinor must be a positive safe integer.");
   return value;
 }
+function snapshotStudentLedger(value: unknown): StudentLedger {
+  const fail = (): never => { throw new BadRequestException("Current student ledger is malformed or unsafe."); };
+  try {
+    if (typeof value !== "object" || value === null || Array.isArray(value)) return fail();
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) return fail();
+    const allowed = ["tenantId", "accountId", "currency", "entries", "balanceMinor"];
+    const snapshot: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+    for (const key of Reflect.ownKeys(value)) {
+      if (typeof key !== "string" || !allowed.includes(key)) return fail();
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || !("value" in descriptor) || descriptor.enumerable !== true) return fail();
+      snapshot[key] = descriptor.value;
+    }
+    const tenantId = id(snapshot.tenantId, "ledger.tenantId");
+    const accountId = id(snapshot.accountId, "ledger.accountId");
+    if (typeof snapshot.currency !== "string" || !/^[A-Z]{3}$/.test(snapshot.currency)) return fail();
+    if (!Array.isArray(snapshot.entries) || !Number.isSafeInteger(snapshot.balanceMinor)) return fail();
+    const entries: StudentLedgerEntry[] = [];
+    const entryIds = new Set<string>();
+    const idempotencyKeys = new Set<string>();
+    const reversedIds = new Set<string>();
+    let balance = 0;
+    for (let index = 0; index < snapshot.entries.length; index += 1) {
+      if (!Object.prototype.hasOwnProperty.call(snapshot.entries, index)) return fail();
+      const source = ledgerRecord(snapshot.entries[index]);
+      const entryId = id(source.entryId, "entry.entryId");
+      const entryTenantId = id(source.tenantId, "entry.tenantId");
+      const entryAccountId = id(source.accountId, "entry.accountId");
+      const actorId = id(source.actorId, "entry.actorId");
+      const sourceId = id(source.sourceId, "entry.sourceId");
+      const idempotencyKey = id(source.idempotencyKey, "entry.idempotencyKey");
+      if (entryTenantId !== tenantId || entryAccountId !== accountId || source.currency !== snapshot.currency ||
+          (source.direction !== "debit" && source.direction !== "credit") ||
+          typeof source.currency !== "string" || !/^[A-Z]{3}$/.test(source.currency) ||
+          !Number.isSafeInteger(source.amountMinor) || (source.amountMinor as number) <= 0 ||
+          !["fee_charge", "payment", "scholarship", "waiver", "adjustment", "refund", "reversal"].includes(String(source.sourceType)) ||
+          !TIMESTAMP(source.effectiveAt) || !TIMESTAMP(source.recordedAt) || source.effectiveAt > source.recordedAt ||
+          typeof source.reason !== "string" || source.reason.trim() !== source.reason || source.reason.length < 1 || source.reason.length > 500 ||
+          entryIds.has(entryId) || idempotencyKeys.has(idempotencyKey)) return fail();
+      const reversesEntryId = source.reversesEntryId === undefined ? undefined : id(source.reversesEntryId, "entry.reversesEntryId");
+      if (source.sourceType === "reversal") {
+        const original = reversesEntryId ? entries.find(entry => entry.entryId === reversesEntryId) : undefined;
+        if (!original || reversedIds.has(original.entryId) ||
+            source.direction !== (original.direction === "debit" ? "credit" : "debit") ||
+            source.amountMinor !== original.amountMinor) return fail();
+        reversedIds.add(original.entryId);
+      } else if (reversesEntryId !== undefined) return fail();
+      entryIds.add(entryId);
+      idempotencyKeys.add(idempotencyKey);
+      balance += source.direction === "debit" ? source.amountMinor as number : -(source.amountMinor as number);
+      if (!Number.isSafeInteger(balance)) return fail();
+      entries.push(Object.freeze({
+        entryId, tenantId, accountId, currency: snapshot.currency,
+        direction: source.direction, amountMinor: source.amountMinor as number,
+        sourceType: source.sourceType as StudentLedgerEntry["sourceType"], sourceId, idempotencyKey,
+        effectiveAt: source.effectiveAt as string, recordedAt: source.recordedAt as string,
+        actorId, reason: source.reason as string,
+        ...(reversesEntryId ? { reversesEntryId } : {})
+      }));
+    }
+    if (balance !== snapshot.balanceMinor) return fail();
+    return Object.freeze({ tenantId, accountId, currency: snapshot.currency, entries: Object.freeze(entries), balanceMinor: balance });
+  } catch {
+    return fail();
+  }
+}
+
 /** Pure append-only student-ledger policy. Trusted tenant identity, authorization, idempotency storage and MongoDB transactions belong to the service layer. */
-export function appendStudentLedgerEntry(current: StudentLedger | null, input: unknown): StudentLedger {
+export function appendStudentLedgerEntry(ledger: StudentLedger | null, input: unknown): StudentLedger {
+  const ledger = current === null ? null : snapshotStudentLedger(current);
   const source = ledgerRecord(input);
   const allowed = new Set(LEDGER_FIELDS);
   if (Object.keys(source).some(key => !allowed.has(key as typeof LEDGER_FIELDS[number]))) {
@@ -73,10 +142,10 @@ export function appendStudentLedgerEntry(current: StudentLedger | null, input: u
   if (typeof source.sourceType !== "string" || !sourceTypes.has(source.sourceType)) throw new BadRequestException("sourceType is unsupported.");
   if (!TIMESTAMP(source.effectiveAt) || !TIMESTAMP(source.recordedAt) || source.effectiveAt > source.recordedAt) throw new BadRequestException("Ledger timestamps must be canonical and effectiveAt cannot follow recordedAt.");
   if (typeof source.reason !== "string" || source.reason.trim() !== source.reason || source.reason.length < 1 || source.reason.length > 500) throw new BadRequestException("reason must be non-empty trimmed text of at most 500 characters.");
-  if (current && (current.tenantId!==tenantId || current.accountId!==accountId || current.currency!==source.currency)) throw new BadRequestException("Ledger tenant, account and currency scope is immutable.");
-  const entries=current?[...current.entries]:[];
+  if (ledger && (ledger.tenantId!==tenantId || ledger.accountId!==accountId || ledger.currency!==source.currency)) throw new BadRequestException("Ledger tenant, account and currency scope is immutable.");
+  const entries=ledger?[...ledger.entries]:[];
   if (entries.some(e=>e.entryId===entryId || e.idempotencyKey===idempotencyKey)) throw new BadRequestException("Duplicate ledger entry or idempotency key.");
-  const balanceMinor=(current?.balanceMinor??0)+(source.direction==="debit"?amountMinor:-amountMinor);
+  const balanceMinor=(ledger?.balanceMinor??0)+(source.direction==="debit"?amountMinor:-amountMinor);
   if (!Number.isSafeInteger(balanceMinor)) throw new BadRequestException("Ledger balance exceeds the safe integer range.");
   const reversesEntryId=source.reversesEntryId===undefined?undefined:id(source.reversesEntryId,"reversesEntryId");
   if (reversesEntryId) {
