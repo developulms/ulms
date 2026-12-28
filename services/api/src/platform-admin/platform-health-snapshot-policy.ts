@@ -25,7 +25,7 @@ const SNAPSHOT_KEYS = new Set(["snapshotId", "generatedAt", "staleAfterSeconds",
 const COMPONENT_KEYS = new Set(["componentId", "serviceName", "status", "checkedAt", "sourceReference", "latencyP95Ms", "errorRateBps", "availabilityBps"]);
 function invalid(): never { throw new TypeError("Platform health snapshot is invalid."); }
 function readPlainRecord(value: unknown, allowedKeys: ReadonlySet<string>): Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value) || utilTypes.isProxy(value)) invalid();
+  if (!value || typeof value !== "object" || utilTypes.isProxy(value) || Array.isArray(value)) invalid();
   try {
     const prototype = Object.getPrototypeOf(value);
     if (prototype !== Object.prototype && prototype !== null) invalid();
@@ -42,7 +42,7 @@ function readPlainRecord(value: unknown, allowedKeys: ReadonlySet<string>): Reco
   }
 }
 function readArray(value: unknown, maxLength: number): unknown[] {
-  if (!Array.isArray(value) || utilTypes.isProxy(value) || Object.getPrototypeOf(value) !== Array.prototype || value.length < 1 || value.length > maxLength) invalid();
+  if (utilTypes.isProxy(value) || !Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype || value.length < 1 || value.length > maxLength) invalid();
   const keys = Reflect.ownKeys(value);
   if (keys.length !== value.length + 1 || !keys.includes("length")) invalid();
   const items: unknown[] = [];
