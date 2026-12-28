@@ -44,3 +44,14 @@ test("fails closed on revoked proxy circulation commands",()=>{
   revoked.revoke();
   assert.throws(()=>checkoutLibraryLoan(revoked.proxy,tenant,eligibility(),availability(),policy()),BadRequestException);
 });
+
+\ntest("rejects Proxy evidence before executing reflection traps",()=>{
+  let invoked=false;
+  const hostileCommand=new Proxy(checkoutInput(),{ownKeys(){invoked=true;throw new Error("trap");},getPrototypeOf(){invoked=true;throw new Error("trap");}});
+  assert.throws(()=>checkoutLibraryLoan(hostileCommand,tenant,eligibility(),availability(),policy()),BadRequestException);
+  const hostileEligibility=new Proxy(eligibility(),{ownKeys(){invoked=true;throw new Error("trap");}});
+  assert.throws(()=>checkoutLibraryLoan(checkoutInput(),tenant,hostileEligibility,availability(),policy()),BadRequestException);
+  const hostileCurrent=new Proxy(loan(),{get(){invoked=true;throw new Error("trap");}});
+  assert.throws(()=>returnLibraryLoan(hostileCurrent,tenant,{expectedVersion:1,returnedAt:"2026-12-12T10:00:00.000Z",returnedBy:"librarian-003",reason:"Return"}),BadRequestException);
+  assert.equal(invoked,false);
+});
