@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException } from "@nestjs/common";
+import { types as utilTypes } from "node:util";
 
 const IDENTIFIER=/^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$/;
 const IDEMPOTENCY=/^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$/;
@@ -13,7 +14,7 @@ export interface LibraryLoan {
 }
 function fail(message:string):never{throw new BadRequestException(message);}
 function strictRecord(value:unknown,allowed:readonly string[],required:readonly string[],field:string):Record<string,unknown>{
-  if(typeof value!=="object"||value===null)fail(field+" must be a plain object.");
+  if(utilTypes.isProxy(value)||typeof value!=="object"||value===null)fail(field+" must be a plain object.");
   try{
     if(Array.isArray(value))fail(field+" must be a plain object.");
     const prototype=Object.getPrototypeOf(value);
@@ -46,7 +47,7 @@ function assertEligibility(value:unknown,tenantId:string,memberId:string,field="
   if(e.tenantId!==tenantId||e.memberId!==memberId)fail(field+" does not match the trusted tenant/member.");
   if(e.eligible!==true)fail(typeof e.reason==="string"&&e.reason.length?e.reason:"Member is not eligible to borrow.");
 }
-function assertCurrentTenant(current:LibraryLoan,tenantId:string):void{if(current.tenantId!==tenantId)fail("Loan is outside the trusted tenant scope.");}
+function assertCurrentTenant(current:LibraryLoan,tenantId:string):void{if(utilTypes.isProxy(current))fail("Loan must be a non-proxy trusted record.");if(current.tenantId!==tenantId)fail("Loan is outside the trusted tenant scope.");}
 function assertVersion(current:LibraryLoan,expected:unknown):void{if(typeof expected!=="number"||!Number.isSafeInteger(expected)||expected<1)fail("expectedVersion must be a positive safe integer.");if(expected!==current.version)throw new ConflictException("Loan version is stale.");}
 function event(eventId:string,type:LibraryLoanEventType,actorId:string,occurredAt:string,reason:string,version:number):LibraryLoanEvent{return Object.freeze({eventId,type,actorId,occurredAt,reason,version});}
 

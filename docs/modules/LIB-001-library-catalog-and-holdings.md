@@ -25,3 +25,9 @@ LIB-001 is **In progress**, not accepted. The API and responsive catalog workspa
 ### Catalog write-boundary hardening
 
 Catalog creation snapshots a plain own-data-property payload before use, rejects unknown/caller-controlled fields (including tenant identity), rejects accessors and Proxy-backed records/arrays, and accepts only dense bounded creator/subject arrays. The service uses the validated detached snapshot for persistence and the transactional outbox. Regression tests cover tenant-field injection, throwing getters, proxy traps, sparse arrays and proxy-backed arrays. This hardens the catalog API input boundary; it does not complete holdings, circulation, tenant replica-set acceptance or end-to-end library lifecycle requirements.
+
+
+
+### Circulation and holds proxy-boundary hardening
+
+The circulation and hold policy parsers now reject Proxy-backed evidence before invoking reflection traps. This applies to request/evidence records, current lifecycle records, and the trusted FIFO queue array. Regression tests assert that hostile reflection traps are not executed. These deterministic policies still require transactional persistence, durable idempotency, and integration-level tenant authorization and acceptance.
