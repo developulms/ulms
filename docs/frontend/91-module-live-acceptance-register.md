@@ -191,3 +191,7 @@ Development PR [#1293](https://github.com/developulms/ulms/pull/1293) merged as 
 ## FIN-006 refund ISO currency validation — 2026-12-28
 
 Development PR [#1294](https://github.com/developulms/ulms/pull/1294) merged as `23526438c05c54e55db2f445ce475e23ae92a15d`. Exact-head CodeQL, workspace install/typecheck/build, TypeScript/JavaScript analysis, dependency review, governance and production API image checks passed. Refund policy now rejects unsupported currency codes in captured-payment evidence using the supported ISO 4217 set. This is a pure policy validation increment; refund persistence, provider adapters, atomic ledger/audit/outbox, APIs and replica-set/browser acceptance remain open. FIN-006 remains In Progress and Not verified.
+
+## FIN-001 supported ISO currency validation — 2026-12-28
+
+Development PR [#1295](https://github.com/developulms/ulms/pull/1295) merged as `b32d131fa063dc345d13a6159cce7fe1b031e571`. Exact-head CodeQL, required governance, production API image, dependency review, workspace install/typecheck/build and TypeScript/JavaScript analysis passed. Fee schedule creation now rejects currency codes outside the supported ISO 4217 set. Tenant-specific regional-currency authorization remains a separate service-layer/PLT-006 requirement. FIN-001 remains In Progress and Not verified; persistence, versioned administration, overlap protection, audit/outbox and replica-set/browser acceptance remain open.
