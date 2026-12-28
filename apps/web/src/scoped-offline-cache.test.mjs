@@ -37,6 +37,25 @@ test("rejects unapproved kinds, invalid scope identifiers and sensitive payload 
   await assert.rejects(cache.put({ ...base, payload: ["not", "an", "object"] }), /OFFLINE_PAYLOAD_INVALID/);
 });
 
+test("rejects email addresses and phone-like contact data inside otherwise allowed text fields", async () => {
+  const cache = createScopedOfflineCache({ storage: memoryStorage(), now: () => 1000 });
+  await assert.rejects(
+    cache.put({ ...base, payload: { title: "Contact: person@example.test" } }),
+    /OFFLINE_SENSITIVE_TEXT_REJECTED/
+  );
+  await assert.rejects(
+    cache.put({ ...base, payload: { description: "Call +31 6 1234 5678" } }),
+    /OFFLINE_SENSITIVE_TEXT_REJECTED/
+  );
+  await assert.rejects(
+    cache.put({ ...base, payload: { title: "Private contact: 0612345678" } }),
+    /OFFLINE_SENSITIVE_TEXT_REJECTED/
+  );
+  await assert.doesNotReject(
+    cache.put({ ...base, payload: { title: "Course overview", description: "Study materials for term 1." } })
+  );
+});
+
 test("enforces bounded expiry and deletes stale entries on read", async () => {
   const storage = memoryStorage();
   let now = 1000;
