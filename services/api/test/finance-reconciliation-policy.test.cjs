@@ -141,3 +141,12 @@ test("rejects three-letter currency-shaped values that are not supported ISO 421
     settlementLines: [], sourceRecords: [baseSource({ currency: "ZZZ" })]
   }), /supported ISO 4217/);
 });
+
+test("rejects revoked record and array proxies before native reflection", () => {
+  const record = Proxy.revocable({}, {});
+  const array = Proxy.revocable([], {});
+  record.revoke();
+  array.revoke();
+  assert.throws(() => createReconciliationPreview(record.proxy), /plain object/);
+  assert.throws(() => createReconciliationPreview({ settlementLines: array.proxy, sourceRecords: [] }), /dense native array/);
+});
