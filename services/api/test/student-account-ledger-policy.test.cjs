@@ -50,3 +50,25 @@ test("fails closed on revoked proxy ledger commands",()=>{
   revoked.revoke();
   assert.throws(()=>appendStudentLedgerEntry(null,revoked.proxy),BadRequestException);
 });
+
+test("rejects hostile or forged current ledger state before appending",()=>{
+  const valid=appendStudentLedgerEntry(null,entry());
+  let getterInvoked=false;
+  const accessor={...valid};
+  Object.defineProperty(accessor,"balanceMinor",{enumerable:true,get(){getterInvoked=true;return valid.balanceMinor;}});
+  assert.throws(()=>appendStudentLedgerEntry(accessor,entry({entryId:"entry-002",idempotencyKey:"second-entry"})),BadRequestException);
+  assert.equal(getterInvoked,false);
+  const hostile=new Proxy(valid,{ownKeys(){throw new Error("ledger reflection blocked");}});
+  assert.throws(()=>appendStudentLedgerEntry(hostile,entry({entryId:"entry-002",idempotencyKey:"second-entry"})),BadRequestException);
+  assert.throws(()=>appendStudentLedgerEntry({...valid,balanceMinor:valid.balanceMinor+1},entry({entryId:"entry-002",idempotencyKey:"second-entry"})),BadRequestException);
+  assert.throws(()=>appendStudentLedgerEntry({...valid,tenantId:"tenant-other"},entry({entryId:"entry-002",idempotencyKey:"second-entry"})),BadRequestException);
+});
+test("detaches current ledger entries and validates historical reversal integrity",()=>{
+  const valid=appendStudentLedgerEntry(null,entry());
+  const mutable={...valid,entries:valid.entries.map(item=>({...item}))};
+  const appended=appendStudentLedgerEntry(mutable,entry({entryId:"entry-002",direction:"credit",sourceType:"payment",sourceId:"payment-002",idempotencyKey:"payment-002",reason:"Payment settled"}));
+  mutable.entries[0].amountMinor=1;
+  assert.equal(appended.entries[0].amountMinor,125000);
+  const badHistory={...valid,entries:[{...valid.entries[0],sourceType:"reversal"}]};
+  assert.throws(()=>appendStudentLedgerEntry(badHistory,entry({entryId:"entry-002",idempotencyKey:"second-entry"})),BadRequestException);
+});
