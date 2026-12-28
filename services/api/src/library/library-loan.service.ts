@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
+import { types as utilTypes } from "node:util";
 import type { Filter } from "mongodb";
 import { MongoService } from "../database/mongo.service";
 import { AuthorizationService } from "../authorization/authorization.service";
@@ -17,7 +18,7 @@ const RENEWAL_DAYS = 14;
 const MAX_RENEWALS = 2;
 
 function expectedUpdatedAt(input: unknown): Date {
-  if (!input || typeof input !== "object" || Array.isArray(input) ||
+  if (!input || typeof input !== "object" || Array.isArray(input) || utilTypes.isProxy(input) ||
       (Object.getPrototypeOf(input) !== Object.prototype && Object.getPrototypeOf(input) !== null)) {
     throw new BadRequestException("A loan concurrency token is required.");
   }
