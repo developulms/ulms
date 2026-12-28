@@ -72,3 +72,13 @@ test("detaches current ledger entries and validates historical reversal integrit
   const badHistory={...valid,entries:[{...valid.entries[0],sourceType:"reversal"}]};
   assert.throws(()=>appendStudentLedgerEntry(badHistory,entry({entryId:"entry-002",idempotencyKey:"second-entry"})),BadRequestException);
 });
+
+test("rejects decorated or subclassed historical entry arrays",()=>{
+  const valid=appendStudentLedgerEntry(null,entry());
+  const decorated=[...valid.entries];
+  Object.setPrototypeOf(decorated,{});
+  assert.throws(()=>appendStudentLedgerEntry({...valid,entries:decorated},entry({entryId:"entry-002",idempotencyKey:"second-entry"})),BadRequestException);
+  const withHidden=[...valid.entries];
+  Object.defineProperty(withHidden,"unexpected",{value:true,enumerable:false});
+  assert.throws(()=>appendStudentLedgerEntry({...valid,entries:withHidden},entry({entryId:"entry-002",idempotencyKey:"second-entry"})),BadRequestException);
+});
