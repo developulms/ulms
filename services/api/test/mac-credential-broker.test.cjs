@@ -59,3 +59,27 @@ test("fails closed when no approved secret-manager adapter is configured", async
     /not configured/
   );
 });
+
+test("rejects proxy and accessor-backed credential scopes without executing attacker code", async () => {
+  let trapCalls = 0;
+  let getterCalls = 0;
+  const broker = new MacCredentialBroker({
+    async resolve() { throw new Error("resolver must not be called"); }
+  });
+  const hostile = new Proxy({}, {
+    getPrototypeOf() { trapCalls += 1; throw new Error("prototype trap"); },
+    ownKeys() { trapCalls += 1; throw new Error("keys trap"); },
+    getOwnPropertyDescriptor() { trapCalls += 1; throw new Error("descriptor trap"); }
+  });
+  await assert.rejects(broker.withCredential(reference, hostile, async () => undefined), /Credential scope is invalid/);
+  const accessorScope = Object.defineProperties({}, {
+    tenantId: { enumerable: true, get() { getterCalls += 1; return scope.tenantId; } },
+    providerId: { enumerable: true, value: scope.providerId },
+    accountId: { enumerable: true, value: scope.accountId },
+    environment: { enumerable: true, value: scope.environment },
+    permission: { enumerable: true, value: scope.permission }
+  });
+  await assert.rejects(broker.withCredential(reference, accessorScope, async () => undefined), /data properties/);
+  assert.equal(trapCalls, 0);
+  assert.equal(getterCalls, 0);
+});
