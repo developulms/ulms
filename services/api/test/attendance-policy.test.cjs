@@ -137,7 +137,7 @@ test("rejects Proxy-backed, sparse, oversized and accessor permission arrays", (
 });
 
 test("rejects proxied and invalid Date values without throwing", () => {
-  const proxiedDate = new Proxy(start, {});
+  const proxiedDate = new Proxy(start, { getPrototypeOf() { throw new Error("date proxy trap"); } });
   assert.deepEqual(evaluateAttendanceRecording(input({ now: proxiedDate })), { allowed: false, code: "INVALID_INPUT" });
   assert.deepEqual(evaluateAttendanceRecording(input({ now: new Date(Number.NaN) })), { allowed: false, code: "INVALID_INPUT" });
 });
