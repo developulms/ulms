@@ -67,6 +67,12 @@ test("requires canonical valid UTC timestamps and issue time after settlement", 
     ...valid, issuedAt: "2026-02-30T10:15:00.000Z"
   }), TypeError);
   assert.throws(() => createVerifiedPaymentReceipt({
+    ...valid, issuedAt: "2026-12-22T10:15:00Z"
+  }), /canonical UTC timestamp/);
+  assert.throws(() => createVerifiedPaymentReceipt({
+    ...valid, issuedAt: "2026-12-22T10:15:00.0Z"
+  }), /canonical UTC timestamp/);
+  assert.throws(() => createVerifiedPaymentReceipt({
     ...valid, settlement: { ...valid.settlement, settledAt: "2026-12-22" }
   }), TypeError);
 });
