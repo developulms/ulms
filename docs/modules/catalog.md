@@ -205,3 +205,8 @@ The 91-module scope and 16 workstreams remain intact. No module is promoted to f
 ## MAC deployment worker lease history — 2026-12-28
 
 Development PR #1297 adds an append-only `leaseHistory` record for every successful MAC deployment worker lease claim and reclaim. Each entry binds worker identity, fencing token, claim time, expiry and previous fencing token; the record update and enriched transactional outbox event commit in the same MongoDB transaction. Replica-set integration assertions cover both the initial claim and a later reclaim. This is a MAC deployment auditability increment only: persistent worker polling, deployment-step execution, provider adapters, credential resolution, approval integration, retries/dead-letter handling, rollback execution and full staging/production acceptance remain open. MAC-003/MAC-004 remain In Progress and Not verified.
+
+
+## FIN student-account ledger current-state validation — 2026-12-28
+
+Development PR #1298 adds a detached, strict validation snapshot for the existing student-account ledger before appending a new entry. It validates tenant/account/currency scope, entry shapes and identifiers, timestamps, duplicate identifiers/idempotency keys, historical balance recomputation and reversal integrity; rejects Proxy/accessor/inherited/decorated or inconsistent state and snapshots entries before further policy operations. Regression tests cover hostile current state, forged balances, mutable historical entries and invalid reversal history. This remains a pure policy increment: durable tenant-scoped idempotency reservation, persisted ledger writes, audit/outbox atomicity, authorization and replica-set/browser acceptance remain open. FIN-002 remains In Progress and Not verified.
