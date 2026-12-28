@@ -6,8 +6,8 @@ const ENVIRONMENTS=new Set(["development","preview","production"]);
 const FIELDS=["configSetId","revisionId","revision","scope","environment","vercelTeamRef","vercelProjectRef","actorId","approverId","approvedAt","changedAt","reason","values"];
 function fail():never{throw new Error("Platform configuration revision is invalid.");}
 function record(value:unknown,allowed:readonly string[]):Record<string,unknown>{
- if(!value||typeof value!=="object"||Array.isArray(value))return fail();
  try{
+  if(!value||typeof value!=="object"||Array.isArray(value))return fail();
   const proto=Object.getPrototypeOf(value);if(proto!==Object.prototype&&proto!==null)return fail();
   const keys=Reflect.ownKeys(value);if(keys.some(k=>typeof k!=="string"||!allowed.includes(k)))return fail();
   const out:Record<string,unknown>=Object.create(null) as Record<string,unknown>;
@@ -16,8 +16,8 @@ function record(value:unknown,allowed:readonly string[]):Record<string,unknown>{
  }catch{return fail();}
 }
 function array(value:unknown):unknown[]{
- if(!Array.isArray(value)||Object.getPrototypeOf(value)!==Array.prototype)return fail();
- try{const keys=Reflect.ownKeys(value),length=value.length;if(keys.some(k=>k!=="length"&&(typeof k!=="string"||!/^(0|[1-9]\d*)$/.test(k))))return fail();
+ try{if(!Array.isArray(value)||Object.getPrototypeOf(value)!==Array.prototype)return fail();
+  const keys=Reflect.ownKeys(value),length=value.length;if(keys.some(k=>k!=="length"&&(typeof k!=="string"||!/^(0|[1-9]\d*)$/.test(k))))return fail();
   const out:unknown[]=[];for(let i=0;i<length;i++){const d=Object.getOwnPropertyDescriptor(value,String(i));if(!d||!d.enumerable||!Object.prototype.hasOwnProperty.call(d,"value"))return fail();out.push(d.value);}
   if(keys.length!==length+1)return fail();return out;
  }catch{return fail();}
@@ -63,7 +63,9 @@ export function createPlatformConfigRevision(input:PlatformConfigRevisionInput,n
 }
 /** Returns a safe deployment intent. Secret material is never accepted or emitted. */
 export function evaluatePlatformConfigPublication(input:PlatformConfigRevisionInput,now:Date=new Date()){
- if(input?.environment==="production"&&(!input.approverId||input.approverId===input.actorId||!input.approvedAt))
+ let raw:Record<string,unknown>;
+ try{raw=record(input,FIELDS);}catch{return Object.freeze({allowed:false as const,reason:"INVALID_REVISION" as const});}
+ if(raw.environment==="production"&&(!raw.approverId||raw.approverId===raw.actorId||!raw.approvedAt))
   return Object.freeze({allowed:false as const,reason:"APPROVAL_REQUIRED" as const});
  let revision;try{revision=createPlatformConfigRevision(input,now);}catch{return Object.freeze({allowed:false as const,reason:"INVALID_REVISION" as const});}
  if(revision.environment==="production"&&(!revision.approverId||revision.approverId===revision.actorId||!revision.approvedAt))
