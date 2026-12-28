@@ -21,3 +21,4 @@ No IndexedDB queue, Service Worker, encryption, device keys, network retry, serv
 ## Acceptance
 
 Test offline persistence and recovery in real browsers/devices; prove tenant/device isolation, key revocation, schema migrations, quota exhaustion behavior, duplicate replay idempotency, server-version conflict resolution, atomic domain/audit/outbox writes and replica-set failover.
+\n\n### Field-path safety hardening\n\nChanged-field paths are treated as structured dotted paths. Empty path segments and prototype-sensitive segments (`constructor`, `prototype`, and `__proto__`) are rejected before overlap analysis, preventing unsafe field names from reaching downstream merge handlers. This policy remains advisory: callers must still authorize, revalidate and persist mutations transactionally.\n
