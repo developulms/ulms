@@ -33,7 +33,7 @@ test("normalizes an immutable tenant/program/cohort/term fee schedule in integer
 
 test("rejects malformed scope, currency, dates, version and unsupported fields", () => {
   for (const overrides of [
-    { tenantId: "" }, { programId: "../other" }, { currency: "eur" },
+    { tenantId: "" }, { programId: "../other" }, { currency: "eur" }, { currency: "ZZZ" },
     { effectiveFrom: "2027-02-30" }, { effectiveTo: "2026-12-31" },
     { version: 2 }, { unexpected: true }
   ]) assert.throws(() => input(overrides), BadRequestException);
