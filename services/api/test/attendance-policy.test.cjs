@@ -147,3 +147,12 @@ test("rejects unknown optional values and freezes every decision", () => {
   const decision = evaluateAttendanceRecording(input());
   assert.equal(Object.isFrozen(decision), true);
 });
+
+
+test("rejects revoked Proxy permission arrays without throwing", () => {
+  const { proxy, revoke } = Proxy.revocable(["attendance.mark"], {});
+  revoke();
+  assert.deepEqual(evaluateAttendanceRecording(input({ actorPermissions: proxy })), {
+    allowed: false, code: "INVALID_INPUT"
+  });
+});
