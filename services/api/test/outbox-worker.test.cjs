@@ -128,3 +128,44 @@ test("generic outbox batch requires dispatch and audit but not agent execution p
   assert.equal(state.dispatchCalls, 1);
   assert.equal(state.auditRecords.length, 2);
 });
+
+test("outbox worker does not dispatch when the started audit record cannot be written", async () => {
+  const auditError = new Error("audit store unavailable");
+  const workerContext = new SystemWorkerContextService({ verify: async () => identity() });
+  const audit = { append: async () => { throw auditError; } };
+  let dispatchCalls = 0;
+  const dispatcher = { dispatchBatch: async () => { dispatchCalls += 1; return { claimed: 0, published: 0, retried: 0, deadLettered: 0 }; } };
+  const worker = new OutboxWorkerService(workerContext, audit, dispatcher);
+
+  await assert.rejects(worker.dispatchBatch("signed-worker-credential"), error => error === auditError);
+  assert.equal(dispatchCalls, 0);
+  assert.equal(workerContext.current(), undefined);
+});
+
+test("outbox worker surfaces success-audit failure after dispatch without misreporting a successful audit", async () => {
+  const auditError = new Error("success audit unavailable");
+  const auditRecords = [];
+  const workerContext = new SystemWorkerContextService({ verify: async () => identity() });
+  const audit = {
+    append: async (...record) => {
+      auditRecords.push(record);
+      if (record[3] === "succeeded") throw auditError;
+    }
+  };
+  let dispatchCalls = 0;
+  const dispatcher = {
+    dispatchBatch: async () => {
+      dispatchCalls += 1;
+      return { claimed: 1, published: 1, retried: 0, deadLettered: 0 };
+    }
+  };
+  const worker = new OutboxWorkerService(workerContext, audit, dispatcher);
+
+  await assert.rejects(worker.dispatchBatch("signed-worker-credential"), error => error === auditError);
+  assert.equal(dispatchCalls, 1);
+  assert.deepEqual(auditRecords, [
+    ["outbox.dispatch", "outbox-batch", "batch-correlation-1", "started"],
+    ["outbox.dispatch", "outbox-batch", "batch-correlation-1", "succeeded"]
+  ]);
+  assert.equal(workerContext.current(), undefined);
+});
