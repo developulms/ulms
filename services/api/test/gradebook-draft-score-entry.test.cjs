@@ -602,3 +602,14 @@ test("review queue excludes records belonging to another tenant even when offeri
   assert.deepEqual(result.items.map(item => item._id), ["assessment-1"]);
   assert.ok(result.items.every(item => item.tenantId === undefined));
 });
+
+
+test("gradebook service rejects non-string offering identifiers without coercion", async () => {
+  const { service, run, events } = setup({ assessmentStatus: "submitted" });
+  let coerced = false;
+  const hostile = { toString() { coerced = true; return "offering-1"; } };
+  await assert.rejects(run(() => service.listReviewQueue(hostile)), BadRequestException);
+  await assert.rejects(run(() => service.listReviewQueue(Symbol("offering-1"))), BadRequestException);
+  assert.equal(coerced, false, "untrusted identifier objects are never coerced");
+  assert.equal(events.length, 0, "invalid identifiers do not trigger reads or audit events");
+});
