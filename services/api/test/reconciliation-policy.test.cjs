@@ -108,3 +108,13 @@ test("uses locale-independent code-point ordering for line IDs and currency tota
   assert.deepEqual(preview.lines.map(item => item.lineId), ["A-1", "a-10", "a-2"]);
   assert.deepEqual(preview.totalsByCurrency.map(item => item.currency), ["EUR", "GBP", "USD"]);
 });
+
+
+test("rejects three-letter currency-shaped values that are not supported ISO 4217 codes", () => {
+  assert.throws(() => createReconciliationPreview({
+    settlementLines: [line({ currency: "ZZZ" })], sourceRecords: []
+  }), /supported ISO 4217/);
+  assert.throws(() => createReconciliationPreview({
+    settlementLines: [], sourceRecords: [source({ currency: "ZZZ" })]
+  }), /supported ISO 4217/);
+});
