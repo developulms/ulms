@@ -47,7 +47,7 @@ function allow(action: "record" | "correct" | "unchanged", status: AttendanceSta
   return Object.freeze({ allowed: true, action, status });
 }
 function safeDate(value: unknown): value is Date {
-  if (!(value instanceof Date) || utilTypes.isProxy(value)) return false;
+  if (utilTypes.isProxy(value) || !(value instanceof Date)) return false;
   try { return Number.isFinite(Date.prototype.getTime.call(value)); } catch { return false; }
 }
 function snapshotPermissions(value: unknown): readonly string[] | undefined {
