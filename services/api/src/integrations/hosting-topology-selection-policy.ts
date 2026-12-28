@@ -1,3 +1,4 @@
+import { types as utilTypes } from "node:util";
 import { createHostingProviderManifest } from "./hosting-orchestration-policy";
 
 const ENVIRONMENTS = new Set(["development", "preview", "staging", "production"]);
@@ -24,9 +25,27 @@ type WorkloadComponent = {
 };
 
 function plainRecord(value: unknown): value is Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  if (!value || typeof value !== "object" || Array.isArray(value) || utilTypes.isProxy(value)) return false;
   const prototype = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
+  if (prototype !== Object.prototype && prototype !== null) return false;
+  return Reflect.ownKeys(value).every(key => {
+    if (typeof key !== "string") return false;
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    return Boolean(descriptor && descriptor.enumerable && Object.prototype.hasOwnProperty.call(descriptor, "value"));
+  });
+}
+
+function snapshotArray(value: unknown, maximum: number): unknown[] | null {
+  if (!Array.isArray(value) || utilTypes.isProxy(value) || value.length < 1 || value.length > maximum) return null;
+  const keys = Reflect.ownKeys(value);
+  if (keys.length !== value.length + 1 || !keys.includes("length")) return null;
+  const snapshot: unknown[] = [];
+  for (let index = 0; index < value.length; index += 1) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+    if (!descriptor || !descriptor.enumerable || !Object.prototype.hasOwnProperty.call(descriptor, "value")) return null;
+    snapshot.push(descriptor.value);
+  }
+  return snapshot;
 }
 
 function exactKeys(value: Record<string, unknown>, allowed: readonly string[]): boolean {
@@ -42,6 +61,13 @@ function normalizeProvider(value: unknown): ProviderManifest {
     throw new TypeError("A versioned provider manifest is required.");
   }
   const raw = Object.fromEntries(Object.entries(value).filter(([key]) => key !== "schemaVersion"));
+  const regions = snapshotArray(raw.regions, 100);
+  const resourceTypes = snapshotArray(raw.resourceTypes, 10);
+  const capabilities = snapshotArray(raw.capabilities, 22);
+  if (!regions || !resourceTypes || !capabilities) throw new TypeError("Provider manifest arrays must be dense, bounded data arrays.");
+  raw.regions = regions;
+  raw.resourceTypes = resourceTypes;
+  raw.capabilities = capabilities;
   return { schemaVersion: 1, ...createHostingProviderManifest(raw) };
 }
 
@@ -59,38 +85,37 @@ function covers(provider: ProviderManifest, component: WorkloadComponent): boole
  * discovery, certification, credential validation, or deployment approval.
  */
 export function selectHostingTopology(providerInputs: unknown, request: unknown) {
-  if (!Array.isArray(providerInputs) || providerInputs.length < 1 || providerInputs.length > MAX_PROVIDERS) {
-    throw new TypeError("A bounded provider inventory is required.");
-  }
-  const providers = providerInputs.map(normalizeProvider).sort((a, b) => a.providerId.localeCompare(b.providerId));
+  const providerRows = snapshotArray(providerInputs, MAX_PROVIDERS);
+  if (!providerRows) throw new TypeError("A bounded provider inventory is required.");
+  const providers = providerRows.map(normalizeProvider).sort((a, b) => a.providerId.localeCompare(b.providerId));
   if (new Set(providers.map(provider => provider.providerId)).size !== providers.length) {
     throw new TypeError("Provider inventory contains duplicate provider identities.");
   }
   if (!plainRecord(request) || !exactKeys(request, ["environment", "components"]) ||
       typeof request.environment !== "string" || !ENVIRONMENTS.has(request.environment) ||
-      !Array.isArray(request.components) || request.components.length < 1 ||
-      request.components.length > MAX_COMPONENTS) {
+      !snapshotArray(request.components, MAX_COMPONENTS)) {
     throw new TypeError("Topology request is invalid.");
   }
 
-  const components: WorkloadComponent[] = request.components.map((value: unknown) => {
+  const componentRows = snapshotArray(request.components, MAX_COMPONENTS)!;
+  const components: WorkloadComponent[] = componentRows.map((value: unknown) => {
+    const requiredCapabilities = plainRecord(value) ? snapshotArray(value.requiredCapabilities, 22) : null;
     if (!plainRecord(value) || !exactKeys(value, ["componentId", "resourceType", "region", "requiredCapabilities"]) ||
         !identifier(value.componentId) ||
         typeof value.resourceType !== "string" ||
         !/^[a-z][a-z0-9-]{0,31}$/.test(value.resourceType) ||
         typeof value.region !== "string" ||
         !/^[a-z0-9][a-z0-9-]{0,31}$/.test(value.region) ||
-        !Array.isArray(value.requiredCapabilities) ||
-        value.requiredCapabilities.length < 1 || value.requiredCapabilities.length > 22 ||
-        value.requiredCapabilities.some((item: unknown) => typeof item !== "string" || !/^[a-z][a-z0-9-]{0,31}$/.test(item)) ||
-        new Set(value.requiredCapabilities).size !== value.requiredCapabilities.length) {
+        !requiredCapabilities ||
+        requiredCapabilities.some((item: unknown) => typeof item !== "string" || !/^[a-z][a-z0-9-]{0,31}$/.test(item)) ||
+        new Set(requiredCapabilities).size !== requiredCapabilities.length) {
       throw new TypeError("Topology workload component is invalid.");
     }
     return {
       componentId: value.componentId,
       resourceType: value.resourceType,
       region: value.region,
-      requiredCapabilities: [...value.requiredCapabilities].sort()
+      requiredCapabilities: [...requiredCapabilities].sort()
     };
   });
   if (new Set(components.map(component => component.componentId)).size !== components.length) {
