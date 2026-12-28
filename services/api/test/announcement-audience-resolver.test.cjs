@@ -89,3 +89,56 @@ test("rejects malformed audience selector identifiers before querying membership
   );
   assert.equal(f.calls.length, 0);
 });
+
+
+test("does not execute accessors or proxy traps on persisted membership records or role arrays", async () => {
+  let subjectGetterCalled = false;
+  const accessorSubject = { tenantId, status: "active", roles: ["STUDENT"] };
+  Object.defineProperty(accessorSubject, "subjectId", {
+    enumerable: true, get() { subjectGetterCalled = true; return "forged-student"; }
+  });
+
+  let rolesGetterCalled = false;
+  const accessorRoles = { tenantId, subjectId: "accessor-roles", status: "active" };
+  Object.defineProperty(accessorRoles, "roles", {
+    enumerable: true, get() { rolesGetterCalled = true; return ["STUDENT"]; }
+  });
+
+  let proxyTrapCalled = false;
+  const proxiedMembership = new Proxy({
+    tenantId, subjectId: "proxied-membership", status: "active", roles: ["STUDENT"]
+  }, { get() { proxyTrapCalled = true; throw new Error("membership getter trap"); } });
+
+  let roleTrapCalled = false;
+  const proxiedRoles = new Proxy(["STUDENT"], {
+    get() { roleTrapCalled = true; throw new Error("role getter trap"); }
+  });
+
+  const sparseRoles = ["STUDENT"];
+  sparseRoles.length = 2;
+
+  const f = setup([
+    accessorSubject,
+    accessorRoles,
+    proxiedMembership,
+    { tenantId, subjectId: "proxied-roles", status: "active", roles: proxiedRoles },
+    { tenantId, subjectId: "sparse-roles", status: "active", roles: sparseRoles },
+    { tenantId, subjectId: "valid-user", status: "active", roles: [] }
+  ]);
+  await assert.rejects(
+    f.resolver.resolve([{ kind: "ROLE", tenantId, targetId: "STUDENT" }]),
+    /no active tenant members/
+  );
+  assert.equal(subjectGetterCalled, false);
+  assert.equal(rolesGetterCalled, false);
+  assert.equal(proxyTrapCalled, false);
+  assert.equal(roleTrapCalled, false);
+});
+
+test("allows a direct explicit user match when a membership has no role assignments", async () => {
+  const f = setup([{ tenantId, subjectId: "user-3", status: "active" }]);
+  assert.deepEqual(
+    await f.resolver.resolve([{ kind: "USER", tenantId, targetId: "user-3" }]),
+    ["user-3"]
+  );
+});
