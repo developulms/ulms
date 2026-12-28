@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException } from "@nestjs/common";
+import { types as utilTypes } from "node:util";
 
 const IDENTIFIER=/^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$/;
 const IDEMPOTENCY=/^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$/;
@@ -15,7 +16,7 @@ export interface LibraryHold {
 }
 function fail(message:string):never{throw new BadRequestException(message);}
 function strictRecord(value:unknown,allowed:readonly string[],required:readonly string[],field:string):Record<string,unknown>{
-  if(typeof value!=="object"||value===null||Array.isArray(value))fail(field+" must be a plain object.");
+  if(utilTypes.isProxy(value)||typeof value!=="object"||value===null||Array.isArray(value))fail(field+" must be a plain object.");
   try{
     const prototype=Object.getPrototypeOf(value);
     if(prototype!==Object.prototype&&prototype!==null)fail(field+" must be a plain object.");
@@ -36,7 +37,7 @@ function strictRecord(value:unknown,allowed:readonly string[],required:readonly 
 function snapshotQueue(queue:readonly LibraryHold[],tenantId:string):readonly Pick<LibraryHold,"tenantId"|"holdId"|"memberId"|"itemId"|"idempotencyKey"|"placedAt"|"expiresAt"|"status">[]{
   const allowed=["tenantId","holdId","memberId","itemId","policyId","idempotencyKey","placedAt","expiresAt","queuePosition","status","version","assignedCopyId","readyAt","pickupDeadline","fulfilledAt","loanId","cancelledAt","expiredAt","events"] as const;
   try{
-    if(!Array.isArray(queue))fail("Trusted item queue must be an array.");
+    if(utilTypes.isProxy(queue)||!Array.isArray(queue))fail("Trusted item queue must be a non-proxy array.");
     const lengthDescriptor=Object.getOwnPropertyDescriptor(queue,"length");
     if(!lengthDescriptor||!("value" in lengthDescriptor)||!Number.isSafeInteger(lengthDescriptor.value)||lengthDescriptor.value<0||lengthDescriptor.value>5000)fail("Trusted item queue is invalid or exceeds its bound.");
     const result=[];
@@ -77,7 +78,7 @@ function assertEligibility(value:unknown,tenantId:string,memberId:string):void{
   if(e.tenantId!==tenantId||e.memberId!==memberId)fail("Member eligibility does not match the trusted tenant/member.");
   if(e.eligible!==true)fail(typeof e.reason==="string"&&e.reason.length?e.reason:"Member is not eligible to place holds.");
 }
-function assertTenant(current:LibraryHold,tenantId:string):void{if(current.tenantId!==tenantId)fail("Hold is outside the trusted tenant scope.");}
+function assertTenant(current:LibraryHold,tenantId:string):void{if(utilTypes.isProxy(current))fail("Hold must be a non-proxy trusted record.");if(current.tenantId!==tenantId)fail("Hold is outside the trusted tenant scope.");}
 function assertVersion(current:LibraryHold,expected:unknown):void{if(typeof expected!=="number"||!Number.isSafeInteger(expected)||expected<1)fail("expectedVersion must be a positive safe integer.");if(expected!==current.version)throw new ConflictException("Hold version is stale.");}
 function event(id:string,type:LibraryHoldEventType,actor:string,at:string,why:string,version:number):LibraryHoldEvent{return Object.freeze({eventId:id,type,actorId:actor,occurredAt:at,reason:why,version});}
 function plusDays(at:string,days:number):string{return new Date(Date.parse(at)+days*86400000).toISOString();}
