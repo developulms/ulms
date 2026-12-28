@@ -91,6 +91,10 @@ test("offline store identity cannot be retargeted by later caller mutation", asy
   identity.subjectId = "user-2";
   await originalScope.put("public-notice", "notice-1", { title: "Campus closure" });
   assert.equal((await originalScope.get("public-notice", "notice-1"))?.payload.title, "Campus closure");
+  const stored = [...indexedDB.database.rows.values()][0];
+  assert.equal(stored.tenantId, "university-a");
+  assert.equal(stored.subjectId, "user-1");
+  assert.equal(stored.scope, "university-a\\u0000user-1");
   const changedScope = createOfflineDataStore(identity, { indexedDB, now: () => 10000 });
   assert.equal(await changedScope.get("public-notice", "notice-1"), null);
   await originalScope.close();
