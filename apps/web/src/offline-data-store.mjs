@@ -132,7 +132,8 @@ function recordId(scope, category, key) {
 }
 
 export function createOfflineDataStore(identity, options = {}) {
-  const identitySnapshot = identityScope(identity);\n  const scope = identitySnapshot.scope;
+  const identitySnapshot = identityScope(identity);
+  const scope = identitySnapshot.scope;
   const factory = options.indexedDB ?? globalThis.indexedDB;
   const now = options.now ?? (() => Date.now());
   let databasePromise;
@@ -153,8 +154,8 @@ export function createOfflineDataStore(identity, options = {}) {
     const transaction = db.transaction(STORE, "readwrite");
     const completion = transactionDone(transaction);
     transaction.objectStore(STORE).put({
-      id: recordId(scope, category, safeKey), scope, tenantId: identity.tenantId,
-      subjectId: identity.subjectId, category, key: safeKey, payload: safePayload, createdAt, expiresAt
+      id: recordId(scope, category, safeKey), scope, tenantId: identitySnapshot.tenantId,
+      subjectId: identitySnapshot.subjectId, category, key: safeKey, payload: safePayload, createdAt, expiresAt
     });
     await completion;
     return { category, key: safeKey, createdAt, expiresAt };
