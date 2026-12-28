@@ -1,5 +1,12 @@
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
-const FIELD_SEGMENT = /^[A-Za-z][A-Za-z0-9_-]{0,127}$/;\nconst UNSAFE_FIELD_SEGMENTS = new Set(["constructor", "prototype", "__proto__"]);\nfunction isSafeFieldPath(value: string): boolean {\n  const segments = value.split(".");\n  return segments.length > 0 && segments.every(segment =>\n    FIELD_SEGMENT.test(segment) && !UNSAFE_FIELD_SEGMENTS.has(segment)\n  );\n}
+const FIELD_SEGMENT = /^[A-Za-z][A-Za-z0-9_-]{0,127}$/;
+const UNSAFE_FIELD_SEGMENTS = new Set(["constructor", "prototype", "__proto__"]);
+function isSafeFieldPath(value: string): boolean {
+  const segments = value.split(".");
+  return segments.length > 0 && segments.every(segment =>
+    FIELD_SEGMENT.test(segment) && !UNSAFE_FIELD_SEGMENTS.has(segment)
+  );
+}
 const RESOURCE_TYPES = new Set([
   "grade", "transcript", "financial_ledger", "identity", "enrollment",
   "attendance", "assessment", "draft_note", "personal_preference"
