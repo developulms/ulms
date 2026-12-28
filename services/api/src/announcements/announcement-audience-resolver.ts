@@ -12,6 +12,14 @@ interface TenantMembership {
 }
 
 const MAX_RECIPIENTS = 5_000;
+const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+const ROLE_CODE = /^[A-Za-z][A-Za-z0-9._:-]{0,63}$/;
+const MAX_ROLES_PER_MEMBERSHIP = 200;
+
+function validMembershipRoles(value: unknown): value is string[] {
+  return Array.isArray(value) && value.length <= MAX_ROLES_PER_MEMBERSHIP &&
+    value.every(role => typeof role === "string" && ROLE_CODE.test(role));
+}
 
 /**
  * Resolve only explicit role and individual-user selectors against active
@@ -37,9 +45,9 @@ export class AnnouncementAudienceResolver {
       if (!scope || typeof scope !== "object" || scope.tenantId !== tenantId) {
         throw new ForbiddenException("The announcement audience is outside the authenticated tenant.");
       }
-      if (scope.kind === "ROLE" && typeof scope.targetId === "string" && scope.targetId.trim()) {
+      if (scope.kind === "ROLE" && typeof scope.targetId === "string" && IDENTIFIER.test(scope.targetId)) {
         roleIds.push(scope.targetId);
-      } else if (scope.kind === "USER" && typeof scope.targetId === "string" && scope.targetId.trim()) {
+      } else if (scope.kind === "USER" && typeof scope.targetId === "string" && IDENTIFIER.test(scope.targetId)) {
         userIds.push(scope.targetId);
       } else {
         throw new ServiceUnavailableException(
@@ -67,11 +75,15 @@ export class AnnouncementAudienceResolver {
     if (rows.length > MAX_RECIPIENTS) {
       throw new ServiceUnavailableException("The resolved announcement audience exceeds the safe batch limit.");
     }
-    const resolved = [...new Set(rows.filter(row =>
-      row.tenantId === tenantId && row.status === "active" &&
-      typeof row.subjectId === "string" && row.subjectId.length > 0 &&
-      ((Array.isArray(row.roles) && row.roles.some(role => roles.includes(role))) || users.includes(row.subjectId))
-    ).map(row => row.subjectId))].sort();
+    // Persisted membership documents are untrusted at the final delivery boundary.
+    // Malformed subject IDs are never emitted, and malformed role arrays cannot
+    // qualify a member through a role selector.
+    const resolved = [...new Set(rows.filter(row => {
+      if (row.tenantId !== tenantId || row.status !== "active" ||
+          typeof row.subjectId !== "string" || !IDENTIFIER.test(row.subjectId)) return false;
+      const roleMatch = validMembershipRoles(row.roles) && row.roles.some(role => roles.includes(role));
+      return roleMatch || users.includes(row.subjectId);
+    }).map(row => row.subjectId))].sort();
 
     if (resolved.length === 0) {
       throw new ServiceUnavailableException("The explicit announcement audience resolves to no active tenant members.");
