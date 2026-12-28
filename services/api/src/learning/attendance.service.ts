@@ -8,6 +8,8 @@ import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollection, TenantOwnedDocument } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { AcademicCourseOfferingDocument } from "../academic/course-offering.types";
+import { AcademicCalendarDocument } from "../academic/calendar.types";
+import { AcademicCalendarPolicyDocument } from "../academic/policies/calendar-policy.types";
 import { AcademicTermDependencyService } from "../academic/academic-term-dependency.service";
 import { evaluateAttendanceRecording } from "./attendance-policy";
 import type { AttendanceStatus } from "./attendance-policy";
@@ -67,6 +69,12 @@ export class AttendanceService {
   private get offerings(): TenantMongoCollection<AcademicCourseOfferingDocument> {
     return this.collections.forCollection("academic_course_offerings");
   }
+  private get calendars(): TenantMongoCollection<AcademicCalendarDocument> {
+    return this.collections.forCollection("academic_calendars");
+  }
+  private get calendarPolicies(): TenantMongoCollection<AcademicCalendarPolicyDocument> {
+    return this.collections.forCollection("academic_calendar_policies");
+  }
   private get resources(): TenantMongoCollection<InstitutionalResource> {
     return this.collections.forCollection("tenant_resource_registry");
   }
@@ -109,6 +117,81 @@ export class AttendanceService {
     if (!ID.test(calendarId) || !/^[A-Z0-9_-]{1,24}$/.test(termCode)) throw new ConflictException("The course offering academic-term reference is invalid.");
     return { calendarId, termCode };
   }
+  private localDayOrdinal(value: Date, timezone: string): number {
+    if (!(value instanceof Date) || !Number.isFinite(value.getTime())) {
+      throw new ConflictException("The academic calendar contains an invalid date.");
+    }
+    const parts = new Intl.DateTimeFormat("en", {
+      timeZone: timezone, year: "numeric", month: "numeric", day: "numeric"
+    }).formatToParts(value);
+    const part = (type: "year" | "month" | "day") =>
+      Number(parts.find(entry => entry.type === type)?.value);
+    const year = part("year");
+    const month = part("month");
+    const day = part("day");
+    if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day) ||
+      month < 1 || month > 12 || day < 1 || day > 31) {
+      throw new ConflictException("The academic calendar timezone or date is invalid.");
+    }
+    return Date.UTC(year, month - 1, day) / 86400000;
+  }
+
+  private async assertSessionCalendarWindow(
+    calendarId: string,
+    termCode: string,
+    startsAt: Date,
+    endsAt: Date,
+    session: import("mongodb").ClientSession
+  ): Promise<void> {
+    const calendar = await this.calendars.findOne({ _id: calendarId }, session);
+    if (!calendar || calendar.status !== "published") {
+      throw new ConflictException("Attendance requires a published academic calendar.");
+    }
+    const term = calendar.terms.find(candidate => candidate.code === termCode);
+    if (!term || (term.status !== "scheduled" && term.status !== "active")) {
+      throw new ConflictException("Attendance can only be scheduled within a scheduled or active academic term.");
+    }
+    let sessionStartDay: number;
+    let sessionEndDay: number;
+    let termStartDay: number;
+    let termEndDay: number;
+    try {
+      sessionStartDay = this.localDayOrdinal(startsAt, calendar.timezone);
+      sessionEndDay = this.localDayOrdinal(endsAt, calendar.timezone);
+      termStartDay = this.localDayOrdinal(term.startDate, calendar.timezone);
+      termEndDay = this.localDayOrdinal(term.endDate, calendar.timezone);
+    } catch {
+      throw new ConflictException("The academic calendar timezone or term dates are invalid.");
+    }
+    if (sessionStartDay < termStartDay || sessionEndDay > termEndDay) {
+      throw new ConflictException("Attendance sessions must fall entirely within their academic term.");
+    }
+
+    if (!calendar.policyRef) return;
+    const policy = await this.calendarPolicies.findOne({ _id: calendar.policyRef.policyId }, session);
+    if (!policy || policy.policyCode !== calendar.policyRef.policyCode ||
+      policy.version !== calendar.policyRef.version || policy.timezone !== calendar.timezone ||
+      (policy.status !== "published" && policy.status !== "retired")) {
+      throw new ConflictException("The academic calendar's pinned date policy is unavailable or inconsistent.");
+    }
+    for (const holiday of policy.holidays) {
+      let holidayStartDay: number;
+      let holidayEndDay: number;
+      try {
+        holidayStartDay = this.localDayOrdinal(holiday.startDate, calendar.timezone);
+        holidayEndDay = this.localDayOrdinal(holiday.endDate, calendar.timezone);
+      } catch {
+        throw new ConflictException("The pinned academic calendar policy contains an invalid holiday date.");
+      }
+      if (holidayStartDay > holidayEndDay) {
+        throw new ConflictException("The pinned academic calendar policy contains an invalid holiday range.");
+      }
+      if (sessionStartDay <= holidayEndDay && sessionEndDay >= holidayStartDay) {
+        throw new ConflictException("Attendance sessions cannot be scheduled during an institutional holiday.");
+      }
+    }
+  }
+
   private expectedTimestamp(value: unknown): Date {
     if (typeof value !== "string" || !Number.isFinite(Date.parse(value))) throw new BadRequestException("A valid expectedUpdatedAt timestamp is required.");
     const date = new Date(value);
@@ -139,11 +222,14 @@ export class AttendanceService {
       const offering = await this.offerings.findOne({ _id: value.courseOfferingId, status: "active" }, session);
       if (!offering) throw new NotFoundException("An active course offering in this tenant is required.");
       const { calendarId, termCode } = this.parseTermReference(offering.academicTermId);
+      const startsAt = new Date(value.startsAt);
+      const endsAt = new Date(value.endsAt);
+      await this.assertSessionCalendarWindow(calendarId, termCode, startsAt, endsAt, session);
       const now = new Date();
       const document: AttendanceSessionDocument = {
         _id: randomUUID(), tenantId: context.tenantId, courseOfferingId: offering._id,
-        calendarId, termCode, title: value.title, startsAt: new Date(value.startsAt),
-        endsAt: new Date(value.endsAt), status: "scheduled", revision: 1,
+        calendarId, termCode, title: value.title, startsAt,
+        endsAt, status: "scheduled", revision: 1,
         createdBy: context.subjectId, updatedBy: context.subjectId, createdAt: now, updatedAt: now
       };
       await this.sessions.insertOne(document, session);
