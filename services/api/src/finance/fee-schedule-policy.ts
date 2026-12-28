@@ -1,7 +1,7 @@
 import { BadRequestException } from "@nestjs/common";
 
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$/;
-const CURRENCY = /^[A-Z]{3}$/;
+const ISO_4217_CURRENCIES = new Set(Intl.supportedValuesOf("currency"));
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export type FeeScheduleStatus = "draft" | "published" | "retired";
@@ -72,8 +72,8 @@ export function normalizeFeeSchedule(input: unknown): FeeSchedule {
   if (typeof input.version !== "number" || !Number.isSafeInteger(input.version) || input.version !== 1) {
     throw new BadRequestException("A new fee schedule must start at version 1.");
   }
-  if (typeof input.currency !== "string" || !CURRENCY.test(input.currency)) {
-    throw new BadRequestException("Currency must be a three-letter uppercase code; verify ISO 4217 membership against the tenant regional-currency registry.");
+  if (typeof input.currency !== "string" || !ISO_4217_CURRENCIES.has(input.currency)) {
+    throw new BadRequestException("Currency must be a supported ISO 4217 code; tenant regional-currency authorization is enforced by the service layer.");
   }
   const effectiveFrom = dateOnly(input.effectiveFrom, "effectiveFrom");
   const effectiveTo = input.effectiveTo === undefined || input.effectiveTo === null ? null : dateOnly(input.effectiveTo, "effectiveTo");
