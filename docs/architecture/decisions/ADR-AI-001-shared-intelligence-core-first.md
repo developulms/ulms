@@ -113,3 +113,23 @@ Independent product discovery, UX design and safe domain-specific work may proce
 ## Review triggers
 
 Revisit this ADR if the ULMS platform foundation changes materially, new standards alter integration requirements, a selected component becomes unmaintained or insecure, institutional governance changes, or measured African pilot evidence contradicts current design assumptions.
+
+
+## Canonical five-layer architecture and product naming
+
+This ADR is subordinate to the user's confirmed product identity and five-layer reference architecture:
+- **ULMS** remains the original University Learning Management System and institutional platform identity.
+- **ULMS AI Education Ecosystem** is the overall multi-institution, multi-tenant, multi-campus AI ecosystem, positioned as **“One Connected University AI Ecosystem.”**
+- **ULMS AI Lecturer** is the named AI teaching product within **AI Teacher & Classroom**; it is not the name of the overall ecosystem.
+- ODEI and OIPTECH terminology from reference proposals is not adopted as ULMS platform or product naming.
+
+The canonical five layers are:
+1. Education product layer: AI Teacher & Classroom (ULMS AI Lecturer), AI Curriculum & Discovery, AI Exams & Assessment, AI Admissions, Programme Matching, Essay Coach, Career Intelligence, Student Support, Research Intelligence and Institutional Intelligence.
+2. Shared ULMS Intelligence Core: AI Orchestration Engine, Knowledge & RAG Infrastructure, Learner Intelligence, Identity/Access/Consent, Credentialing OS, AI Safety & Governance, Analytics & Evaluation, Model Gateway & Metering.
+3. Universal Service Execution Fabric: APIs, Agents, MCP, Connectors, Payments, Notifications, Events and Integrations.
+4. ULMS institutional platform: MongoDB, Identity, SIS, Academic Records, Finance, Courses, Storage, MAC, Workers and Audit.
+5. Delivery channels: Web, PWA, Mobile, Voice, Messaging, Institutional Dashboards and Offline Learning.
+
+These layers are one connected system. The broader 15-product catalogue is retained as a detailed product-planning portfolio and mapped into the ten principal product domains; it must not be interpreted as fifteen independent applications or fifteen separate infrastructure stacks. MongoDB remains the primary database. The Universal Service Execution Fabric mediates integrations and actions; it does not bypass ULMS domain authorization or create a second system of record.
+
+The canonical architecture blueprint is [ULMS AI Education Ecosystem — Canonical Architecture and Implementation Blueprint](../ULMS-AI-Education-Ecosystem-Canonical-Architecture.md). The research register contains the expanded product, data, agent, learner journey, Africa-first, pilot, business-model and acceptance mapping.
