@@ -78,3 +78,33 @@ test("create rejects sparse, accessor-backed and proxy-backed catalog arrays", a
   assert.equal(calls.inserted.length, 0);
   assert.equal(calls.events.length, 0);
 });
+
+test("create validates ISBN-10 and ISBN-13 checksums and stores canonical values", async () => {
+  const { service, calls } = createHarness();
+  const valid10 = await service.create({
+    accessionNumber: "LIB-0010", title: "ISBN-10", creators: ["Author"], materialType: "book", isbn: "0-306-40615-2"
+  });
+  const valid13 = await service.create({
+    accessionNumber: "LIB-0011", title: "ISBN-13", creators: ["Author"], materialType: "book", isbn: "978-0-306-40615-7"
+  });
+  assert.equal(valid10.isbn, "0306406152");
+  assert.equal(valid13.isbn, "9780306406157");
+  for (const isbn of ["0306406153", "9780306406158", "1234567890", "978030640615", ""]) {
+    await assert.rejects(service.create({
+      accessionNumber: "LIB-0012", title: "Invalid ISBN", creators: ["Author"], materialType: "book", isbn
+    }), /ISBN-10 or ISBN-13 checksum/i);
+  }
+  assert.equal(calls.inserted.length, 2);
+});
+
+test("create rejects duplicate creators and subjects after normalization", async () => {
+  const { service, calls } = createHarness();
+  await assert.rejects(service.create({
+    accessionNumber: "LIB-0013", title: "Duplicate creators", creators: ["A. Author", " a. author "], materialType: "book"
+  }), /duplicate values/i);
+  await assert.rejects(service.create({
+    accessionNumber: "LIB-0014", title: "Duplicate subjects", creators: ["A. Author"], subjects: ["Networks", "networks"], materialType: "book"
+  }), /duplicate values/i);
+  assert.equal(calls.inserted.length, 0);
+  assert.equal(calls.events.length, 0);
+});
