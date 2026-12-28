@@ -74,7 +74,7 @@ function snapshotStudentLedger(value: unknown): StudentLedger {
     const tenantId = id(snapshot.tenantId, "ledger.tenantId");
     const accountId = id(snapshot.accountId, "ledger.accountId");
     if (typeof snapshot.currency !== "string" || !/^[A-Z]{3}$/.test(snapshot.currency)) return fail();
-    if (!Array.isArray(snapshot.entries) || !Number.isSafeInteger(snapshot.balanceMinor)) return fail();
+    if (!Array.isArray(snapshot.entries) || Object.getPrototypeOf(snapshot.entries) !== Array.prototype || !Number.isSafeInteger(snapshot.balanceMinor)) return fail();
     for (const key of Reflect.ownKeys(snapshot.entries)) {
       if (key === "length") continue;
       if (typeof key !== "string" || !/^(0|[1-9][0-9]*)$/.test(key) || Number(key) >= snapshot.entries.length) return fail();
