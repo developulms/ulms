@@ -137,3 +137,31 @@ test("rejects cross-tenant, malformed, duplicate-key and unreasoned reversals", 
     originalEntryId: "journal-2026-000001", idempotencyKey: "reversal-2026-000001", reason: "Approved correction", amount: 1
   }), /unsupported fields/);
 });
+
+
+test("rejects sparse, proxied and decorated posting arrays", () => {
+  const sparse = balanced();
+  sparse.postings = [sparse.postings[0], , sparse.postings[1]];
+  assert.throws(() => createBalancedLedgerEntry(sparse, tenantId), /dense native array/);
+
+  const proxied = balanced();
+  proxied.postings = new Proxy(proxied.postings, {});
+  assert.throws(() => createBalancedLedgerEntry(proxied, tenantId), /dense native array/);
+
+  const decorated = balanced();
+  decorated.postings.extra = "not-a-posting";
+  assert.throws(() => createBalancedLedgerEntry(decorated, tenantId), /dense native array/);
+
+  const accessor = balanced();
+  Object.defineProperty(accessor.postings, "1", {
+    configurable: true,
+    enumerable: true,
+    get: () => ({ accountId: "tuition-income", side: "credit", amountMinor: 12500, currency: "EUR" })
+  });
+  assert.throws(() => createBalancedLedgerEntry(accessor, tenantId), /indexed data values/);
+});
+
+test("rejects proxied ledger payload records before reading their properties", () => {
+  const payload = new Proxy(balanced(), {});
+  assert.throws(() => createBalancedLedgerEntry(payload, tenantId), /plain object/);
+});
