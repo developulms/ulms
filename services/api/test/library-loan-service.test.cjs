@@ -135,3 +135,15 @@ test("a different subject cannot return another borrower's loan without the libr
   assert.equal(returned.status,"returned");
   assert.equal(returned.updatedBy,"librarian-1");
 });
+
+test("loan concurrency tokens reject proxy reflection traps without executing them",async()=>{
+  const {service,run}=setup();
+  let trapCalls=0;
+  const hostile=new Proxy({},{
+    getPrototypeOf(){trapCalls+=1;throw new Error("prototype trap must not run");},
+    ownKeys(){trapCalls+=1;throw new Error("keys trap must not run");},
+    getOwnPropertyDescriptor(){trapCalls+=1;throw new Error("descriptor trap must not run");}
+  });
+  await assert.rejects(run(()=>service.renew("loan-1",hostile)),BadRequestException);
+  assert.equal(trapCalls,0);
+});
