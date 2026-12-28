@@ -323,3 +323,28 @@ test("tenant context rejects Proxy-backed entitlement lists and attribute record
       principal: { subjectId: "user-1", tenantIds: ["tenant-a"], attributes } }, () => undefined));
   }
 });
+
+test("tenant context rejects Proxy-backed and revoked authentication-context records before reflection", () => {
+  const service = new TenantContextService();
+  let invoked = false;
+  const hostile = new Proxy({ acr: "urn:ulms:aal2" }, {
+    getPrototypeOf() { invoked = true; throw new Error("authentication context prototype trap"); },
+    ownKeys() { invoked = true; throw new Error("authentication context keys trap"); },
+    getOwnPropertyDescriptor() { invoked = true; throw new Error("authentication context descriptor trap"); }
+  });
+  const revoked = Proxy.revocable({ amr: ["pwd", "mfa"] }, {});
+  revoked.revoke();
+
+  for (const authenticationContext of [hostile, revoked.proxy]) {
+    assert.throws(() => service.run({
+      tenantId: "tenant-a",
+      subjectId: "user-1",
+      principal: {
+        subjectId: "user-1",
+        tenantIds: ["tenant-a"],
+        authenticationContext
+      }
+    }, () => undefined));
+  }
+  assert.equal(invoked, false);
+});
