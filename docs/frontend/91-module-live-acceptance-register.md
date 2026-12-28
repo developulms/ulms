@@ -171,3 +171,7 @@ Development PR [#1288](https://github.com/developulms/ulms/pull/1288) merged to 
 ## OPS-001 privileged outbox worker regression increment — 2026-12-28
 
 Development PR [#1289](https://github.com/developulms/ulms/pull/1289) merged as `361c3e661b11c1ab71605a2500bf85270dcc5255`. Exact-head CodeQL, dependency review, TypeScript/JavaScript analysis, governance, production API image, workspace typecheck/build and full tests passed. Added regression tests for failure of the required started-audit append (dispatch must not run) and success-audit append (failure surfaced after dispatch; worker context cleared). Test-only increment; OPS-001 remains In Progress and Not verified.
+
+## FIN-004 canonical receipt timestamp increment — 2026-12-28
+
+Development PR [#1290](https://github.com/developulms/ulms/pull/1290) merged as `8d23a7330c3ae41b9aad114dcb0df055a90c9ca9`. Exact-head CodeQL, production API image, TypeScript/JavaScript analysis, dependency review, workspace install/typecheck/build and governance checks passed. Receipt timestamps now require canonical UTC `toISOString()` format with exactly three fractional-second digits; tests reject timestamps without milliseconds and noncanonical fractional precision. FIN-004 remains In Progress and Not verified: persisted settlement linkage, tenant-scoped receipt storage, unique indexes, atomic audit/outbox, authenticated issuance/retrieval, ledger reconciliation and replica-set/browser acceptance remain open.
