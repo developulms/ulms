@@ -116,3 +116,28 @@ test("rejects revoked Proxy records and changed-field arrays as controlled polic
  const revokedServer=Proxy.revocable(["title"],{});revokedServer.revoke();
  assert.throws(()=>evaluateOfflineConflict({...base,serverChangedFields:revokedServer.proxy}),TypeError);
 });
+
+
+test("rejects prototype-sensitive and malformed dotted field paths before merge decisions", () => {
+  for (const field of ["constructor", "prototype", "profile.constructor", "profile.prototype", "profile..name", "profile."]) {
+    assert.throws(() => evaluateOfflineConflict({
+      ...base,
+      serverVersion: 5,
+      localChangedFields: [field],
+      serverChangedFields: ["otherField"]
+    }), TypeError, field);
+    assert.throws(() => evaluateOfflineConflict({
+      ...base,
+      serverVersion: 5,
+      localChangedFields: ["safeField"],
+      serverChangedFields: [field]
+    }), TypeError, field);
+  }
+  const safe = evaluateOfflineConflict({
+    ...base,
+    serverVersion: 5,
+    localChangedFields: ["profile.displayName"],
+    serverChangedFields: ["profile.timezone"]
+  });
+  assert.equal(safe.decision, "MERGE_DISJOINT_FIELDS");
+});
