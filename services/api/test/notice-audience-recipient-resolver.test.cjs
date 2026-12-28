@@ -59,6 +59,19 @@ test("never returns malformed persisted membership subject identifiers", async (
   );
 });
 
+test("malformed or oversized persisted role assignments cannot qualify a recipient", async () => {
+  const malformed = setup([
+    { tenantId: "university-a", subjectId: "user-object-role", status: "active", roles: ["student", { $ne: null }] },
+    { tenantId: "university-a", subjectId: "user-invalid-role", status: "active", roles: ["student", "Not A Role"] },
+    { tenantId: "university-a", subjectId: "user-oversized-roles", status: "active", roles: Array.from({ length: 201 }, () => "student") }
+  ]);
+  await assert.rejects(
+    malformed.resolver.resolve({ ...audience, userIds: [] }),
+    error => error instanceof ServiceUnavailableException &&
+      /no active tenant members/.test(error.message)
+  );
+});
+
 test("all mode requires every populated selector dimension", async () => {
   const { resolver } = setup([
     { tenantId: "university-a", subjectId: "user-1", status: "active", roles: ["student"] },
