@@ -89,3 +89,61 @@ test("requires an explicit correction reason when replacing an existing attendan
     actorPermissions: correct
   })), { allowed: false, code: "CORRECTION_REASON_REQUIRED" });
 });
+
+
+test("rejects Proxy-backed attendance commands before invoking reflection traps", () => {
+  const { types } = require("node:util");
+  let invoked = false;
+  const hostile = new Proxy(input(), {
+    getPrototypeOf() { invoked = true; throw new Error("prototype trap"); },
+    ownKeys() { invoked = true; throw new Error("keys trap"); }
+  });
+  assert.equal(types.isProxy(hostile), true);
+  assert.deepEqual(evaluateAttendanceRecording(hostile), { allowed: false, code: "INVALID_INPUT" });
+  assert.equal(invoked, false);
+});
+
+test("rejects accessors, symbols, hidden fields and unsupported prototypes without invoking getters", () => {
+  let invoked = false;
+  const accessor = input();
+  Object.defineProperty(accessor, "requestedStatus", {
+    enumerable: true, get() { invoked = true; return "present"; }
+  });
+  assert.deepEqual(evaluateAttendanceRecording(accessor), { allowed: false, code: "INVALID_INPUT" });
+  const symbol = input();
+  symbol[Symbol("unexpected")] = true;
+  assert.deepEqual(evaluateAttendanceRecording(symbol), { allowed: false, code: "INVALID_INPUT" });
+  const hidden = input();
+  Object.defineProperty(hidden, "hidden", { enumerable: false, value: true });
+  assert.deepEqual(evaluateAttendanceRecording(hidden), { allowed: false, code: "INVALID_INPUT" });
+  const inherited = Object.assign(Object.create({ tenantId: "other-tenant" }), input());
+  assert.deepEqual(evaluateAttendanceRecording(inherited), { allowed: false, code: "INVALID_INPUT" });
+  assert.equal(invoked, false);
+});
+
+test("rejects Proxy-backed, sparse, oversized and accessor permission arrays", () => {
+  let invoked = false;
+  const proxyPermissions = new Proxy(["attendance.mark"], { getPrototypeOf() { invoked = true; throw new Error("trap"); } });
+  assert.deepEqual(evaluateAttendanceRecording(input({ actorPermissions: proxyPermissions })), { allowed: false, code: "INVALID_INPUT" });
+  const sparse = [];
+  sparse.length = 1;
+  assert.deepEqual(evaluateAttendanceRecording(input({ actorPermissions: sparse })), { allowed: false, code: "INVALID_INPUT" });
+  const oversized = Array(129).fill("attendance.mark");
+  assert.deepEqual(evaluateAttendanceRecording(input({ actorPermissions: oversized })), { allowed: false, code: "INVALID_INPUT" });
+  const accessor = ["attendance.mark"];
+  Object.defineProperty(accessor, "0", { enumerable: true, get() { invoked = true; return "attendance.mark"; } });
+  assert.deepEqual(evaluateAttendanceRecording(input({ actorPermissions: accessor })), { allowed: false, code: "INVALID_INPUT" });
+  assert.equal(invoked, false);
+});
+
+test("rejects proxied and invalid Date values without throwing", () => {
+  const proxiedDate = new Proxy(start, {});
+  assert.deepEqual(evaluateAttendanceRecording(input({ now: proxiedDate })), { allowed: false, code: "INVALID_INPUT" });
+  assert.deepEqual(evaluateAttendanceRecording(input({ now: new Date(Number.NaN) })), { allowed: false, code: "INVALID_INPUT" });
+});
+
+test("rejects unknown optional values and freezes every decision", () => {
+  assert.deepEqual(evaluateAttendanceRecording(input({ reason: 42 })), { allowed: false, code: "INVALID_INPUT" });
+  const decision = evaluateAttendanceRecording(input());
+  assert.equal(Object.isFrozen(decision), true);
+});
