@@ -83,3 +83,21 @@ test("rejects proxy and accessor-backed credential scopes without executing atta
   assert.equal(trapCalls, 0);
   assert.equal(getterCalls, 0);
 });
+
+test("accepts canonical colon-bearing tenant and account identifiers without double encoding", async () => {
+  const scoped = { ...scope, tenantId: "tenant:123", accountId: "account:01" };
+  const scopedReference = "vault://ulms/tenants/tenant:123/providers/aws/account:01/staging/deploy-token";
+  let calls = 0;
+  const broker = new MacCredentialBroker({
+    async resolve(value, requestedScope) {
+      calls += 1;
+      assert.equal(value, scopedReference);
+      assert.equal(requestedScope.tenantId, "tenant:123");
+      assert.equal(requestedScope.accountId, "account:01");
+      return new Uint8Array([7]);
+    }
+  });
+  const result = await broker.withCredential(scopedReference, scoped, async secret => secret[0]);
+  assert.equal(result, 7);
+  assert.equal(calls, 1);
+});
