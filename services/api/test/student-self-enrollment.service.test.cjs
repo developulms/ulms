@@ -213,3 +213,43 @@ test("privileged registry archival releases the matching enrolment term dependen
   assert.equal(calls.dependencies[0].input.dependencyType, "enrolment");
   assert.equal(calls.dependencies[0].input.dependencyId, enrollment._id);
 });
+
+
+test("student self-registration interprets registration start boundaries in the institution timezone", async () => {
+  const timezone = "America/Los_Angeles";
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(new Date());
+  const part = type => parts.find(item => item.type === type)?.value;
+  const localToday = [part("year"), part("month"), part("day")].join("-");
+  const [year, month, day] = localToday.split("-").map(Number);
+  // 02:00Z is still the previous calendar date in Los Angeles, while its
+  // UTC date is tomorrow. The institution's registration window is open today.
+  const boundary = new Date(Date.UTC(year, month - 1, day + 1, 2));
+  const { service, calls } = harness({
+    timezone,
+    registrationStartDate: boundary.toISOString(),
+    registrationEndDate: new Date(Date.UTC(year, month - 1, day + 2, 2)).toISOString()
+  });
+  const result = await service.createMyEnrollment({ courseOfferingId: "offering-1" });
+  assert.equal(result.status, "active");
+  assert.equal(calls.inserts.length, 1);
+});
+
+test("student self-registration rejects a registration end boundary whose institutional date has passed", async () => {
+  const timezone = "America/Los_Angeles";
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(new Date());
+  const part = type => parts.find(item => item.type === type)?.value;
+  const [year, month, day] = [part("year"), part("month"), part("day")].map(Number);
+  // The UTC date is today, but in Los Angeles this instant belongs to yesterday.
+  const expiredBoundary = new Date(Date.UTC(year, month - 1, day, 2));
+  const { service, calls } = harness({
+    timezone,
+    registrationStartDate: new Date(Date.UTC(year, month - 1, day - 10, 2)).toISOString(),
+    registrationEndDate: expiredBoundary.toISOString()
+  });
+  await assert.rejects(service.createMyEnrollment({ courseOfferingId: "offering-1" }), ConflictException);
+  assert.equal(calls.inserts.length, 0);
+});
