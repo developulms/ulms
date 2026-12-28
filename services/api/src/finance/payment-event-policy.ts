@@ -3,7 +3,7 @@ import { types as utilTypes } from "node:util";
 
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$/;
 const IDEMPOTENCY = /^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$/;
-const CURRENCY = /^[A-Z]{3}$/;
+const ISO_4217_CURRENCIES = new Set(Intl.supportedValuesOf("currency"));
 const VERIFICATION_METHODS = new Set(["webhook-signature","signed-payload","provider-api-readback"]);
 const MAX_EVENT_HISTORY = 10_000;
 export type PaymentStatus = "pending" | "authorized" | "captured" | "failed" | "cancelled" | "voided";
@@ -133,7 +133,7 @@ export function createPaymentIntent(input: unknown, trustedTenantId: unknown): P
     ["intentId","studentAccountId","providerId","providerAccountRef","amountMinor","currency","idempotencyKey","purposeRef","createdBy","createdAt","expiresAt"],
     ["intentId","studentAccountId","providerId","providerAccountRef","amountMinor","currency","idempotencyKey","purposeRef","createdBy","createdAt"],
     "payment intent");
-  if (typeof source.currency !== "string" || !CURRENCY.test(source.currency)) fail("currency must be a three-letter uppercase code resolved against PLT-006.");
+  if (typeof source.currency !== "string" || !ISO_4217_CURRENCIES.has(source.currency)) fail("currency must be a supported ISO 4217 code resolved against PLT-006.");
   if (typeof source.idempotencyKey !== "string" || !IDEMPOTENCY.test(source.idempotencyKey)) fail("A valid payment intent idempotency key is required.");
   const createdAt = timestamp(source.createdAt, "createdAt");
   const expiresAt = source.expiresAt === undefined ? undefined : timestamp(source.expiresAt, "expiresAt");
