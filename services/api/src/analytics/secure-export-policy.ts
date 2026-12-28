@@ -47,7 +47,7 @@ function positiveInteger(value: unknown, field: string, min: number, max: number
 }
 
 function strictStringArray(value: unknown, field: string, min: number, max: number, pattern: RegExp): string[] {
-  if (!Array.isArray(value) || utilTypes.isProxy(value) || Object.getPrototypeOf(value) !== Array.prototype || value.length < min || value.length > max) fail(field + " must be a bounded ordinary array.");
+  if (utilTypes.isProxy(value) || !Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype || value.length < min || value.length > max) fail(field + " must be a bounded ordinary array.");
   const keys = Reflect.ownKeys(value);
   if (keys.length !== value.length + 1 || !keys.includes("length")) fail(field + " must be dense and contain no extra properties.");
   const result: string[] = [];
@@ -109,7 +109,7 @@ function reportSnapshot(value: unknown) {
   if (!SEMVER.test(version)) fail("Report version must use semantic versioning.");
   if (source.lifecycle !== "active") fail("Only an active report definition can be exported.");
   if (source.visibility !== "tenant_private" && source.visibility !== "platform_aggregate_only") fail("Report visibility is invalid.");
-  if (!Array.isArray(source.columns) || utilTypes.isProxy(source.columns) || Object.getPrototypeOf(source.columns) !== Array.prototype || source.columns.length < 1 || source.columns.length > 40) fail("Report columns are invalid.");
+  if (utilTypes.isProxy(source.columns) || !Array.isArray(source.columns) || Object.getPrototypeOf(source.columns) !== Array.prototype || source.columns.length < 1 || source.columns.length > 40) fail("Report columns are invalid.");
   const columnKeys = Reflect.ownKeys(source.columns);
   if (columnKeys.length !== source.columns.length + 1 || !columnKeys.includes("length")) fail("Report columns must be dense and contain no extra properties.");
   const classifications: string[] = [];
