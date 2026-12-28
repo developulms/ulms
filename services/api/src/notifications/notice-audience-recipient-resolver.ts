@@ -82,7 +82,11 @@ export class NoticeAudienceRecipientResolver {
     // Re-check match semantics in application code so mocks, future query
     // adapters and database operator changes cannot broaden the result set.
     const recipients = rows.filter(row => {
-      if (row.tenantId !== tenantId || row.status !== "active") return false;
+      // Treat persisted membership documents as untrusted at the delivery
+      // boundary. Never emit malformed subject identifiers as recipients.
+      if (row.tenantId !== tenantId || row.status !== "active" ||
+        typeof row.subjectId !== "string" ||
+        !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(row.subjectId)) return false;
       const roleMatch = audience.roleCodes.length > 0 &&
         Array.isArray(row.roles) && row.roles.some(role => audience.roleCodes.includes(role));
       const userMatch = audience.userIds.length > 0 && audience.userIds.includes(row.subjectId);
