@@ -87,8 +87,14 @@ export class NoticeAudienceRecipientResolver {
       if (row.tenantId !== tenantId || row.status !== "active" ||
         typeof row.subjectId !== "string" ||
         !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(row.subjectId)) return false;
+      // Role assignments are persisted data, not a trusted authorization
+      // assertion. Bound and validate the complete list before using it.
+      const validMembershipRoles = Array.isArray(row.roles) &&
+        row.roles.length <= MAX_SELECTORS_PER_DIMENSION &&
+        row.roles.every(role => typeof role === "string" &&
+          /^[a-z][a-z0-9._:-]{1,63}$/.test(role));
       const roleMatch = audience.roleCodes.length > 0 &&
-        Array.isArray(row.roles) && row.roles.some(role => audience.roleCodes.includes(role));
+        validMembershipRoles && row.roles.some(role => audience.roleCodes.includes(role));
       const userMatch = audience.userIds.length > 0 && audience.userIds.includes(row.subjectId);
       const matches = [audience.roleCodes.length === 0 || roleMatch,
         audience.userIds.length === 0 || userMatch];
