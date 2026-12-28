@@ -12,6 +12,8 @@ interface TenantMembership {
   tenantId: string;
   subjectId: string;
   status: string;
+  validFrom?: Date;
+  validUntil?: Date;
 }
 interface TenantCommunicationPreference {
   tenantId: string;
@@ -127,9 +129,27 @@ export class NotificationsService {
     }
 
     return this.mongo.withTransaction(async session => {
+      const membershipCheckedAt = new Date();
       const membership = await this.collections.forCollection<TenantMembership>("tenant_memberships")
-        .findOne({ subjectId: input.recipientSubjectId, status: "active" }, session);
-      if (!membership) throw new NotFoundException("An active recipient membership was not found in this institution.");
+        .findOne({
+          subjectId: input.recipientSubjectId,
+          status: "active",
+          $and: [
+            { $or: [{ validFrom: { $exists: false } }, { validFrom: { $lte: membershipCheckedAt } }] },
+            { $or: [{ validUntil: { $exists: false } }, { validUntil: { $gt: membershipCheckedAt } }] }
+          ]
+        }, session);
+      const invalidEffectiveWindow = membership && (
+        (membership.validFrom !== undefined &&
+          (!(membership.validFrom instanceof Date) || !Number.isFinite(membership.validFrom.getTime()) ||
+            membership.validFrom.getTime() > membershipCheckedAt.getTime())) ||
+        (membership.validUntil !== undefined &&
+          (!(membership.validUntil instanceof Date) || !Number.isFinite(membership.validUntil.getTime()) ||
+            membership.validUntil.getTime() <= membershipCheckedAt.getTime()))
+      );
+      if (!membership || membership.tenantId !== context.tenantId || invalidEffectiveWindow) {
+        throw new NotFoundException("A currently effective active recipient membership was not found in this institution.");
+      }
       const preference = await this.collections.forCollection<TenantCommunicationPreference>("tenant_communication_preferences")
         .findOne({ subjectId: input.recipientSubjectId }, session);
       const now = new Date();
