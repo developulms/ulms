@@ -175,3 +175,11 @@ Development PR [#1289](https://github.com/developulms/ulms/pull/1289) merged as 
 ## FIN-004 canonical receipt timestamp increment — 2026-12-28
 
 Development PR [#1290](https://github.com/developulms/ulms/pull/1290) merged as `8d23a7330c3ae41b9aad114dcb0df055a90c9ca9`. Exact-head CodeQL, production API image, TypeScript/JavaScript analysis, dependency review, workspace install/typecheck/build and governance checks passed. Receipt timestamps now require canonical UTC `toISOString()` format with exactly three fractional-second digits; tests reject timestamps without milliseconds and noncanonical fractional precision. FIN-004 remains In Progress and Not verified: persisted settlement linkage, tenant-scoped receipt storage, unique indexes, atomic audit/outbox, authenticated issuance/retrieval, ledger reconciliation and replica-set/browser acceptance remain open.
+
+## PLT-001 tenant authentication-context Proxy hardening — 2026-12-28
+
+Development PR [#1291](https://github.com/developulms/ulms/pull/1291) merged as `235ee36bf81dbbcc9d52fa36d4ec0b35848a06ea`. Exact-head CodeQL, required governance, dependency review, production API image, TypeScript/JavaScript analysis and workspace install/typecheck/build passed. Tenant context now rejects Proxy-backed and revoked Proxy-backed optional authentication-context records before reflection; regression tests prove hostile traps are not invoked. PLT-001 remains In Progress and Not verified for whole-module tenant isolation acceptance.
+
+## FIN-003 supported ISO currency validation — 2026-12-28
+
+Development PR [#1292](https://github.com/developulms/ulms/pull/1292) merged as `e3624ccc488d31d2d83efd6f2614fa2fbf369bf6`. Exact-head CodeQL, dependency review, production API image, required governance, TypeScript/JavaScript analysis and workspace install/typecheck/build passed. Payment intent creation now checks currency against the supported ISO 4217 set instead of accepting any three uppercase letters; unsupported `ZZZ` is rejected. FIN-003 remains In Progress and Not verified; provider integration, durable idempotency, ledger posting, settlement persistence and full lifecycle acceptance remain outstanding.
