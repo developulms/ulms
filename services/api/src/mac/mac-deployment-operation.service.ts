@@ -20,6 +20,7 @@ interface DeploymentOperation extends Document {
   updatedAt: string;
   payload: Record<string, unknown>;
   lease?: { workerId: string; fencingToken: number; expiresAt: string };
+  leaseHistory?: Array<{ workerId: string; fencingToken: number; claimedAt: string; expiresAt: string; previousFencingToken: number }>;
   history: Array<{ from: string | null; to: string; actorId: string; occurredAt: string; reason: string; version: number }>;
 }
 
@@ -152,14 +153,15 @@ export class MacDeploymentOperationService implements OnModuleInit {
   private async appendEvent(
     session: import("mongodb").ClientSession,
     eventType: string,
-    operation: Pick<DeploymentOperation, "operationId" | "state" | "version">
+    operation: Pick<DeploymentOperation, "operationId" | "state" | "version">,
+    details: Record<string, unknown> = {}
   ): Promise<void> {
     await this.outbox.append({
       eventType,
       schemaVersion: 1,
       aggregateType: "mac_deployment_operation",
       aggregateId: operation.operationId,
-      payload: { operationId: operation.operationId, state: operation.state, version: operation.version }
+      payload: { operationId: operation.operationId, state: operation.state, version: operation.version, ...details }
     }, session);
   }
 
@@ -267,12 +269,28 @@ export class MacDeploymentOperationService implements OnModuleInit {
         : { "lease.fencingToken": expectedFencingToken };
       const result = await this.store.updateOne(
         { tenantId, operationId, state: "queued", version: operation.version, ...leaseFilter },
-        { $set: { lease, updatedAt: asOf }, $inc: { version: 1 } } as unknown as UpdateFilter<DeploymentOperation>,
+        {
+          $set: { lease, updatedAt: asOf },
+          $inc: { version: 1 },
+          $push: { leaseHistory: {
+            workerId: lease.workerId,
+            fencingToken: lease.fencingToken,
+            claimedAt: asOf,
+            expiresAt: lease.expiresAt,
+            previousFencingToken: expectedFencingToken
+          } }
+        } as unknown as UpdateFilter<DeploymentOperation>,
         session
       );
       if (result.modifiedCount !== 1) throw new ConflictException("Worker lease was claimed or operation changed concurrently.");
       await this.appendEvent(session, "mac.deployment.operation.lease-claimed", {
         operationId, state: operation.state, version: operation.version + 1
+      }, {
+        workerId: lease.workerId,
+        fencingToken: lease.fencingToken,
+        claimedAt: asOf,
+        expiresAt: lease.expiresAt,
+        previousFencingToken: expectedFencingToken
       });
     });
     return this.get(tenantId, operationId);
