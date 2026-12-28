@@ -200,3 +200,8 @@ Development PR [#1295](https://github.com/developulms/ulms/pull/1295) merged as 
 ## FIN-003 current payment-intent state boundary — 2026-12-28
 
 Development PR #1296 adds detached strict snapshots of current payment-intent state before provider-reference binding or verified-event processing. Proxy-backed, inherited, accessor-backed and malformed current-state records are rejected before property access; regression tests assert hostile traps/getters are not invoked. This is a policy-boundary increment only. Provider cryptography/API readback, durable idempotency reservation, persisted payment/settlement state, FIN-002 ledger/audit/outbox posting, authenticated APIs, provider adapters and full replica-set/browser acceptance remain outstanding. FIN-003 remains In Progress and Not verified.
+
+
+## MAC deployment worker lease history — 2026-12-28
+
+Development PR #1297 adds append-only lease claim/reclaim history to the current-mainline MAC deployment operation record. Successful lease updates now atomically append worker identity, fencing token, claim time, expiry and previous fencing token while publishing the matching enriched outbox event in the same MongoDB transaction. The replica-set integration test asserts both initial and reclaimed lease history. This does not deliver persistent polling, deployment-step execution, provider adapters, credential resolution, approval integration, retries/dead-letter handling, rollback execution or complete staging/production acceptance. MAC-003/MAC-004 remain In Progress; live acceptance remains Not verified.
