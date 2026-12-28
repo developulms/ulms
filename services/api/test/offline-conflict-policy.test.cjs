@@ -117,7 +117,8 @@ test("rejects revoked Proxy records and changed-field arrays as controlled polic
  assert.throws(()=>evaluateOfflineConflict({...base,serverChangedFields:revokedServer.proxy}),TypeError);
 });
 
-\ntest("rejects prototype-sensitive and malformed dotted field paths before merge decisions", () => {
+
+test("rejects prototype-sensitive and malformed dotted field paths before merge decisions", () => {
   for (const field of ["constructor", "prototype", "profile.constructor", "profile.prototype", "profile..name", "profile."]) {
     assert.throws(() => evaluateOfflineConflict({
       ...base,
