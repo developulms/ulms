@@ -20,6 +20,19 @@ test("attendance session creation persists and registers its term dependency in 
           return offering;
         }
       };
+      if (name === "academic_calendars") return {
+        findOne: async (filter, usedSession) => {
+          assert.deepEqual(filter, { _id: "calendar-2026" });
+          assert.equal(usedSession, session);
+          return {
+            _id: "calendar-2026", tenantId: tenant.tenantId, timezone: "UTC", status: "published",
+            terms: [{ code: "SEM1", status: "scheduled", startDate: new Date("2026-09-01T00:00:00.000Z"), endDate: new Date("2026-12-31T00:00:00.000Z") }]
+          };
+        }
+      };
+      if (name === "academic_calendar_policies") return {
+        findOne: async () => null
+      };
       if (name === "learning_attendance_sessions") return {
         insertOne: async (document, usedSession) => {
           assert.equal(usedSession, session);
@@ -94,4 +107,79 @@ test("attendance input rejects proxy-backed records before executing reflection 
     await assert.rejects(service.createSession(input), /plain, non-proxy data object/i);
   }
   assert.equal(trapCalls, 0);
+});
+
+
+test("attendance sessions outside the published academic term are rejected before writes", async () => {
+  const session = { id: "shared-session" };
+  const tenant = { tenantId: "university-a", subjectId: "instructor-1" };
+  const writes = [];
+  const collections = {
+    forCollection(name) {
+      if (name === "academic_course_offerings") return { findOne: async () => ({
+        _id: "offering-1", tenantId: tenant.tenantId, academicTermId: "calendar-2026:SEM1", status: "active"
+      }) };
+      if (name === "academic_calendars") return { findOne: async () => ({
+        _id: "calendar-2026", tenantId: tenant.tenantId, timezone: "UTC", status: "published",
+        terms: [{ code: "SEM1", status: "scheduled", startDate: new Date("2026-09-01T00:00:00.000Z"), endDate: new Date("2026-12-31T00:00:00.000Z") }]
+      }) };
+      if (name === "learning_attendance_sessions") return { insertOne: async () => writes.push("insert") };
+      throw new Error("Unexpected collection: " + name);
+    }
+  };
+  const service = new AttendanceService(
+    { withTransaction: callback => callback(session) },
+    { require: () => tenant },
+    { assertCurrentAllowed: () => undefined },
+    { append: async () => writes.push("outbox") },
+    collections,
+    { register: async () => writes.push("dependency") }
+  );
+  await assert.rejects(service.createSession({
+    courseOfferingId: "offering-1", title: "Out of term",
+    startsAt: "2027-01-02T09:00:00.000Z", endsAt: "2027-01-02T10:00:00.000Z"
+  }), /entirely within their academic term/i);
+  assert.deepEqual(writes, []);
+});
+
+test("attendance sessions overlapping a pinned institutional holiday are rejected", async () => {
+  const session = { id: "shared-session" };
+  const tenant = { tenantId: "university-a", subjectId: "instructor-1" };
+  const writes = [];
+  const collections = {
+    forCollection(name) {
+      if (name === "academic_course_offerings") return { findOne: async () => ({
+        _id: "offering-1", tenantId: tenant.tenantId, academicTermId: "calendar-2026:SEM1", status: "active"
+      }) };
+      if (name === "academic_calendars") return { findOne: async () => ({
+        _id: "calendar-2026", tenantId: tenant.tenantId, timezone: "UTC", status: "published",
+        policyRef: { policyId: "policy-1", policyCode: "DEFAULT", version: 2 },
+        terms: [{ code: "SEM1", status: "scheduled", startDate: new Date("2026-09-01T00:00:00.000Z"), endDate: new Date("2026-12-31T00:00:00.000Z") }]
+      }) };
+      if (name === "academic_calendar_policies") return { findOne: async (filter, usedSession) => {
+        assert.deepEqual(filter, { _id: "policy-1" });
+        assert.equal(usedSession, session);
+        return {
+          _id: "policy-1", tenantId: tenant.tenantId, policyCode: "DEFAULT", version: 2,
+          timezone: "UTC", status: "retired",
+          holidays: [{ code: "FOUNDERS", name: "Founders Day", startDate: new Date("2026-09-15T00:00:00.000Z"), endDate: new Date("2026-09-15T23:59:59.999Z") }]
+        };
+      } };
+      if (name === "learning_attendance_sessions") return { insertOne: async () => writes.push("insert") };
+      throw new Error("Unexpected collection: " + name);
+    }
+  };
+  const service = new AttendanceService(
+    { withTransaction: callback => callback(session) },
+    { require: () => tenant },
+    { assertCurrentAllowed: () => undefined },
+    { append: async () => writes.push("outbox") },
+    collections,
+    { register: async () => writes.push("dependency") }
+  );
+  await assert.rejects(service.createSession({
+    courseOfferingId: "offering-1", title: "Holiday session",
+    startsAt: "2026-09-15T09:00:00.000Z", endsAt: "2026-09-15T10:00:00.000Z"
+  }), /institutional holiday/i);
+  assert.deepEqual(writes, []);
 });
