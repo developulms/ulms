@@ -75,6 +75,12 @@ function snapshotStudentLedger(value: unknown): StudentLedger {
     const accountId = id(snapshot.accountId, "ledger.accountId");
     if (typeof snapshot.currency !== "string" || !/^[A-Z]{3}$/.test(snapshot.currency)) return fail();
     if (!Array.isArray(snapshot.entries) || !Number.isSafeInteger(snapshot.balanceMinor)) return fail();
+    for (const key of Reflect.ownKeys(snapshot.entries)) {
+      if (key === "length") continue;
+      if (typeof key !== "string" || !/^(0|[1-9][0-9]*)$/.test(key) || Number(key) >= snapshot.entries.length) return fail();
+      const descriptor = Object.getOwnPropertyDescriptor(snapshot.entries, key);
+      if (!descriptor || !("value" in descriptor) || descriptor.enumerable !== true) return fail();
+    }
     const entries: StudentLedgerEntry[] = [];
     const entryIds = new Set<string>();
     const idempotencyKeys = new Set<string>();
