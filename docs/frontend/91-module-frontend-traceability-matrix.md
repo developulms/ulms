@@ -48,7 +48,7 @@
 | LRN-008 | Course discussions and collaboration | Learning operations | Planned | `learning` | LRN-001, COM-003 | Not verified |
 | REC-001 | Grade entry | Grades and academic records | In progress | `records` | LRN-006, IAM-003 | Not verified |
 | REC-002 | Grade review and approval | Grades and academic records | In progress | `records` | REC-001, IAM-004 | Not verified |
-| REC-003 | Results publication | Grades and academic records | Planned | `records` | REC-002 | Not verified |
+| REC-003 | Results publication | Grades and academic records | In progress | `records` | REC-002 | Not verified |
 | REC-004 | Academic record management | Grades and academic records | Planned | `records` | ACA-006, REC-003 | Not verified |
 | REC-005 | Academic transcript management | Grades and academic records | Planned | `records` | REC-004 | Not verified |
 | PPL-001 | Student profile management | Student, staff and faculty | Planned | `students` | IAM-006, PLT-001 | Not verified |
