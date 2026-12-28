@@ -126,7 +126,7 @@ function snapshotStudentLedger(value: unknown): StudentLedger {
 }
 
 /** Pure append-only student-ledger policy. Trusted tenant identity, authorization, idempotency storage and MongoDB transactions belong to the service layer. */
-export function appendStudentLedgerEntry(ledger: StudentLedger | null, input: unknown): StudentLedger {
+export function appendStudentLedgerEntry(current: StudentLedger | null, input: unknown): StudentLedger {
   const ledger = current === null ? null : snapshotStudentLedger(current);
   const source = ledgerRecord(input);
   const allowed = new Set(LEDGER_FIELDS);
