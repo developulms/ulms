@@ -101,3 +101,13 @@ test("rejects proxy-backed receipt and settlement objects without invoking proxy
     settlement: throwingProxy(valid.settlement)
   }), /settlement evidence is required/);
 });
+
+
+test("rejects revoked receipt and settlement proxies without throwing", () => {
+  const receipt = Proxy.revocable({ ...valid }, {});
+  const settlement = Proxy.revocable({ ...valid.settlement }, {});
+  receipt.revoke();
+  settlement.revoke();
+  assert.throws(() => createVerifiedPaymentReceipt(receipt.proxy), /plain object/);
+  assert.throws(() => createVerifiedPaymentReceipt({ ...valid, settlement: settlement.proxy }), /settlement evidence is required/);
+});
