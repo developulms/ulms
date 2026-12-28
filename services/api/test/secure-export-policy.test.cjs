@@ -312,3 +312,23 @@ test("artifact metadata snapshots both caller-owned inputs", () => {
   assert.equal(artifact.encryptionKeyReference, "ref_encryptionKey0001");
   assert.equal(Object.isFrozen(artifact), true);
 });
+
+test("fails closed on revoked trusted and report-column array proxies", () => {
+  const trusted = Proxy.revocable(["enrolment-summary"], {});
+  trusted.revoke();
+  assert.throws(() => createSecureExportRequestPlan(
+    request(), baseContext({ permittedReportIds: trusted.proxy }), report(), now
+  ), TypeError);
+
+  const columns = Proxy.revocable([{ classification: "internal" }], {});
+  columns.revoke();
+  assert.throws(() => createSecureExportRequestPlan(
+    request(), baseContext(), report({ columns: columns.proxy }), now
+  ), TypeError);
+
+  const permissions = Proxy.revocable(["academic.report.read"], {});
+  permissions.revoke();
+  assert.throws(() => createSecureExportRequestPlan(
+    request(), baseContext({ grantedPermissions: permissions.proxy }), report(), now
+  ), TypeError);
+});
