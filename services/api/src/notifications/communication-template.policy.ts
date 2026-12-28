@@ -182,11 +182,14 @@ export function renderCommunicationTemplate(
   } catch {
     throw new BadRequestException("Template values must be a plain data-only object.");
   }
-  const declared = new Set(template.variables);
+  // Revalidate the template at the render boundary: callers may pass persisted,
+  // deserialized or otherwise forged objects despite the compile-time type.
+  const safeTemplate = normalizeCommunicationTemplate(template);
+  const declared = new Set(safeTemplate.variables);
   if (Object.keys(snapshot).some(key => !declared.has(key))) {
     throw new BadRequestException("Template values contain an undeclared variable.");
   }
-  for (const name of template.requiredVariables) {
+  for (const name of safeTemplate.requiredVariables) {
     if (!Object.prototype.hasOwnProperty.call(snapshot, name)) {
       throw new BadRequestException(`Required template value is missing: ${name}.`);
     }
