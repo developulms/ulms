@@ -20,6 +20,10 @@ const matrixRows = await readTable(
   "## Module-to-route matrix",
   "## Evidence rules"
 );
+const executionPath = "../../../docs/roadmap/91-module-parallel-execution-register-2026-12-20.md";
+const executionRows = await readTable(executionPath);
+const executionActiveRows = await readTable(executionPath, "## Active modules retained", "## Planned module dependency waves");
+const executionWaveRows = await readTable(executionPath, "## Planned module dependency waves", "## Scheduling integrity");
 const canonicalById = new Map(canonicalRows.map(row => [row[0], row]));
 
 test("the canonical ULMS catalogue contains 91 unique atomic modules", () => {
@@ -33,6 +37,16 @@ test("the catalogue retains all 16 workstreams and the verified delivery split",
   assert.equal(canonicalRows.filter(row => row[4] === "In progress").length, 28);
   assert.equal(canonicalRows.filter(row => row[4] === "Planned").length, 63);
   assert.ok(canonicalRows.every(row => row[1] && row[2] && row[5]));
+});
+
+test("the parallel execution register schedules every canonical module exactly once", () => {
+  const canonicalIds = canonicalRows.map(row => row[0]).sort();
+  const executionIds = executionRows.map(row => row[0]).sort();
+  assert.equal(executionRows.length, 91);
+  assert.deepEqual(executionIds, canonicalIds);
+  assert.equal(executionActiveRows.length, 28);
+  assert.equal(executionWaveRows.length, 63);
+  assert.equal(new Set(executionIds).size, 91);
 });
 
 test("every declared dependency resolves and the dependency graph is acyclic", () => {
