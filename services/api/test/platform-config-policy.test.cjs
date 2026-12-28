@@ -82,6 +82,15 @@ test("Vercel sync intent is versioned, idempotent and bound to independent appro
   assert.throws(() => createPlatformConfigSyncIntent(sync, { ...change, revision: 1 }, approval), /exact pending configuration change/);
   assert.throws(() => createPlatformConfigSyncIntent({ ...sync, requestedAt: "2026-12-01T10:30:00Z" }, change, approval), /independent approval/);
   assert.throws(() => createPlatformConfigSyncIntent(sync, change), TypeError);
+  assert.throws(() => createPlatformConfigSyncIntent(sync, {
+    schemaVersion: 1, status: "pending_approval", changeId: "change-1",
+    revision: 2, environment: "production", requestedBy: "admin-1",
+    requestedAt: "2026-12-01T10:00:00Z"
+  }, approval), /Config key must use uppercase/);
+  assert.throws(() => createPlatformConfigSyncIntent(sync, change, {
+    schemaVersion: 1, changeId: "change-1", requesterId: "admin-1",
+    approverId: "admin-2", approvedAt: "2026-12-01T11:00:00Z"
+  }), /authorizationReference must be a valid identifier/);
   assert.throws(() => createPlatformConfigSyncIntent(sync, { ...change, secretValue: "must-not-be-accepted" }, approval), /unsupported fields/);
   assert.throws(() => createPlatformConfigSyncIntent(sync, change, { ...approval, rawSecret: "must-not-be-accepted" }), /unsupported fields/);
 });
