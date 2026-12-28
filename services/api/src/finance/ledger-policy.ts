@@ -1,4 +1,5 @@
 import { BadRequestException } from "@nestjs/common";
+import { types as utilTypes } from "node:util";
 
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$/;
 const IDEMPOTENCY_KEY = /^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$/;
@@ -36,7 +37,7 @@ function fail(message: string): never {
 }
 
 function strictRecord(value: unknown, allowed: readonly string[], required: readonly string[], field: string): Record<string, unknown> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) fail(field + " must be a plain object.");
+  if (typeof value !== "object" || value === null || Array.isArray(value) || utilTypes.isProxy(value)) fail(field + " must be a plain object.");
   const prototype = Object.getPrototypeOf(value);
   if (prototype !== Object.prototype && prototype !== null) fail(field + " must be a plain object.");
   const keys = Reflect.ownKeys(value);
@@ -49,6 +50,20 @@ function strictRecord(value: unknown, allowed: readonly string[], required: read
     if (!Object.prototype.hasOwnProperty.call(value, key)) fail(field + "." + key + " is required.");
   }
   return value as Record<string, unknown>;
+}
+
+function strictDenseArray(value: unknown, field: string): asserts value is unknown[] {
+  if (!Array.isArray(value) || utilTypes.isProxy(value) ||
+      Object.getPrototypeOf(value) !== Array.prototype ||
+      Reflect.ownKeys(value).length !== value.length + 1) {
+    fail(field + " must be a dense native array.");
+  }
+  for (let index = 0; index < value.length; index += 1) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+    if (!descriptor || descriptor.enumerable !== true || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+      fail(field + " must contain only indexed data values.");
+    }
+  }
 }
 
 function identifier(value: unknown, field: string): string {
@@ -74,7 +89,8 @@ export function createBalancedLedgerEntry(input: unknown, trustedTenantId: unkno
   if (typeof source.idempotencyKey !== "string" || !IDEMPOTENCY_KEY.test(source.idempotencyKey)) {
     fail("A valid ledger idempotency key is required.");
   }
-  if (!Array.isArray(source.postings) || source.postings.length < 2 || source.postings.length > 100) {
+  strictDenseArray(source.postings, "Ledger postings");
+  if (source.postings.length < 2 || source.postings.length > 100) {
     fail("A ledger entry must contain between 2 and 100 postings.");
   }
 
