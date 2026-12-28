@@ -164,3 +164,58 @@ test("term dependency identity rejects accessor-backed and extra-property object
   }, session), /identity is invalid/);
   assert.equal(calls.length, 0);
 });
+
+test("term dependency registry accepts every declared domain type with the caller transaction", async () => {
+  const supportedTypes = [
+    "timetable",
+    "course-offering",
+    "enrolment",
+    "attendance",
+    "assessment",
+    "finance"
+  ];
+
+  for (const [index, dependencyType] of supportedTypes.entries()) {
+    const { service, dependencies, guards, calls, session, calendar } = setup();
+    const dependencyId = "domain-record-" + index;
+
+    const registered = await service.register({
+      calendarId: calendar._id,
+      termCode: "SEM1",
+      dependencyType,
+      dependencyId
+    }, session);
+
+    assert.equal(registered.dependencyType, dependencyType);
+    assert.equal(registered.dependencyId, dependencyId);
+    assert.equal(dependencies.length, 1);
+    assert.equal(dependencies[0].status, "active");
+    assert.equal(guards.length, 1);
+    assert.equal(guards[0].revision, 1);
+    assert.ok(calls.length > 0);
+    assert.ok(calls.every(call => call[2] === session));
+
+    await service.release({
+      calendarId: calendar._id,
+      termCode: "SEM1",
+      dependencyType,
+      dependencyId
+    }, session);
+
+    assert.equal(dependencies[0].status, "released");
+    assert.equal(guards[0].revision, 2);
+  }
+});
+
+test("term dependency registry rejects undeclared domain types before database access", async () => {
+  const { service, calls, session } = setup();
+
+  await assert.rejects(service.register({
+    calendarId: "calendar-2027",
+    termCode: "SEM1",
+    dependencyType: "financial-adjustment",
+    dependencyId: "unsupported-1"
+  }, session), /identity is invalid/);
+
+  assert.equal(calls.length, 0);
+});
