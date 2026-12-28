@@ -89,7 +89,7 @@ export class LibraryService {
       if (typeof snapshot.isbn !== "string" || snapshot.isbn.trim().length === 0 || !isValidIsbn(snapshot.isbn.trim())) {
         fail("ISBN must have a valid ISBN-10 or ISBN-13 checksum.");
       }
-      normalizedIsbn = snapshot.isbn.replace(/-/g, "").toUpperCase();
+      normalizedIsbn = (snapshot.isbn as string).replace(/-/g, "").toUpperCase();
     }
     const subjects = snapshot.subjects === undefined ? [] : safeArray(snapshot.subjects, 30, "Subjects");
     if (snapshot.publicationYear !== undefined && (!Number.isInteger(snapshot.publicationYear) || (snapshot.publicationYear as number) < 1400 || (snapshot.publicationYear as number) > new Date().getUTCFullYear() + 1)) fail("Publication year is outside the supported range.");
