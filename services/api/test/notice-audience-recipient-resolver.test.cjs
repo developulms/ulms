@@ -35,6 +35,7 @@ test("resolves only active tenant membership matches and returns stable unique s
     { tenantId: "university-a", subjectId: "user-2", status: "active", roles: ["student"] },
     { tenantId: "university-a", subjectId: "user-3", status: "active", roles: ["staff"] },
     { tenantId: "university-a", subjectId: "user-4", status: "suspended", roles: ["student"] },
+    { tenantId: "university-a", subjectId: { $ne: null }, status: "active", roles: ["student"] },
     { tenantId: "university-b", subjectId: "user-5", status: "active", roles: ["student"] }
   ]);
   assert.deepEqual(await resolver.resolve(audience), ["user-2", "user-3"]);
@@ -44,6 +45,18 @@ test("resolves only active tenant membership matches and returns stable unique s
     $or: [{ roles: { $in: ["student"] } }, { subjectId: { $in: ["user-3"] } }]
   });
   assert.deepEqual(calls[1], { limit: 5001 });
+});
+
+test("never returns malformed persisted membership subject identifiers", async () => {
+  const { resolver } = setup([
+    { tenantId: "university-a", subjectId: { $ne: null }, status: "active", roles: ["student"] },
+    { tenantId: "university-a", subjectId: "", status: "active", roles: ["student"] }
+  ]);
+  await assert.rejects(
+    resolver.resolve({ ...audience, userIds: [] }),
+    error => error instanceof ServiceUnavailableException &&
+      /no active tenant members/.test(error.message)
+  );
 });
 
 test("all mode requires every populated selector dimension", async () => {
