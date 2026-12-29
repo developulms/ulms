@@ -25,11 +25,11 @@ export default function AnnouncementWorkspace({request,tenantId}:Props) {
    const query=filter==="ALL"?"":"&status="+filter;
    const response=await request<unknown>("/announcements?limit=50&offset=0"+query);
    const validated=validateAnnouncementListResponse(response,tenantId);
-   setItems(validated.items as Announcement[]);setState("ready");
+   setItems(validated.items as Announcement[]);setState("ready");return true;
   }catch(cause){
    const message=cause instanceof Error?cause.message:"Unable to load announcements.";
    setState(message==="AUTH"?"unauthorized":"unavailable");
-   setError(message==="AUTH"?"Your account does not have permission to view announcements.":"The announcement service is unavailable. Retry when connectivity is restored.");
+   setError(message==="AUTH"?"Your account does not have permission to view announcements.":"The announcement service is unavailable. Retry when connectivity is restored.");return false;
   }
  },[filter,request,tenantId]);
  useEffect(()=>{void refresh();},[refresh]);
@@ -39,9 +39,12 @@ export default function AnnouncementWorkspace({request,tenantId}:Props) {
    ?[{kind:"TENANT",tenantId}]
    :[{kind:audienceKind,tenantId,targetId:targetId.trim()}];
   try{
+   // A resolved POST is the server's create confirmation. Reset the form before the
+   // independent list refresh so a transient GET failure cannot invite duplicate creation.
    await request("/announcements",{method:"POST",body:JSON.stringify({title,body,visibility,audience,publishAt:publishAt?new Date(publishAt).toISOString():null})});
    setTitle("");setBody("");setPublishAt("");setVisibility("INTERNAL");setAudienceKind("ROLE");setTargetId("STUDENT");
-   await refresh();
+   const refreshed=await refresh();
+   if(!refreshed)setError("Announcement was saved by the server, but the register could not be refreshed. Retry the register load; do not submit the announcement again.");
   }catch(cause){setError(cause instanceof Error&&cause.message==="AUTH"?"You are not authorized to create announcements.":"The announcement could not be saved. Check the fields and retry.");}
   finally{setSaving(false);}
  }
