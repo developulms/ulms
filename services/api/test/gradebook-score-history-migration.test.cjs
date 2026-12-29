@@ -26,10 +26,12 @@ test("creates strict tenant-owned append-only score history with revision unique
   const created = database.calls.created[0];
   assert.equal(created.name, "academic_grade_assessment_score_history");
   assert.equal(created.options.validationLevel, "strict");
+  assert.equal(created.options.validationAction, "error");
   const schema = created.options.validator.$jsonSchema;
   for (const field of ["tenantId", "courseOfferingId", "assessmentId", "enrollmentId", "scoreEntryId", "revision", "previousScore", "score", "actorSubjectId", "occurredAt"]) {
     assert.ok(schema.required.includes(field));
   }
+  assert.equal(schema.additionalProperties, false, "unknown fields must be rejected");
   assert.equal(schema.properties.previousScore.bsonType.includes("null"), true);
   assert.deepEqual(database.calls.indexes.map(index => index.options.name), [
     "uq_grade_score_history_tenant_assessment_enrollment_revision",
