@@ -66,6 +66,15 @@ export const platformConfigurationJsonValueMigration = defineMigration({
     if (!isDeepStrictEqual(existing.options.validator, previousConfigurationValidator)) {
       throw new Error("Platform configuration JSON-value migration detected validator drift; existing collection was not modified.");
     }
+    const invalidScopeRecord = await database.collection("platform_configurations").findOne({
+      $or: [
+        { scope: "platform", tenantId: { $ne: null } },
+        { scope: "tenant", tenantId: null }
+      ]
+    }, { projection: { _id: 1 } });
+    if (invalidScopeRecord) {
+      throw new Error("Platform configuration JSON-value migration found records with inconsistent platform/tenant scope; existing collection was not modified.");
+    }
     await database.command({
       collMod: "platform_configurations",
       validator: platformConfigurationJsonValueValidator,
