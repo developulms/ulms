@@ -352,6 +352,7 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
       <form className="form-panel" onSubmit={createIntake}>
         <div className="form-grid">
           <label>Active programme<select required value={programId} onChange={event => setProgramId(event.target.value)}><option value="">Select programme</option>{programs.map(program => <option key={program.resourceId} value={program.resourceId}>{program.displayName}</option>)}</select></label>
+          {programs.length === 0 && <p className="inline-note" role="status">{availability.programs ? "No active academic programmes are registered for this institution. Register a programme before creating an admissions intake." : "The tenant academic programme register is unavailable or could not be verified. Refresh or check academic.resource.read access before creating an intake."}</p>}
           <label>Intake code<input required minLength={2} maxLength={32} pattern="[A-Z0-9_-]+" value={intakeCode} onChange={event => setIntakeCode(event.target.value.toUpperCase())} placeholder="2027-INTAKE-A"/></label>
           <label>Intake name<input required minLength={3} maxLength={160} value={intakeName} onChange={event => setIntakeName(event.target.value)} placeholder="September 2027 admissions"/></label>
           <label>Applications open<input type="datetime-local" required value={opensAt} onChange={event => setOpensAt(event.target.value)}/></label>
