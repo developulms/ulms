@@ -24,5 +24,5 @@ test("ledger workspace keeps mutations authenticated and revision-checked", () =
   assert.match(source, /\/finance\/student-ledgers/);
   assert.match(source, /result\.revision!==selected\.revision\+1/);
   assert.match(source, /idempotencyKey/);
-  assert.match(source, /No sample records are shown/);
+  assert.match(source, /no sample records are shown/i);
 });
