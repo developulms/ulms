@@ -58,9 +58,19 @@ test("module catalogue filters share the tested domain filter and reset stale se
 });
 
 test("module detail exposes a route to its owning operational workspace", () => {
-  assert.match(component, /getModuleWorkspaceRoute\(selected\.workstream\)/);
+  assert.match(component, /getModuleWorkspaceRoute\(selected\.workstream, selected\.id\)/);
   assert.match(component, /Open \{selected\.workstream\} workspace/);
   assert.match(component, /onNavigate\?\.\(route\)/);
+});
+
+test("every canonical module resolves to an application navigation destination", async () => {
+  const { getModuleWorkspaceRoute } = await import("./module-workspace-route.mjs");
+  const app = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
+  for (const module of modules) {
+    const route = getModuleWorkspaceRoute(module.workstream, module.id);
+    assert.equal(typeof route, "string", module.id + " must resolve to a route");
+    assert.ok(app.includes('id:"' + route + '"'), module.id + " route " + route + " must exist in application navigation");
+  }
 });
 
 test("domain workspace module details also navigate to the owning workspace", async () => {
