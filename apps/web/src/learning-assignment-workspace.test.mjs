@@ -232,3 +232,14 @@ test("student submission mutations cannot publish a prior tenant, session or sel
  assert.match(workspace, /if \(mutation === submissionMutationSequence\.current\) setBusy\(false\)/);
  assert.match(workspace, /onFocus=\{\(\) => selectSubmissionAssignment\(assignment\._id\)\}/);
 });
+
+test("student assignment search filters verified assignments, announces counts and can be cleared", async () => {
+ const workspace = await readFile(new URL("./LearningWorkspace.tsx", import.meta.url), "utf8");
+ assert.match(workspace, /const \[studentAssignmentSearch, setStudentAssignmentSearch\] = useState\(" "\)/);
+ assert.match(workspace, /const filteredStudentAssignments = visibleStudentAssignments\.filter/);
+ assert.match(workspace, /aria-label="Search student assignments" type="search"/);
+ assert.match(workspace, /Showing \$\{filteredStudentAssignments\.length\} of \$\{visibleStudentAssignments\.length\} assignment\(s\)/);
+ assert.match(workspace, /Clear search<\/button>/);
+ assert.match(workspace, /No assignments match this search\./);
+ assert.match(workspace, /setStudentAssignmentSearch\(" "\)/);
+});
