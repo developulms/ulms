@@ -73,10 +73,12 @@ export function createMetricDefinition(input: unknown) {
   if (!AGGREGATIONS.has(input.aggregation)) throw new TypeError("Metric aggregation is unsupported.");
   if (input.aggregation === "count") {
     if (input.valueField !== undefined) throw new TypeError("Count metrics cannot specify a value field.");
-  } else if (!text(input.valueField, 160) || !FIELD.test(input.valueField)) {
-    throw new TypeError("This aggregation requires a valid value field.");
+  } else if (!text(input.valueField, 160) || !FIELD.test(input.valueField) || SENSITIVE_DIMENSION.test(input.valueField)) {
+    throw new TypeError("This aggregation requires a valid, non-sensitive value field.");
   }
-  if (!text(input.timeField, 160) || !FIELD.test(input.timeField)) throw new TypeError("A time field is required for bounded analytics.");
+  if (!text(input.timeField, 160) || !FIELD.test(input.timeField) || SENSITIVE_DIMENSION.test(input.timeField)) {
+    throw new TypeError("A valid, non-sensitive time field is required for bounded analytics.");
+  }
   const dimensions = parseDimensions(input.dimensions);
   if (dimensions.length > 12) {
     throw new TypeError("Dimensions must be unique, bounded, non-sensitive field references.");
