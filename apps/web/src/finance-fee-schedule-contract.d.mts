@@ -27,4 +27,4 @@ export interface FinanceFeeSchedule {
   updatedAt: string;
 }
 export function isFinanceFeeSchedule(value: unknown): value is FinanceFeeSchedule;
-export function isFinanceFeeScheduleList(value: unknown): value is { items: FinanceFeeScheduleContract[]; limit: number };
+export function isFinanceFeeScheduleList(value: unknown): value is { items: FinanceFeeSchedule[]; limit: number };
