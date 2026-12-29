@@ -108,3 +108,26 @@ test("create rejects duplicate creators and subjects after normalization", async
   assert.equal(calls.inserted.length, 0);
   assert.equal(calls.events.length, 0);
 });
+
+test("create enforces the persisted subject-length limit before writing", async () => {
+  const { service, calls } = createHarness();
+  await assert.rejects(service.create({
+    accessionNumber: "LIB-0015", title: "Bounded subjects", creators: ["Author"],
+    materialType: "book", subjects: ["S".repeat(81)]
+  }), /Subjects.*bounded non-empty text values/i);
+  assert.equal(calls.inserted.length, 0);
+  assert.equal(calls.events.length, 0);
+});
+
+
+test("create accepts a subject at the exact persisted 80-character boundary", async () => {
+  const { service, calls } = createHarness();
+  const subject = "S".repeat(80);
+  const result = await service.create({
+    accessionNumber: "LIB-0016", title: "Boundary subject", creators: ["Author"],
+    materialType: "book", subjects: [subject]
+  });
+  assert.deepEqual(result.subjects, [subject]);
+  assert.equal(calls.inserted.length, 1);
+  assert.equal(calls.events.length, 1);
+});
