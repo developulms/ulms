@@ -21,6 +21,7 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
   const [courseSpacesState, setCourseSpacesState] = useState<"loading" | "ready" | "unavailable">("loading");
   const [courseSpacesMessage, setCourseSpacesMessage] = useState("");
   const [selectedCourseOfferingId, setSelectedCourseOfferingId] = useState("");
+  const [studentAssignmentSearch, setStudentAssignmentSearch] = useState("");
   const [courseOfferingId, setCourseOfferingId] = useState("");
   const [title, setTitle] = useState("");
   const [instructions, setInstructions] = useState("");
@@ -110,6 +111,7 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
       setCourseSpacesState("loading");
       setCourseSpacesMessage("");
       setSelectedCourseOfferingId("");
+      setStudentAssignmentSearch("");
       setInstructorAssignments([]);
       setSubmissions([]);
       setSelected("");
@@ -371,6 +373,10 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
     ? items.filter(item => item.courseOfferingId === selectedCourseOfferingId)
     : items;
   const selectedCourseSpace = courseSpaces.find(space => space.courseOfferingId === selectedCourseOfferingId);
+  const filteredStudentAssignments = visibleStudentAssignments.filter(assignment => {
+    const query = studentAssignmentSearch.trim().toLocaleLowerCase();
+    return !query || [assignment.title, assignment.instructions, assignment.status].join(" ").toLocaleLowerCase().includes(query);
+  });
 
   return <section className="workspace-stack">
     <section className="panel">
@@ -406,11 +412,11 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
         </div>}
       </section>
       <section className="form-panel">
-        <h3>Student assignments</h3>
+        <div className="panel-head"><div><h3>Student assignments</h3><p role="status" aria-live="polite">{state === "ready" ? `Showing ${filteredStudentAssignments.length} of ${visibleStudentAssignments.length} assignment(s)` : "Assignment register is not yet verified."}</p></div><label>Search assignments<input aria-label="Search student assignments" type="search" value={studentAssignmentSearch} onChange={event => setStudentAssignmentSearch(event.target.value)} placeholder="Title, instructions or status" /></label>{studentAssignmentSearch && <button type="button" className="btn secondary" onClick={() => setStudentAssignmentSearch("")}>Clear search</button>}</div>
         {state === "loading" ? <p>Loading your assignments…</p> :
           state === "unavailable" ? <p>Student assignment data could not be verified. Sign in with an active student membership and retry.</p> :
             <div className="table-scroll"><table className="data-table"><caption className="sr-only">Student assignment register showing assignment details, due date, publication status and the learner submission and feedback state</caption><thead><tr><th scope="col">Assignment</th><th scope="col">Due</th><th scope="col">Status</th><th scope="col">Your work</th></tr></thead>
-              <tbody>{visibleStudentAssignments.map(assignment => <tr key={assignment._id}>
+              <tbody>{filteredStudentAssignments.map(assignment => <tr key={assignment._id}>
                 <td><strong>{assignment.title}</strong><p>{assignment.instructions}</p></td>
                 <td>{assignment.dueAt ? <>{new Date(assignment.dueAt).toLocaleString()}{isAssignmentPastDue(assignment.dueAt) && <p className="form-hint" role="status">Deadline passed</p>}</> : "No deadline"}</td>
                 <td>{assignment.status}</td>
@@ -426,7 +432,7 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
                         {assignment.submission ? "Resubmit" : "Submit"}
                       </button></form>)}
                 </td>
-              </tr>)}{visibleStudentAssignments.length === 0 && <tr><td colSpan={4}>{selectedCourseOfferingId ? "No published assignments are currently available for this course space." : "No published assignments are currently available for your active course enrolments."}</td></tr>}</tbody>
+              </tr>)}{filteredStudentAssignments.length === 0 && <tr><td colSpan={4}>{studentAssignmentSearch ? "No assignments match this search." : selectedCourseOfferingId ? "No published assignments are currently available for this course space." : "No published assignments are currently available for your active course enrolments."}</td></tr>}</tbody>
             </table></div>}
       </section>
       <section className="form-panel">
