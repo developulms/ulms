@@ -15,7 +15,8 @@ export function isStudentLedger(value) {
   const idempotencyKeys = new Set();
   const reversedIds = new Set();
   let balance = 0;
-  for (let index = 0; index < row.entries.length; index += 1) {\n    const entry = row.entries[index];
+  for (let index = 0; index < row.entries.length; index += 1) {
+    const entry = row.entries[index];
     if (!entry || typeof entry !== "object" || Array.isArray(entry) ||
         !id(entry.entryId) || entryIds.has(entry.entryId) ||
         !id(entry.tenantId) || entry.tenantId !== row.tenantId ||
