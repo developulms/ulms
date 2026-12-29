@@ -242,5 +242,5 @@ test("student assignment search filters verified assignments, announces counts a
  assert.ok(workspace.includes("Showing ${filteredStudentAssignments.length} of ${visibleStudentAssignments.length} assignment(s)"));
  assert.ok(workspace.includes('onClick={() => setStudentAssignmentSearch("")}>Clear search</button>'));
  assert.ok(workspace.includes("No assignments match this search."));
- assert.ok(workspace.includes("setStudentAssignmentSearch("")"));
+ assert.ok(workspace.includes('setStudentAssignmentSearch("")'));
 });
