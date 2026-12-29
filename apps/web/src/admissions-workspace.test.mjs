@@ -258,3 +258,16 @@ test("tenant and session transitions clear all admissions drafts and tenant-boun
   assert.match(reset, /mutationSequence\.current \+= 1/);
   assert.match(reset, /sequence\.current \+= 1/);
 });
+
+
+test("admissions programme discovery uses the tenant institutional-resource registry contract", async () => {
+  const workspace = await readFile(new URL("./AdmissionsWorkspace.tsx", import.meta.url), "utf8");
+  const controller = await readFile(new URL("../../../services/api/src/academic/institutional-resource.controller.ts", import.meta.url), "utf8");
+  const service = await readFile(new URL("../../../services/api/src/academic/institutional-resource.service.ts", import.meta.url), "utf8");
+  assert.match(workspace, /\/academic\/resources\?resourceType=academic_program&status=active&limit=100/);
+  assert.match(controller, /@Controller\("academic\/resources"\)/);
+  assert.match(controller, /@Get\(\)[\s\S]*resources\.list\(\{ resourceType, status, parentResourceType, parentResourceId, limit \}\)/);
+  assert.match(service, /"academic_program"/);
+  assert.match(service, /return \{ items, limit \}/);
+  assert.match(workspace, /isAcademicProgramList\(programResult\.value\)/);
+});
