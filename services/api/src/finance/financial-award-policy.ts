@@ -48,7 +48,7 @@ export function createFinancialAwardProposal(input: unknown) {
     "nonStackingGroup", "reason"
   ], "Award proposal");
   for (const field of ["awardId", "learnerId", "programReference", "fundingSourceReference", "eligibilityRuleReference"]) {
-    if (!id(input[field])) throw new TypeError(field + " must be a valid identifier.");
+    if (!id(source[field])) throw new TypeError(field + " must be a valid identifier.");
   }
   if (!KINDS.has(source.kind)) throw new TypeError("Award kind is invalid.");
   if (!CURRENCY.test(source.currency ?? "")) throw new TypeError("Currency must be an uppercase ISO 4217 code.");
@@ -106,9 +106,17 @@ export function validateFinancialAwardApproval(input: unknown) {
     ["awardId", "requesterId", "approverId", "approvedAt", "authorizationReference", "auditReference"],
     "Award approval evidence");
   for (const field of ["awardId", "requesterId", "approverId", "authorizationReference", "auditReference"]) {
-    if (!id(input[field])) throw new TypeError(field + " must be a valid identifier.");
+    if (!id(source[field])) throw new TypeError(field + " must be a valid identifier.");
   }
   if (source.requesterId === source.approverId) throw new TypeError("Award requester and approver must be different people.");
   if (!date(source.approvedAt)) throw new TypeError("Approval date must be a valid UTC calendar date.");
-  return Object.freeze({ schemaVersion: 1, ...input });
+  return Object.freeze({
+    schemaVersion: 1,
+    awardId: source.awardId,
+    requesterId: source.requesterId,
+    approverId: source.approverId,
+    approvedAt: source.approvedAt,
+    authorizationReference: source.authorizationReference,
+    auditReference: source.auditReference
+  });
 }
