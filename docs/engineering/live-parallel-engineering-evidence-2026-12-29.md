@@ -36,3 +36,21 @@ The canonical catalogue remains 91 unique modules across 16 workstreams, all 91 
 These changes are scoped hardening increments. Remaining acceptance includes complete authenticated service/API/UI lifecycles, immutable tenant isolation, MongoDB replica-set transaction tests, transaction-coupled audit/outbox, idempotency and recovery, browser accessibility/offline behavior, operational telemetry and live deployment evidence. Specific open areas include transactional refund/ledger lifecycle, full library circulation, attendance workflows, progression approvals, encrypted authenticated offline synchronization, MAC authenticated control-plane APIs/UI and companion-native attendance lifecycle parity.
 
 Do not advance module status based on an isolated policy merge or green unit/CI workflow. Record exact-head evidence and complete all applicable acceptance gates first.
+
+
+## Current dependency-stack audit — 2026-12-29
+
+Current primary main after this evidence log was merged: `63e9b8e29dd5fdb0b20812c5f7589062272c89a0`. The two evidence-log merge commits have their own push workflows running; the inspected governance and dependency checks have succeeded, while CI/CodeQL were still running at the last poll.
+
+The active feature branches are not safe to merge directly into main. GitHub commit comparisons against main reported large divergences (ahead/behind counts are branch-compare metadata, not clean rebase counts):
+- REC-002 PR #723, base `feature/rec-001-attributed-grade-entry`: base branch 410 ahead / 728 behind main.
+- OPS-001 PR #721, base `feature/com-004-localized-communication-templates`: base branch 290 ahead / 728 behind main.
+- LRN-006 PR #694, base `feature/com-004-template-versioning`: base branch 346 ahead / 728 behind main.
+- REC-001 PR #722, base `feature/lrn-006-learning-gradebook`: base branch 368 ahead / 728 behind main; PR is reported non-mergeable.
+- FIN-006 PR #740 and OFF-002 PR #705, base `execution/91-module-planned-delivery-20261220`: base branch 287 ahead / 728 behind main; both PRs are reported non-mergeable.
+- COM-002 PR #691, base `feature/lrn-001-course-learning-workspace`: base branch 296 ahead / 728 behind main.
+- LIB-001 PR #699, base `feature/ana-001-institutional-reporting`: base branch 412 ahead / 728 behind main; PR is reported non-mergeable.
+- LIB-001 workspace PR #692, base `feature/com-002-audience-segmentation`: base branch 331 ahead / 728 behind main; PR is reported non-mergeable.
+- COM-004 PR #693, base `feature/lib-001-catalog-workspace`: base branch 338 ahead / 728 behind main; PR is reported non-mergeable.
+
+These dependency branches contain shared catalogue, frontend, workflow and API changes. Do not retarget them blindly, force-push them, or merge their descendants independently. Reconstruct a dependency graph, port each cohesive change onto a fresh current-main branch, and preserve the original stacked PRs until their code and tests have been reconciled. The same applies to the umbrella draft PR #686. A successful feature-branch CI run does not override base divergence.
