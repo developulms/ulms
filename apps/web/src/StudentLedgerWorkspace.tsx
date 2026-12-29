@@ -11,30 +11,34 @@ function isLedgerList(value:unknown):value is LedgerList{return isStudentLedgerL
 const today=()=>new Date().toISOString().slice(0,10);
 
 export default function StudentLedgerWorkspace({request}:{request:ApiRequest}){
+ const loadSequence=useRef(0),selectionSequence=useRef(0),mutationSequence=useRef(0);
  const [rows,setRows]=useState<Ledger[]>([]),[accountId,setAccountId]=useState(""),[selected,setSelected]=useState<Ledger|null>(null);
  const [currency,setCurrency]=useState("EUR"),[direction,setDirection]=useState<"debit"|"credit">("debit");
  const [amountMinor,setAmountMinor]=useState(""),[sourceType,setSourceType]=useState("fee_charge"),[sourceId,setSourceId]=useState("");
  const [idempotencyKey,setIdempotencyKey]=useState(""),[effectiveAt,setEffectiveAt]=useState(today()),[reason,setReason]=useState("");
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(""),[state,setState]=useState<"loading"|"ready"|"unavailable"|"unauthorized">("loading");
  const load=useCallback(async()=>{
+  const current=++loadSequence.current;
   setState("loading");
-  try{const result:unknown=await request("/finance/student-ledgers?limit=100");if(!isLedgerList(result))throw new Error("INVALID");
+  try{const result:unknown=await request("/finance/student-ledgers?limit=100");if(current!==loadSequence.current)return;if(!isLedgerList(result))throw new Error("INVALID");
    setRows(result.items);setState("ready");setMessage("");
-  }catch(error){setRows([]);setState(error instanceof Error&&error.message==="AUTH"?"unauthorized":"unavailable");
+  }catch(error){if(current!==loadSequence.current)return;setRows([]);setState(error instanceof Error&&error.message==="AUTH"?"unauthorized":"unavailable");
    setMessage(error instanceof Error&&error.message==="AUTH"?"Your role cannot read student ledgers.":"Student ledgers are unavailable. Confirm finance API availability and permissions; no sample records are shown.");}
  },[request]);
- useEffect(()=>{const clear=()=>{setRows([]);setSelected(null);setAccountId("");void load();};
-  const expired=()=>{setRows([]);setSelected(null);setState("unauthorized");setMessage("Session expired. Sign in again.");};
+ useEffect(()=>{const invalidate=()=>{loadSequence.current++;selectionSequence.current++;mutationSequence.current++;setBusy(false);};
+  const clear=()=>{invalidate();setRows([]);setSelected(null);setAccountId("");void load();};
+  const expired=()=>{invalidate();setRows([]);setSelected(null);setState("unauthorized");setMessage("Session expired. Sign in again.");};
   window.addEventListener("ulms:tenant-context-changed",clear);window.addEventListener("ulms:session-expired",expired);void load();
-  return()=>{window.removeEventListener("ulms:tenant-context-changed",clear);window.removeEventListener("ulms:session-expired",expired);};
+  return()=>{invalidate();window.removeEventListener("ulms:tenant-context-changed",clear);window.removeEventListener("ulms:session-expired",expired);};
  },[load]);
  async function openLedger(id:string){
   if(!identifier.test(id)){setMessage("Enter a valid student account identifier.");return;}
-  setBusy(true);setMessage("");
+  const current=++selectionSequence.current;setBusy(true);setMessage("");
   try{const result:unknown=await request("/finance/student-ledgers/"+encodeURIComponent(id));
+   if(current!==selectionSequence.current)return;
    if(!isLedger(result))throw new Error("INVALID");setSelected(result);setAccountId(id);setCurrency(result.currency);
-  }catch(error){setSelected(null);setMessage(error instanceof Error&&error.message==="AUTH"?"You are not authorized to view this ledger.":"Ledger not found or unavailable in the active institution.");}
-  finally{setBusy(false);}
+  }catch(error){if(current!==selectionSequence.current)return;setSelected(null);setMessage(error instanceof Error&&error.message==="AUTH"?"You are not authorized to view this ledger.":"Ledger not found or unavailable in the active institution.");}
+  finally{if(current===selectionSequence.current)setBusy(false);}
  }
  async function postEntry(event:FormEvent<HTMLFormElement>){
   event.preventDefault();
@@ -42,12 +46,15 @@ export default function StudentLedgerWorkspace({request}:{request:ApiRequest}){
   if(!selected||!identifier.test(sourceId)||!identifier.test(idempotencyKey)||!Number.isSafeInteger(amount)||amount<=0||!reason.trim()){
    setMessage("Complete all fields with valid identifiers, a positive integer minor-unit amount and a reason.");return;
   }
-  setBusy(true);setMessage("");
+  const current=++mutationSequence.current;setBusy(true);setMessage("");
   try{const result:unknown=await request("/finance/student-ledgers/"+encodeURIComponent(selected.accountId)+"/entries",{method:"POST",
    body:JSON.stringify({currency,direction,amountMinor:amount,sourceType,sourceId,idempotencyKey,effectiveAt:new Date(effectiveAt+"T00:00:00.000Z").toISOString(),reason:reason.trim()})});
+   if(current!==mutationSequence.current)return;
    if(!isLedger(result)||result.accountId!==selected.accountId||result.revision!==selected.revision+1)throw new Error("INVALID");
    setSelected(result);setAmountMinor("");setSourceId("");setIdempotencyKey("");setReason("");await load();
-   setMessage("Ledger entry posted. The updated balance and revision were returned by the authenticated finance API.");
+   if(current===mutationSequence.current)setMessage("Ledger entry posted. The updated balance and revision were returned by the authenticated finance API.");
+  }catch(error){if(current===mutationSequence.current)setMessage(error instanceof Error&&error.message==="AUTH"?"Your role cannot post ledger entries.":"Entry was not posted. Check permissions, unique idempotency key, currency, and ledger revision before retrying.");}
+  finally{if(current===mutationSequence.current)setBusy(false);}
   }catch(error){setMessage(error instanceof Error&&error.message==="AUTH"?"Your role cannot post ledger entries.":"Entry was not posted. Check permissions, unique idempotency key, currency, and ledger revision before retrying.");}
   finally{setBusy(false);}
  }
