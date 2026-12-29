@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import StudentLedgerWorkspace from "./StudentLedgerWorkspace";
-import { isFinanceFeeScheduleList } from "./finance-fee-schedule-contract.mjs";
+import { isFinanceFeeSchedule, isFinanceFeeScheduleList } from "./finance-fee-schedule-contract.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 type FeeLine = { code: string; description: string; amountMinor: number; dueOffsetDays: number; refundable: boolean };
