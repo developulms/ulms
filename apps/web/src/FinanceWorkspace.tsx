@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import StudentLedgerWorkspace from "./StudentLedgerWorkspace";
-import { isFinanceFeeSchedule } from "./finance-fee-schedule-contract.mjs";
+import { isFinanceFeeScheduleList } from "./finance-fee-schedule-contract.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 type FeeLine = { code: string; description: string; amountMinor: number; dueOffsetDays: number; refundable: boolean };
@@ -13,8 +13,7 @@ type FeeSchedule = {
 type LoadState = "loading" | "ready" | "unauthorized" | "unavailable";
 const identifier = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$/;
 function isList(value: unknown): value is { items: FeeSchedule[]; limit: number } {
-  return !!value && typeof value === "object" && Array.isArray((value as {items?:unknown}).items) &&
-    (value as {items:unknown[]}).items.every(isFinanceFeeSchedule);
+  return isFinanceFeeScheduleList(value);
 }
 const emptyLine = (): FeeLine => ({ code: "TUITION", description: "Tuition fee", amountMinor: 0, dueOffsetDays: 0, refundable: false });
 
