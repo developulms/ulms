@@ -101,3 +101,12 @@ Companion PR #461's corrected source head `e63711507698a2da802f9b75544c9102c6db7
 ### PLT-003 companion persistence-schema parity increment — 2026-12-29 00:31 UTC
 
 Companion PR #461 now includes a native MongoDB persistence schema counterpart to primary migration 0058: strict `platform_configurations` collection validation, platform/tenant scope and tenantId constraints, unique revision and current-revision indexes, and history lookup. It is registered as companion migration version `202612290002` in the companion `schema-migration-runner.ts`, with migration and runner tests. The migration requires the strict platform audit foundation and fails closed on validator drift. It does not claim atomic revision promotion, authorization, audit/outbox transaction coupling, MAC API/UI or Vercel sync. Exact-head CI is pending; PLT-003 remains in progress and unaccepted.
+
+
+### FIN financial-award companion parity increment — 2026-12-29 00:45 UTC
+
+Companion PR #462 adds a native `apps/api` financial-award policy counterpart to primary PR #1328. It adds immutable draft proposal and independent approval-evidence validation, strict own-data-property snapshots, proxy/accessor rejection, maker-checker separation, bounded references and dates, plus Jest regression coverage. The companion had no financial-award policy implementation on `main`; this is a scoped policy foundation only. It does not complete tenant authorization, funding/eligibility resolution, persistence, approval workflow, audit/outbox, API/UI or production acceptance. Exact-head CI was queued when recorded; PR remains draft.
+
+### PLT-003 companion CI follow-up — 2026-12-29 00:45 UTC
+
+Companion PR #461 has successful exact-head ULMS CI, CodeQL, repository governance and replica-set test results at `a72baa8f7884d32ea169e43ea4bab4c5f2edeccf`. Dependency vulnerability audit remains pending, so the PR remains draft and is not accepted.
