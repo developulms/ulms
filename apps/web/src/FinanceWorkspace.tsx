@@ -137,7 +137,7 @@ export default function FinanceWorkspace({ request }: { request: ApiRequest }) {
       }
       if (current !== mutation.current) return;
       await load();
-      if (current === mutation.current) setMessage("Fee schedule " + action + "d. The versioned change was returned by the finance API.");
+      if (current === mutation.current) setMessage("Fee schedule " + (action === "publish" ? "published" : "retired") + ". The versioned change was returned by the finance API.");
     } catch (error) {
       if (current === mutation.current) setMessage(error instanceof Error && error.message === "AUTH"
         ? "Your role is not authorized for this fee schedule transition."
