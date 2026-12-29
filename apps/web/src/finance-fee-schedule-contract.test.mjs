@@ -57,3 +57,15 @@ test("requires publication and retirement provenance for transitioned schedules"
   retired.retiredBy = "finance-admin"; retired.retiredAt = "2026-12-03T10:00:00.000Z";
   assert.equal(isFinanceFeeSchedule(retired), true);
 });
+
+test("requires canonical timestamps and valid lifecycle provenance", () => {
+  const malformedTime = valid(); malformedTime.createdAt = "2026-12-01";
+  assert.equal(isFinanceFeeSchedule(malformedTime), false);
+  const spoofedDraft = valid(); spoofedDraft.publishedBy = "approver";
+  assert.equal(isFinanceFeeSchedule(spoofedDraft), false);
+  const sameActor = valid(); sameActor.status = "published";
+  sameActor.publishedBy = sameActor.createdBy; sameActor.publishedAt = "2026-12-02T10:00:00.000Z";
+  assert.equal(isFinanceFeeSchedule(sameActor), false);
+  const paddedDescription = valid(); paddedDescription.lines[0].description = " Tuition ";
+  assert.equal(isFinanceFeeSchedule(paddedDescription), false);
+});
