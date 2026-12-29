@@ -2,7 +2,8 @@ import { types as utilTypes } from "node:util";
 
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const IDEMPOTENCY_KEY = /^[A-Za-z0-9][A-Za-z0-9._:-]{15,127}$/;
-const CURRENCY = /^[A-Z]{3}$/;
+const ISO_4217_CURRENCIES = new Set(Intl.supportedValuesOf("currency"));
+const CURRENCY = (value: unknown): value is string => typeof value === "string" && ISO_4217_CURRENCIES.has(value);
 const PROVIDER_REFERENCE = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,191}$/;
 
 export type PaymentAttemptStatus =
