@@ -172,3 +172,13 @@ test("course and offering workspace clears protected records and marks all regis
   assert.ok(workspace.includes("Your session has expired. Sign in again to access course and offering records."));
   assert.ok(workspace.includes('window.removeEventListener("ulms:session-expired", handleSessionExpired)'));
 });
+
+test("course and offering filters have explicit accessible names, live result counts and a reset action", async () => {
+ const source = await readFile(new URL("./CourseOfferingWorkspace.tsx", import.meta.url), "utf8");
+ assert.ok(source.includes('aria-label={tab === "courses" ? "Search academic courses" : "Search course offerings"}'));
+ assert.ok(source.includes('aria-label="Filter academic courses by status"'));
+ assert.ok(source.includes('aria-label="Filter course offerings by status"'));
+ assert.ok(source.includes('role="status" aria-live="polite">{registryAvailability.courses === "ready" ? `Showing ${visibleCourses.length} of ${courses.length} tenant courses`'));
+ assert.ok(source.includes('role="status" aria-live="polite">{registryAvailability.offerings === "ready" ? `Showing ${visibleOfferings.length} of ${offerings.length} tenant offerings`'));
+ assert.ok(source.includes('onClick={() => { setQuery(""); setCourseStatus("all"); setOfferingStatus("all"); }}>Clear filters</button>'));
+});
