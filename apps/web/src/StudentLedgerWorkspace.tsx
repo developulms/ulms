@@ -55,8 +55,6 @@ export default function StudentLedgerWorkspace({request}:{request:ApiRequest}){
    if(current===mutationSequence.current)setMessage("Ledger entry posted. The updated balance and revision were returned by the authenticated finance API.");
   }catch(error){if(current===mutationSequence.current)setMessage(error instanceof Error&&error.message==="AUTH"?"Your role cannot post ledger entries.":"Entry was not posted. Check permissions, unique idempotency key, currency, and ledger revision before retrying.");}
   finally{if(current===mutationSequence.current)setBusy(false);}
-  }catch(error){setMessage(error instanceof Error&&error.message==="AUTH"?"Your role cannot post ledger entries.":"Entry was not posted. Check permissions, unique idempotency key, currency, and ledger revision before retrying.");}
-  finally{setBusy(false);}
  }
  const money=(minor:number,code:string)=>new Intl.NumberFormat(undefined,{style:"currency",currency:code}).format(minor/100);
  return <section className="workspace-stack" aria-label="Student account ledgers">
