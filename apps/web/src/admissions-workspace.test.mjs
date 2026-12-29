@@ -271,3 +271,11 @@ test("admissions programme discovery uses the tenant institutional-resource regi
   assert.match(service, /return \{ items, limit \}/);
   assert.match(workspace, /isAcademicProgramList\(programResult\.value\)/);
 });
+
+test("admissions intake creation explains an empty versus unavailable programme register", async () => {
+  const workspace = await readFile(new URL("./AdmissionsWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /programs\.length === 0/);
+  assert.match(workspace, /availability\.programs \? "No active academic programmes are registered/);
+  assert.match(workspace, /tenant academic programme register is unavailable or could not be verified/);
+  assert.match(workspace, /disabled=\{saving \|\| !selectedProgram\}/);
+});
