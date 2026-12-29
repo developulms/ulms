@@ -183,3 +183,28 @@ test("attendance sessions overlapping a pinned institutional holiday are rejecte
   }), /institutional holiday/i);
   assert.deepEqual(writes, []);
 });
+
+
+test("attendance service identifier boundaries reject coercible non-string values without invoking conversion hooks", async () => {
+  let coercions = 0;
+  const hostile = {
+    toString() { coercions += 1; throw new Error("identifier coercion executed"); },
+    [Symbol.toPrimitive]() { coercions += 1; throw new Error("identifier coercion executed"); }
+  };
+  const service = new AttendanceService(
+    { withTransaction: async () => assert.fail("transaction must not start") },
+    { require: () => assert.fail("tenant context must not be resolved") },
+    { assertCurrentAllowed: () => assert.fail("authorization must not run") },
+    { append: async () => assert.fail("outbox must not be written") },
+    { forCollection: () => assert.fail("collections must not be accessed") },
+    { register: async () => assert.fail("term dependency must not be registered") }
+  );
+  const timestamp = "2026-09-01T09:00:00.000Z";
+  await assert.rejects(service.listSessions(hostile), /valid course offering identifier/i);
+  await assert.rejects(service.openSession(hostile, timestamp), /valid attendance session identifier/i);
+  await assert.rejects(service.closeSession(hostile, timestamp), /valid attendance session identifier/i);
+  await assert.rejects(service.cancelSession(hostile, { reason: "A valid cancellation reason", expectedUpdatedAt: timestamp }), /valid attendance session identifier/i);
+  await assert.rejects(service.recordAttendance(hostile, { enrollmentId: "enrollment-1", status: "present" }), /valid attendance session identifier/i);
+  await assert.rejects(service.listRecords(hostile), /valid session identifier/i);
+  assert.equal(coercions, 0);
+});
