@@ -113,7 +113,7 @@ test("rejects sparse, accessor-backed, proxied and extended report arrays", () =
   assert.equal(getterCalls, 0);
 
   const extended = ["academic.report.read"];
-  (extended as any).unexpected = true;
+  extended.unexpected = true;
   assert.throws(() => createInstitutionalReportDefinition({ ...valid, requiredPermissions: extended }));
 
   const revoked = Proxy.revocable(["academic.report.read"], {});
