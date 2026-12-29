@@ -255,3 +255,78 @@ test("attendance correction fails closed when the BSON int revision ceiling is r
   }), /revision is exhausted/i);
   assert.deepEqual(writes, []);
 });
+
+
+test("attendance cancellation releases its academic-term dependency and emits its event in the same transaction", async () => {
+  const transaction = { id: "attendance-cancellation-transaction" };
+  const tenant = { tenantId: "university-a", subjectId: "registrar-1" };
+  const sessionId = "d6f7a8b9-1234-4abc-8def-1234567890ab";
+  const updatedAt = new Date("2026-09-01T08:00:00.000Z");
+  const calls = [];
+  const collections = {
+    forCollection(name) {
+      if (name === "learning_attendance_sessions") return {
+        findOne: async (filter, usedTransaction) => {
+          assert.deepEqual(filter, { _id: sessionId });
+          assert.equal(usedTransaction, transaction);
+          return {
+            _id: sessionId, tenantId: tenant.tenantId, courseOfferingId: "offering-1",
+            calendarId: "calendar-2026", termCode: "SEM1", title: "Seminar 1",
+            startsAt: new Date("2026-09-01T09:00:00.000Z"),
+            endsAt: new Date("2026-09-01T10:00:00.000Z"),
+            status: "scheduled", revision: 3, createdBy: "instructor-1",
+            updatedBy: "registrar-1", createdAt: updatedAt, updatedAt
+          };
+        },
+        updateOne: async (filter, update, usedTransaction) => {
+          assert.deepEqual(filter, { _id: sessionId, status: "scheduled", updatedAt });
+          assert.equal(usedTransaction, transaction);
+          assert.equal(update.$set.status, "cancelled");
+          assert.equal(update.$set.cancellationReason, "Institutional schedule withdrawn");
+          assert.equal(update.$inc.revision, 1);
+          calls.push("session-cancelled");
+          return { modifiedCount: 1 };
+        }
+      };
+      if (name === "learning_attendance_records") return {
+        countDocuments: async (filter, usedTransaction) => {
+          assert.deepEqual(filter, { sessionId });
+          assert.equal(usedTransaction, transaction);
+          return 0;
+        }
+      };
+      throw new Error("Unexpected collection: " + name);
+    }
+  };
+  const service = new AttendanceService(
+    { withTransaction: async callback => callback(transaction) },
+    { require: () => tenant },
+    { assertCurrentAllowed: () => undefined },
+    { append: async (event, usedTransaction) => {
+      assert.equal(usedTransaction, transaction);
+      assert.equal(event.eventType, "learning.attendance.session.cancelled");
+      assert.equal(event.aggregateId, sessionId);
+      assert.equal(event.payload.reason, "Institutional schedule withdrawn");
+      calls.push("outbox-event");
+    } },
+    collections,
+    { releaseIfRegistered: async (dependency, usedTransaction) => {
+      assert.deepEqual(dependency, {
+        calendarId: "calendar-2026", termCode: "SEM1",
+        dependencyType: "attendance", dependencyId: sessionId
+      });
+      assert.equal(usedTransaction, transaction);
+      calls.push("term-dependency-released");
+    } }
+  );
+
+  const result = await service.cancelSession(sessionId, {
+    reason: "Institutional schedule withdrawn",
+    expectedUpdatedAt: updatedAt.toISOString()
+  });
+
+  assert.deepEqual(calls, ["session-cancelled", "term-dependency-released", "outbox-event"]);
+  assert.equal(result.status, "cancelled");
+  assert.equal(result.revision, 4);
+  assert.equal(result.cancellationReason, "Institutional schedule withdrawn");
+});
