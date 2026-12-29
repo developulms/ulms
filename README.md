@@ -46,6 +46,10 @@ MAC and MAD share platform services, authorization policies, audit infrastructur
 
 See [roadmap](docs/roadmap/README.md), [module register](docs/modules/README.md) and [workspace bootstrap status](docs/engineering/workspace-bootstrap.md).
 
+## Whole-ecosystem frontend engineering programme
+
+The parallel delivery contract for all 91 atomic modules across 16 workstreams is documented in [ULMS Whole-Ecosystem Frontend Engineering Programme](docs/frontend/ULMS-WHOLE-ECOSYSTEM-FRONTEND-ENGINEERING-PROGRAMME.md). It defines the frontend completion contract, shared experience architecture, MAC/MAD boundaries, AI integration, dependency-governed parallel execution, repository reconciliation and evidence-based acceptance. The programme is a delivery contract, not a claim that implementation or production acceptance is complete.
+
 ## Frontend workspace coverage
 
 See [recovered repository and frontend reconciliation](docs/frontend/recovered-repository-frontend-reconciliation-2026-12-12.md) for the 2026-12-12 comparison of both repositories, the original frontend file disposition register, documentation reconciliation requirements and open-source reuse policy.
