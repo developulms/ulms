@@ -1,20 +1,13 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { isStudentLedger, isStudentLedgerList } from "./student-ledger-contract.mjs";
 
 type ApiRequest=<T>(path:string,init?:RequestInit)=>Promise<T>;
 type Entry={entryId:string;direction:"debit"|"credit";amountMinor:number;currency:string;sourceType:string;sourceId:string;idempotencyKey:string;effectiveAt:string;recordedAt:string;actorId:string;reason:string;reversesEntryId?:string};
 type Ledger={accountId:string;currency:string;entries:Entry[];balanceMinor:number;revision:number;updatedAt:string};
 type LedgerList={items:Ledger[];limit:number};
 const identifier=/^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$/;
-function isLedger(value:unknown):value is Ledger{
- if(!value||typeof value!=="object"||Array.isArray(value))return false;
- const row=value as Record<string,unknown>;
- return typeof row.accountId==="string"&&identifier.test(row.accountId)&&typeof row.currency==="string"&&
-  Number.isSafeInteger(row.balanceMinor)&&Number.isSafeInteger(row.revision)&&Array.isArray(row.entries)&&
-  row.entries.every(item=>!!item&&typeof item==="object"&&Number.isSafeInteger((item as Entry).amountMinor)&&
-   ["debit","credit"].includes((item as Entry).direction)&&typeof (item as Entry).entryId==="string")&&
-  typeof row.updatedAt==="string"&&Number.isFinite(Date.parse(row.updatedAt));
-}
-function isLedgerList(value:unknown):value is LedgerList{return !!value&&typeof value==="object"&&Array.isArray((value as LedgerList).items)&&(value as LedgerList).items.every(isLedger);}
+function isLedger(value:unknown):value is Ledger{return isStudentLedger(value);}
+function isLedgerList(value:unknown):value is LedgerList{return isStudentLedgerList(value);}
 const today=()=>new Date().toISOString().slice(0,10);
 
 export default function StudentLedgerWorkspace({request}:{request:ApiRequest}){
