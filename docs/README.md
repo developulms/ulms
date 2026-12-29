@@ -15,3 +15,10 @@
 - [Workstream 04 — Master Admin Dashboard execution record](roadmap/workstream-04-master-admin-dashboard-execution-record.md) — authenticated, session-safe read-only metrics, explicit unavailable states and remaining live-acceptance gates.
 - [Workstream 05 — Admissions execution record](roadmap/workstream-05-admissions-execution-record.md) — tenant-scoped intake/application lifecycle, eligibility, reviewer decisions, student provisioning and remaining acceptance gates.
 - [Workstream 06 — Academic Administration execution record](roadmap/workstream-06-academic-administration-execution-record.md) — organization, calendar, curriculum, course/offering and enrolment lifecycle with live-acceptance gates.
+
+## Financial strategy and monetization
+- [ULMS Global Monetization and Financial Strategy](finance/ULMS-global-monetization-and-financial-strategy.md) — diversified revenue portfolio, pricing, unit economics, fund separation and outstanding global research programme.
+- [ULMS Partner Support Packages and Agreement Framework](finance/ULMS-partner-support-packages-and-agreements.md) — donations, grants, sponsorships, revenue participation, loans, equity and institutional partnerships.
+- [ULMS Automated ROI Calculation and Wallet Settlement](finance/ULMS-automated-ROI-and-wallet-settlement.md) — agreement-driven ROI, partner ledgers, verified payout destinations, automated settlement and safeguards.
+- [ULMS Financial Platform Architecture and Controls](finance/ULMS-financial-platform-architecture-and-controls.md) — financial bounded contexts, accounting, tenant isolation, MAC/MAD integration and provider contracts.
+- [ULMS Financial Monetization Implementation Roadmap](finance/ULMS-financial-monetization-implementation-roadmap.md) — research, engineering, compliance, testing and production launch gates.
