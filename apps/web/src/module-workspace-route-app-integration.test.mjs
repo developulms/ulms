@@ -58,3 +58,45 @@ test("module catalogue selection keeps route navigation behind the registered ro
   assert.match(domain, /onNavigate\?\.\(route\)/);
   assert.match(domain, /disabled=\{!onNavigate\}/);
 });
+
+const library = await readFile(new URL("./LibraryWorkspace.tsx", import.meta.url), "utf8");
+const libraryDigital = await readFile(new URL("./LibraryDigitalResourcesWorkspace.tsx", import.meta.url), "utf8");
+const staff = await readFile(new URL("./StaffProfileWorkspace.tsx", import.meta.url), "utf8");
+const libraryController = await readFile(new URL("../../../services/api/src/library/library.controller.ts", import.meta.url), "utf8");
+const libraryDigitalController = await readFile(new URL("../../../services/api/src/library/library-digital.controller.ts", import.meta.url), "utf8");
+const staffController = await readFile(new URL("../../../services/api/src/people/staff-profile-record.controller.ts", import.meta.url), "utf8");
+
+test("library catalogue and digital resource workspaces are mounted on the authenticated tenant route", () => {
+  assert.match(app, /view==="library"\s*\?/);
+  const mount = app.slice(app.indexOf('view==="library"'), app.indexOf('view==="calendar"'));
+  assert.match(mount, /<LibraryWorkspace\b/);
+  assert.match(mount, /request=\{request\}/);
+  assert.match(mount, /key=\{activeTenant\|\|"no-active-tenant"\}/);
+  assert.match(library, /LibraryDigitalResourcesWorkspace/);
+  assert.match(library, /\/library\/catalog/);
+  assert.match(libraryDigital, /\/library\/digital-resources\/available/);
+  assert.match(libraryDigital, /ulms:tenant-context-changed/);
+  assert.match(libraryDigital, /ulms:session-expired/);
+});
+
+test("library frontend endpoints match permission-guarded backend controller routes", () => {
+  assert.match(libraryController, /@Controller\("library\/catalog"\)/);
+  assert.match(libraryController, /@Get\(\)[\s\S]*@RequireAccess\(\{ permissions: \["library\.catalog\.read"\] \}\)/);
+  assert.match(libraryController, /@Post\(\)[\s\S]*@RequireAccess\(\{ permissions: \["library\.catalog\.create"\] \}\)/);
+  assert.match(libraryDigitalController, /@Controller\("library\/digital-resources"\)/);
+  assert.match(libraryDigitalController, /@Get\("available"\)[\s\S]*@RequireAccess\(\{permissions:\["library\.digital-resource\.access"\]\}\)/);
+  assert.match(libraryDigitalController, /@Post\(\)[\s\S]*@RequireAccess\(\{permissions:\["library\.digital-resource\.manage"\]\}\)/);
+});
+
+test("staff profile workspace is mounted with tenant-bound state and matches server-side access contracts", () => {
+  assert.match(app, /view==="staff"\s*\?/);
+  const mount = app.slice(app.indexOf('view==="staff"'), app.indexOf('view==="facultyPortal"'));
+  assert.match(mount, /<StaffProfileWorkspace\b/);
+  assert.match(mount, /request=\{request\}/);
+  assert.match(mount, /key=\{activeTenant\|\|"no-active-tenant"\}/);
+  assert.match(staff, /\/people\/staff\/.*\/profile/);
+  assert.match(staff, /getActiveTenantId\(\)/);
+  assert.match(staffController, /@Controller\("people\/staff"\)/);
+  assert.match(staffController, /@Get\(":staffId\/profile"\)[\s\S]*people\.staff\.profile\.read/);
+  assert.match(staffController, /@Put\(":staffId\/profile"\)[\s\S]*people\.staff\.profile\.manage/);
+});
