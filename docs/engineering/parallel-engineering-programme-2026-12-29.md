@@ -203,3 +203,8 @@ Companion repository parallel work now includes three additional security increm
 - **FIN-006 — companion PR #454**, head `c56135833b356520308be5125b6aaae245e3048d`: current refund transition records are re-snapshotted and validated before lifecycle field access. All eight exact-head checks passed, including MongoDB replica-set jobs. Durable refund reservations, transactional ledger/outbox, authenticated provider outcomes and browser/HTTP acceptance remain open.
 
 These PRs are still drafts and unmerged. Passing replica-set workflow jobs are evidence for their tests, not proof of complete module lifecycle acceptance. The primary repository has corresponding current-main hardening in selected areas (including FIN-004 receipt and FIN-007 reconciliation); semantic parity across all finance policy boundaries still requires review rather than assuming wholesale equivalence.
+
+
+## OFF-002 branch reconciliation finding — 2026-12-29 06:32 UTC
+
+The primary OFF-002 PR #705 branch comparison against its declared base `execution/91-module-planned-delivery-20261220` is **diverged**: 30 commits ahead and 15 behind, merge base `a979154a1d11e016a257989cd2716c9d89754b64`. GitHub reports the PR non-mergeable. The PR description now records this precise condition. No force-push, blind rebase or merge was attempted; reconciliation must preserve the offline cache/sync implementation and the newer canonical programme state. Its exact-head CI and CodeQL pass, while repository governance remains queued.
