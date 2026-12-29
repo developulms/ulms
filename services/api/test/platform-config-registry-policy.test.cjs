@@ -79,3 +79,33 @@ test("rejects missing and non-object records", () => {
   assert.throws(() => normalizePlatformConfigRecord(null), /plain object/);
   assert.throws(() => normalizePlatformConfigRecord({ ...valid, value: undefined }), /value is required/);
 });
+
+
+test("rejects descriptor-spoofing proxies in records and nested JSON values", () => {
+  const spoofedRecord = new Proxy({ ...valid }, {
+    getOwnPropertyDescriptor(target, key) {
+      const descriptor = Reflect.getOwnPropertyDescriptor(target, key);
+      if (key === "scope" && descriptor) return { ...descriptor, value: "platform" };
+      return descriptor;
+    }
+  });
+  assert.throws(() => normalizePlatformConfigRecord(spoofedRecord), /plain object/);
+
+  const nested = new Proxy({ enabled: true }, {
+    getOwnPropertyDescriptor(target, key) {
+      const descriptor = Reflect.getOwnPropertyDescriptor(target, key);
+      if (key === "enabled" && descriptor) return { ...descriptor, value: false };
+      return descriptor;
+    }
+  });
+  assert.throws(() => normalizePlatformConfigRecord({ ...valid, value: nested }), /plain JSON-compatible/);
+
+  const array = new Proxy([1, 2], {
+    getOwnPropertyDescriptor(target, key) {
+      const descriptor = Reflect.getOwnPropertyDescriptor(target, key);
+      if (key === "0" && descriptor) return { ...descriptor, value: 999 };
+      return descriptor;
+    }
+  });
+  assert.throws(() => normalizePlatformConfigRecord({ ...valid, value: array }), /plain data arrays/);
+});
