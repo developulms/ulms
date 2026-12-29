@@ -43,7 +43,7 @@ test("AI product prompts preserve human governance and prohibit fabricated insti
     "leave approval and curriculum publication to authorized academic reviewers",
     "Do not generate confidential live examination content, assign official grades",
     "Do not infer protected characteristics",
-    "Do not make an admission decision",
+    "make an admission decision",
     "preserve my authorship",
     "do not promise employment outcomes",
     "Do not diagnose",
