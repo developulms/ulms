@@ -1,4 +1,5 @@
 import { BadRequestException } from "@nestjs/common";
+import { types as utilTypes } from "node:util";
 import { CreateAcademicCalendarInput, AcademicTerm, CancelAcademicTermInput, RegisterAcademicTermDependencyInput, RestoreAcademicCalendarRevisionInput } from "./calendar.types";
 
 export interface ValidatedAcademicCalendarInput {
@@ -11,6 +12,13 @@ export interface ValidatedAcademicCalendarInput {
   policyId?: string;
 }
 
+
+function rejectProxy(value: unknown, label: string): void {
+  if (value !== null && (typeof value === "object" || typeof value === "function") && utilTypes.isProxy(value)) {
+    throw new BadRequestException(label + " must not be Proxy-backed.");
+  }
+}
+
 function parseDate(value: string, field: string): Date {
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) {
@@ -20,6 +28,7 @@ function parseDate(value: string, field: string): Date {
 }
 
 export function validateAcademicCalendarInput(input: CreateAcademicCalendarInput): ValidatedAcademicCalendarInput {
+  rejectProxy(input, "Academic calendar payload");
   if (!input || typeof input !== "object") {
     throw new BadRequestException("An academic calendar payload is required.");
   }
@@ -43,12 +52,14 @@ export function validateAcademicCalendarInput(input: CreateAcademicCalendarInput
   if (startDate >= endDate) {
     throw new BadRequestException("Academic calendar startDate must be earlier than endDate.");
   }
+  rejectProxy(input.terms, "Academic calendar terms");
   if (!Array.isArray(input.terms) || input.terms.length > 16) {
     throw new BadRequestException("An academic calendar may contain no more than 16 terms.");
   }
 
   const seenCodes = new Set<string>();
   const terms = input.terms.map((term): AcademicTerm => {
+    rejectProxy(term, "Academic term");
     if (!term || typeof term !== "object") {
       throw new BadRequestException("Each academic term must be an object.");
     }
