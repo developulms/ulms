@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException } from "@nestjs/common";
+import { types as utilTypes } from "node:util";
 
 const IDENTIFIER=/^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$/;
 const IDEMPOTENCY=/^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$/;
@@ -20,12 +21,25 @@ export interface SecurityPolicyCommand {
 }
 function fail(message:string):never{throw new BadRequestException(message);}
 function strictRecord(value:unknown,allowed:readonly string[],required:readonly string[],field:string):Record<string,unknown>{
- if(typeof value!=="object"||value===null||Array.isArray(value))fail(field+" must be a plain object.");
- const prototype=Object.getPrototypeOf(value);if(prototype!==Object.prototype&&prototype!==null)fail(field+" must be a plain object.");
- const keys=Reflect.ownKeys(value);if(keys.some(key=>typeof key!=="string"||!allowed.includes(key)))fail(field+" contains unsupported fields.");
- for(const key of keys){const descriptor=Object.getOwnPropertyDescriptor(value,key);if(!descriptor||!("value" in descriptor))fail(field+" cannot contain accessor properties.");}
- for(const key of required)if(!Object.prototype.hasOwnProperty.call(value,key))fail(field+"."+key+" is required.");
- return value as Record<string,unknown>;
+ if(typeof value!=="object"||value===null||utilTypes.isProxy(value)||Array.isArray(value))fail(field+" must be a plain object.");
+ try{
+  const prototype=Object.getPrototypeOf(value);if(prototype!==Object.prototype&&prototype!==null)fail(field+" must be a plain object.");
+  const keys=Reflect.ownKeys(value);if(keys.length>32||keys.some(key=>typeof key!=="string"||!allowed.includes(key)))fail(field+" contains unsupported fields.");
+  const snapshot:Record<string,unknown>=Object.create(null);
+  for(const key of keys as string[]){const descriptor=Object.getOwnPropertyDescriptor(value,key);if(!descriptor||descriptor.enumerable!==true||!("value" in descriptor))fail(field+" must contain only enumerable data properties.");snapshot[key]=descriptor.value;}
+  for(const key of required)if(!Object.prototype.hasOwnProperty.call(snapshot,key))fail(field+"."+key+" is required.");
+  return snapshot;
+ }catch(error){if(error instanceof BadRequestException)throw error;fail(field+" could not be safely inspected.");}
+}
+function strictArray(value:unknown,field:string,min:number,max:number):unknown[]{
+ if(utilTypes.isProxy(value)||!Array.isArray(value))fail(field+" must be a bounded ordinary array.");
+ try{
+  if(Object.getPrototypeOf(value)!==Array.prototype||value.length<min||value.length>max)fail(field+" must be a bounded ordinary array.");
+  const keys=Reflect.ownKeys(value);if(keys.length!==value.length+1||!keys.includes("length"))fail(field+" must be dense and contain no extra properties.");
+  const snapshot:unknown[]=[];
+  for(let index=0;index<value.length;index++){const descriptor=Object.getOwnPropertyDescriptor(value,String(index));if(!descriptor||descriptor.enumerable!==true||!("value" in descriptor))fail(field+" cannot contain holes or accessor properties.");snapshot.push(descriptor.value);}
+  return snapshot;
+ }catch(error){if(error instanceof BadRequestException)throw error;fail(field+" could not be safely inspected.");}
 }
 function identifier(value:unknown,field:string):string{if(typeof value!=="string"||!IDENTIFIER.test(value)||value.trim()!==value)fail(field+" must be a valid identifier.");return value;}
 function timestamp(value:unknown,field:string):string{if(typeof value!=="string"||value.length>40)fail(field+" must be a canonical UTC ISO timestamp.");const d=new Date(value);if(!Number.isFinite(d.getTime())||d.toISOString()!==value)fail(field+" must be a canonical UTC ISO timestamp.");return value;}
@@ -65,9 +79,9 @@ export function authorizeSecurityPolicyChange(input:unknown,trustedActorContext:
  if(typeof source.idempotencyKey!=="string"||!IDEMPOTENCY.test(source.idempotencyKey))fail("A valid idempotency key is required.");
  const commandId=identifier(source.commandId,"commandId"),policyId=identifier(source.policyId,"policyId");
  const requiredApprovals=source.impact==="weakening"?2:1;
- if(!Array.isArray(approvalEvidence)||approvalEvidence.length!==requiredApprovals)fail("Security policy change requires exactly "+requiredApprovals+" independent approval(s).");
+ const evidenceItems=strictArray(approvalEvidence,"approvalEvidence",requiredApprovals,requiredApprovals);
  const seenActors=new Set<string>(),seenGrants=new Set<string>(),seenApprovalIds=new Set<string>();
- const approvals=approvalEvidence.map((value,index)=>{
+ const approvals=evidenceItems.map((value,index)=>{
   const field="approvalEvidence["+index+"]";
   const evidence=strictRecord(value,["approvalId","decision","policyId","policyType","targetScope","targetTenantId","action","expectedVersion","revision","payloadDigest","impact","approvedAt","approvalReason","approverContext"],
    ["approvalId","decision","policyId","policyType","targetScope","action","expectedVersion","revision","payloadDigest","impact","approvedAt","approvalReason","approverContext"],field);
