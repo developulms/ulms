@@ -82,6 +82,7 @@ export default function StudentRecordsWorkspace({ request }: { request: ApiReque
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           ...draft,
+          dateOfBirth: draft.dateOfBirth || null,
           requestId: crypto.randomUUID(),
           expectedVersion: profile.version
         })
