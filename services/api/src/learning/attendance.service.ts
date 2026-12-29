@@ -21,6 +21,7 @@ interface InstitutionalResource extends TenantOwnedDocument {
 }
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const isUuid = (value: unknown): value is string => typeof value === "string" && UUID.test(value);
 const STATUSES: readonly AttendanceStatus[] = ["present", "late", "absent", "excused"];
 
 function strictInput(value: unknown, allowed: readonly string[], label: string): Record<string, unknown> {
@@ -243,7 +244,7 @@ export class AttendanceService {
 
   async listSessions(courseOfferingId?: string, limit = 100) {
     if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new BadRequestException("Attendance session limit must be between 1 and 100.");
-    if (courseOfferingId !== undefined && !ID.test(courseOfferingId)) throw new BadRequestException("A valid course offering identifier is required.");
+    if (courseOfferingId !== undefined && (typeof courseOfferingId !== "string" || !ID.test(courseOfferingId))) throw new BadRequestException("A valid course offering identifier is required.");
     const context = this.tenant.require();
     this.authorize("attendance.session.read", "attendance-session-collection", courseOfferingId ?? context.tenantId);
     const filter = courseOfferingId ? { courseOfferingId } : {};
@@ -252,7 +253,7 @@ export class AttendanceService {
   }
 
   async openSession(sessionId: string, expectedUpdatedAt: string) {
-    if (!UUID.test(sessionId)) throw new BadRequestException("A valid attendance session identifier is required.");
+    if (!isUuid(sessionId)) throw new BadRequestException("A valid attendance session identifier is required.");
     const expected = this.expectedTimestamp(expectedUpdatedAt);
     this.authorize("attendance.session.manage", "attendance-session", sessionId);
     return this.mongo.withTransaction(async session => {
@@ -273,7 +274,7 @@ export class AttendanceService {
   }
 
   async closeSession(sessionId: string, expectedUpdatedAt: string) {
-    if (!UUID.test(sessionId)) throw new BadRequestException("A valid attendance session identifier is required.");
+    if (!isUuid(sessionId)) throw new BadRequestException("A valid attendance session identifier is required.");
     const expected = this.expectedTimestamp(expectedUpdatedAt);
     this.authorize("attendance.session.manage", "attendance-session", sessionId);
     return this.mongo.withTransaction(async session => {
@@ -293,7 +294,7 @@ export class AttendanceService {
   }
 
   async cancelSession(sessionId: string, input: unknown) {
-    if (!UUID.test(sessionId)) throw new BadRequestException("A valid attendance session identifier is required.");
+    if (!isUuid(sessionId)) throw new BadRequestException("A valid attendance session identifier is required.");
     const value = strictInput(input, ["reason", "expectedUpdatedAt"], "Cancellation input");
     if (Object.keys(value).length !== 2) throw new BadRequestException("Cancellation input must include a reason and expected timestamp.");
     const reason = value.reason;
@@ -321,7 +322,7 @@ export class AttendanceService {
   }
 
   async recordAttendance(sessionId: string, input: unknown) {
-    if (!UUID.test(sessionId)) throw new BadRequestException("A valid attendance session identifier is required.");
+    if (!isUuid(sessionId)) throw new BadRequestException("A valid attendance session identifier is required.");
     const value = strictInput(input, ["enrollmentId", "status", "expectedRevision", "reason"], "Attendance record input");
     const enrollmentId = value.enrollmentId;
     const requestedStatus = value.status;
@@ -402,7 +403,7 @@ export class AttendanceService {
   }
 
   async listRecords(sessionId: string, limit = 200) {
-    if (!UUID.test(sessionId) || !Number.isInteger(limit) || limit < 1 || limit > 500) throw new BadRequestException("A valid session identifier and limit between 1 and 500 are required.");
+    if (!isUuid(sessionId) || !Number.isInteger(limit) || limit < 1 || limit > 500) throw new BadRequestException("A valid session identifier and limit between 1 and 500 are required.");
     this.authorize("attendance.read", "attendance-session", sessionId);
     const rows = await this.records.find({ sessionId }).sort({ enrollmentId: 1, _id: 1 }).limit(limit).toArray();
     return { items: rows.map(row => this.safeRecord(row)), limit };
