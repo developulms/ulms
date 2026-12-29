@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isFinanceFeeSchedule } from "./finance-fee-schedule-contract.mjs";
+import { isFinanceFeeSchedule, isFinanceFeeScheduleList } from "./finance-fee-schedule-contract.mjs";
 
 const valid = () => ({
   scheduleId: "fee-2027", tenantId: "tenant-1", programId: "BSC-CS", cohortId: null,
@@ -68,4 +68,14 @@ test("requires canonical timestamps and valid lifecycle provenance", () => {
   assert.equal(isFinanceFeeSchedule(sameActor), false);
   const paddedDescription = valid(); paddedDescription.lines[0].description = " Tuition ";
   assert.equal(isFinanceFeeSchedule(paddedDescription), false);
+});
+
+test("validates bounded fee schedule lists with unique IDs and one tenant", () => {
+  const first = valid();
+  const second = { ...valid(), scheduleId: "fee-2028" };
+  assert.equal(isFinanceFeeScheduleList({ items: [first, second], limit: 100 }), true);
+  assert.equal(isFinanceFeeScheduleList({ items: [first, second], limit: 1 }), false);
+  assert.equal(isFinanceFeeScheduleList({ items: [first, first], limit: 100 }), false);
+  assert.equal(isFinanceFeeScheduleList({ items: [first, { ...second, tenantId: "tenant-2" }], limit: 100 }), false);
+  assert.equal(isFinanceFeeScheduleList({ items: [first], limit: 0 }), false);
 });
