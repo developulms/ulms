@@ -119,3 +119,8 @@ Companion PR #455 now mirrors the primary library create-command contract more c
 ### FIN financial-award verification corrections — 2026-12-29 01:10 UTC
 
 Companion PR #462's first full CI run found a date regex escaping defect and then a lint violation for control-character regex use. Both were corrected. Code review also identified that revoked Proxy detection must occur before `Array.isArray`; the policy now follows that order and includes revoked-proxy regression tests. Latest exact head: `60b89de71141ac466e1b18c87a15fa0e6a203b77`. Fresh CI remains pending; do not mark the policy or FIN module accepted.
+
+ 
+### LIB-001 ISBN fixture correction — 2026-12-29 01:20 UTC
+
+Companion PR #455's first full test run identified an invalid ISBN-10 fixture in the new test. Replaced it with a checksum-valid ISBN-10 example; the implementation still enforces the same ISBN checksum rules as the primary service. Exact current head: `abc8279c29bfaf13c773eae17f3d9aec1019f144`. Fresh CI is queued/running; no acceptance claim.
