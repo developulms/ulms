@@ -379,6 +379,10 @@ export class AttendanceService {
       if (typeof value.expectedRevision !== "number" || value.expectedRevision !== existing.revision) {
         throw new ConflictException("Attendance record revision is required and must match the current revision.");
       }
+      // MongoDB BSON int fields are signed 32-bit; fail explicitly before an update can overflow the schema.
+      if (existing.revision >= 2147483647) {
+        throw new ConflictException("Attendance record revision is exhausted; create a new attendance record lifecycle rather than overflowing the persisted revision.");
+      }
       const reason = typeof value.reason === "string" ? value.reason.trim() : "";
       const updatedAt = new Date(Math.max(now.getTime(), existing.updatedAt.getTime() + 1));
       // Preserve an append-only before/after record in the same transaction as the mutable current-state update.
