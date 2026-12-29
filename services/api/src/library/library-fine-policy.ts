@@ -1,7 +1,8 @@
 import { types as utilTypes } from "node:util";
 
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
-const CURRENCY = /^[A-Z]{3}$/;
+const ISO_4217_CURRENCIES = new Set(Intl.supportedValuesOf("currency"));
+const CURRENCY = (value: unknown): value is string => typeof value === "string" && ISO_4217_CURRENCIES.has(value);
 const DAY_MS = 86_400_000;
 
 export type LibraryFineInput = Readonly<{
@@ -108,7 +109,7 @@ export function assessLibraryFine(input: LibraryFineInput): LibraryFineAssessmen
     throw new RangeError("Daily rate and maximum fine must be positive safe integers in minor units.");
   }
   if (!CURRENCY.test(record.currency)) {
-    throw new TypeError("Currency must be an uppercase three-letter ISO 4217 code.");
+    throw new TypeError("Currency must be a recognized ISO 4217 currency code.");
   }
   const elapsedDays = Math.ceil((Date.parse(record.assessedAt) - Date.parse(record.dueAt)) / DAY_MS);
   const overdueDays = Math.max(0, elapsedDays - record.gracePeriodDays);
