@@ -30,7 +30,7 @@ const previousValidator = {
   }
 };
 
-function database(registryValidator = previousValidator, outbox = strictOutbox) {
+function database(registryValidator = previousValidator, outbox = strictOutbox, invalidScopeRecord = null) {
   const collections = new Map([
     ["outbox_events", outbox],
     ["platform_configurations", {
@@ -44,6 +44,7 @@ function database(registryValidator = previousValidator, outbox = strictOutbox) 
   const command = [];
   const db = {
     listCollections: ({ name }) => ({ next: async () => collections.get(name) ?? null }),
+    collection: () => ({ findOne: async () => invalidScopeRecord }),
     command: async input => { command.push(input); return { ok: 1 }; }
   };
   return { db, command };
@@ -94,4 +95,11 @@ test("requires both the strict outbox and the existing strict configuration coll
     command: async () => assert.fail("must not modify a missing registry")
   };
   await assert.rejects(platformConfigurationJsonValueMigration.up(missingRegistry), /existing strict registry/i);
+});
+
+
+test("refuses to tighten scope validation while inconsistent legacy rows exist", async () => {
+  const { db, command } = database(previousValidator, strictOutbox, { _id: "legacy-platform-tenant-mismatch" });
+  await assert.rejects(platformConfigurationJsonValueMigration.up(db), /inconsistent platform\/tenant scope/i);
+  assert.equal(command.length, 0);
 });
