@@ -15,7 +15,7 @@ export function isStudentLedger(value) {
   const idempotencyKeys = new Set();
   const reversedIds = new Set();
   let balance = 0;
-  for (const entry of row.entries) {
+  for (let index = 0; index < row.entries.length; index += 1) {\n    const entry = row.entries[index];
     if (!entry || typeof entry !== "object" || Array.isArray(entry) ||
         !id(entry.entryId) || entryIds.has(entry.entryId) ||
         !id(entry.tenantId) || entry.tenantId !== row.tenantId ||
@@ -29,7 +29,7 @@ export function isStudentLedger(value) {
         !id(entry.actorId) || typeof entry.reason !== "string" || entry.reason.length < 1 ||
         entry.reason.length > 500 || entry.reason.trim() !== entry.reason) return false;
     if (entry.sourceType === "reversal") {
-      const original = row.entries.find(candidate => candidate && candidate.entryId === entry.reversesEntryId);
+      const original = row.entries.slice(0, index).find(candidate => candidate && candidate.entryId === entry.reversesEntryId);
       if (!id(entry.reversesEntryId) || !original || original === entry || reversedIds.has(original.entryId) ||
           original.sourceType === "reversal" ||
           entry.direction !== (original.direction === "debit" ? "credit" : "debit") ||
