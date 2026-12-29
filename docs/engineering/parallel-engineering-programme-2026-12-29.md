@@ -256,3 +256,13 @@ Companion mainline inspected: `fc4eee1759b0dd9ba0c6d4efecd5a39275b4ee69`. Earlie
 ### Acceptance and parity boundary
 
 These merges deliver policy, validation, migration and regression-test increments only. They do not complete FIN-006 refunds/ledger posting, LIB-001 full circulation, LRN-007 attendance lifecycle, ACA-007 progression approvals, OFF-002 encrypted authenticated browser synchronization, MAC authenticated control-plane APIs/UI, or any of the 91 modules. Keep all module acceptance states unchanged until the full service, tenant authorization, persistence, transaction/audit/outbox, frontend, replica-set and operational acceptance evidence exists. Companion parity is implementation-specific; the primary LRN-007 attendance service remains a documented parity gap until a companion-native lifecycle exists.
+
+
+## FIN-006 refund-policy CI correction — 2026-12-29 12:06 UTC
+
+A log-level review of the failed workspace test job for primary FIN-006 PR #740 (previous head `8163934a67e6974e8a4849a9af60860ef11cce73`) isolated four failures to the shared UTC-instant parser in `services/api/src/finance/refund-adjustment-policy.ts`. Its `String.replace` callback treated the full match as the optional fractional-seconds capture, so valid whole-second and fractional timestamps were incorrectly rejected. The parser now names the full-match argument separately and pads only the captured fractional part.
+
+- Fix commit: `37d785a7a674ce9cad54a05061e43853d24d7c7e` on `feature/fin-006-refund-adjustment-policy`.
+- Regression tests already cover whole-second and one-, two- and three-digit fractional UTC seconds, plus impossible dates.
+- New exact-head CI was triggered at 2026-12-29 12:06 UTC. At this checkpoint, the three-member MongoDB replica-set startup was still in progress; the test fix is **not yet CI-verified**.
+- PR #740 remains draft and based on the stale execution branch. Do not merge or claim FIN-006 complete; reconcile its feature branch and finish durable refund reservation, IAM/MFA approval, ledger/outbox, provider and browser/replica-set acceptance.
