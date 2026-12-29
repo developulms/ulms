@@ -75,7 +75,7 @@ export default function StudentLedgerWorkspace({request}:{request:ApiRequest}){
    <form className="form-panel" onSubmit={postEntry}><h4>Append ledger entry</h4><div className="form-grid">
     <label>Direction<select value={direction} onChange={e=>setDirection(e.target.value as "debit"|"credit")}><option value="debit">Debit</option><option value="credit">Credit</option></select></label>
     <label>Amount (minor units)<input required type="number" min="1" step="1" value={amountMinor} onChange={e=>setAmountMinor(e.target.value)}/></label>
-    <label>Currency<input required maxLength={3} value={currency} onChange={e=>setCurrency(e.target.value.toUpperCase())}/></label>
+    <label>Currency<input required maxLength={3} value={currency} readOnly aria-readonly="true"/></label>
     <label>Source type<select value={sourceType} onChange={e=>setSourceType(e.target.value)}>{["fee_charge","payment","scholarship","waiver","adjustment","refund"].map(v=><option key={v}>{v}</option>)}</select></label>
     <label>Source identifier<input required value={sourceId} onChange={e=>setSourceId(e.target.value)} maxLength={128}/></label>
     <label>Idempotency key<input required value={idempotencyKey} onChange={e=>setIdempotencyKey(e.target.value)} maxLength={128}/></label>
