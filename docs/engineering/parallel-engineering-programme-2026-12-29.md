@@ -110,3 +110,12 @@ Companion PR #462 adds a native `apps/api` financial-award policy counterpart to
 ### PLT-003 companion CI follow-up — 2026-12-29 00:45 UTC
 
 Companion PR #461 has successful exact-head ULMS CI, CodeQL, repository governance and replica-set test results at `a72baa8f7884d32ea169e43ea4bab4c5f2edeccf`. Dependency vulnerability audit remains pending, so the PR remains draft and is not accepted.
+
+ 
+### LIB-001 companion schema alignment — 2026-12-29 01:10 UTC
+
+Companion PR #455 now mirrors the primary library create-command contract more closely: accession number, title, creators and material type are required; material type uses the same five supported values; ISBN is normalized and checksum-validated; subjects are optional; creator/subject limits and title/accession/year boundaries match primary service constraints. This is a validation-policy parity increment only. Catalogue persistence, holdings/circulation lifecycle, transactional audit/outbox, API/UI integration and acceptance remain incomplete. Exact-head companion CI is running.
+
+### FIN financial-award verification corrections — 2026-12-29 01:10 UTC
+
+Companion PR #462's first full CI run found a date regex escaping defect and then a lint violation for control-character regex use. Both were corrected. Code review also identified that revoked Proxy detection must occur before `Array.isArray`; the policy now follows that order and includes revoked-proxy regression tests. Latest exact head: `60b89de71141ac466e1b18c87a15fa0e6a203b77`. Fresh CI remains pending; do not mark the policy or FIN module accepted.
