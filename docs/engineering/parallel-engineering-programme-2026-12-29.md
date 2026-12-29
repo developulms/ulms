@@ -220,3 +220,8 @@ The current primary mainline canonical catalogue at `docs/ULMS-91-Module-Catalog
 - **FIN-003 / LIB-005 — PR #1270** merged to primary main on 2026-12-27. It rejects unrecognized ISO currency codes in payment intents, normalized provider outcomes and library fine assessments; this is a merged policy hardening increment, not full module acceptance.
 
 Do not merge stacked draft branches merely because their feature-level CI passes. Reconcile dependencies and canonical catalogue changes first. All acceptance counts remain 0 verified.
+
+
+## Companion implementation parity gap — 2026-12-29 06:35 UTC
+
+The companion repository's open 91-module programme PR #291 still documents historical 25 In progress / 66 Planned status and identifies multiple primary-only implementations. It does not contain the new REC-002 review-queue or LRN-006 assignment-gradebook service/workspace implementation. The companion canonical catalogue itself is 91 rows at 91 In progress / 0 Planned / 0 verified complete, but that status parity is not code parity. Port these modules through companion-native NestJS/TypeScript services, MongoDB migrations and UI/test architecture; do not copy primary files blindly or claim parity until implementation and CI evidence exist.
