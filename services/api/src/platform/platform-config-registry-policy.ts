@@ -1,3 +1,5 @@
+import { types as utilTypes } from "node:util";
+
 export type PlatformConfigScope = "platform" | "tenant";
 export type JsonConfigValue = null | boolean | number | string | readonly JsonConfigValue[] | { readonly [key: string]: JsonConfigValue };
 
@@ -15,10 +17,12 @@ const RECORD_KEYS = new Set(["key", "scope", "value", "version"]);
 const MAX_DEPTH = 16;
 const MAX_NODES = 2000;
 const MAX_STRING_LENGTH = 16_384;
+// The companion registry persists revisions as BSON int32; keep policy parity.
+const MAX_CONFIG_REVISION = 2_147_483_647;
 
 function ownDataSnapshot(value: unknown, allowedKeys?: ReadonlySet<string>): Record<string, unknown> | null {
   try {
-    if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+    if (typeof value !== "object" || value === null || Array.isArray(value) || utilTypes.isProxy(value)) return null;
     const prototype = Object.getPrototypeOf(value);
     if (prototype !== Object.prototype && prototype !== null) return null;
     const descriptors = Object.getOwnPropertyDescriptors(value);
@@ -52,6 +56,7 @@ function copyJsonValue(value: unknown, depth: number, budget: { nodes: number })
     return value;
   }
   if (Array.isArray(value)) {
+    if (utilTypes.isProxy(value)) throw new Error("Configuration arrays must be plain data arrays.");
     try {
       const descriptors = Object.getOwnPropertyDescriptors(value);
       const keys = Reflect.ownKeys(descriptors);
@@ -95,7 +100,7 @@ export function normalizePlatformConfigRecord(input: unknown): PlatformConfigRec
   if (scope !== "platform" && scope !== "tenant") {
     throw new Error("Configuration scope must be platform or tenant.");
   }
-  if (!Number.isSafeInteger(version) || (version as number) < 1) {
+  if (!Number.isSafeInteger(version) || (version as number) < 1 || (version as number) > MAX_CONFIG_REVISION) {
     throw new Error("Configuration version must be a positive safe integer.");
   }
   if (value === undefined) throw new Error("Configuration value is required.");
