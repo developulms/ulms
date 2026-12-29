@@ -18,7 +18,6 @@ function isSession(value:unknown):value is Session{
 function isSessionList(value:unknown):value is {items:Session[];limit:number}{if(!value||typeof value!=="object")return false;const x=value as Record<string,unknown>;return x.limit===100&&Array.isArray(x.items)&&x.items.length<=100&&x.items.every(isSession);}
 function isRecord(value:unknown):value is RecordRow{if(!value||typeof value!=="object")return false;const x=value as Record<string,unknown>;return typeof x._id==="string"&&typeof x.sessionId==="string"&&typeof x.courseOfferingId==="string"&&typeof x.enrollmentId==="string"&&typeof x.studentResourceId==="string"&&STATUSES.includes(x.status as typeof STATUSES[number])&&Number.isSafeInteger(x.revision)&&Number(x.revision)>0&&iso(x.recordedAt)&&iso(x.updatedAt)&&(x.reason===undefined||typeof x.reason==="string");}
 function isRecordList(value:unknown):value is {items:RecordRow[];limit:number}{if(!value||typeof value!=="object")return false;const x=value as Record<string,unknown>;return typeof x.limit==="number"&&x.limit<=500&&Array.isArray(x.items)&&x.items.length<=x.limit&&x.items.every(isRecord);}
-function toLocal(value:string){const d=new Date(value);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
 function errorMessage(error:unknown,fallback:string){return error instanceof Error?error.message:fallback;}
 export default function AttendanceOperationsWorkspace({request}:{request:ApiRequest}){
  const sequence=useRef(0);
@@ -90,7 +89,7 @@ export default function AttendanceOperationsWorkspace({request}:{request:ApiRequ
   event.preventDefault();const session=sessions.find(x=>x._id===selected);
   if(!session||!enrollmentId.trim()){setMessage("Select a session and provide the active enrollment identifier.");return;}
   const existing=records.find(x=>x.enrollmentId===enrollmentId.trim());
-  if(existing&&(recordRevision===""||Number(recordRevision)!==existing.revision||reason.trim().length<10)){setMessage("Corrections require the current record revision and a reason of 10–500 characters.");return;}
+  if(existing&&reason.trim().length<10){setMessage("Corrections require the current record revision and a reason of 10–500 characters.");return;}
   const current=sequence.current;setBusy(true);setMessage("");
   try{const result:unknown=await request("/learning/attendance/sessions/"+encodeURIComponent(session._id)+"/records",{method:"POST",body:JSON.stringify({enrollmentId:enrollmentId.trim(),status,...(existing?{expectedRevision:existing.revision,reason:reason.trim()}:{})})});
    if(current!==sequence.current)return;if(!isRecord(result)||result.sessionId!==session._id||result.enrollmentId!==enrollmentId.trim())throw new Error("The attendance record response failed validation.");
@@ -122,7 +121,7 @@ export default function AttendanceOperationsWorkspace({request}:{request:ApiRequ
   </form>
   {activeSession&&<div className="panel"><div className="panel-head"><div><h2>Attendance register</h2><p>{activeSession.title} · {activeSession.status} · {records.length} records loaded</p></div></div>
    {activeSession.status==="open"||activeSession.status==="closed"?<form className="form-panel" onSubmit={record}><div className="form-grid">
-    <label>Active enrollment identifier<input required maxLength={128} value={enrollmentId} onChange={e=>{setEnrollmentId(e.target.value);setRecordRevision("");}} placeholder="Enrollment resource identifier"/></label>
+    <label>Active enrollment identifier<input required maxLength={128} value={enrollmentId} onChange={e=>setEnrollmentId(e.target.value)} placeholder="Enrollment resource identifier"/></label>
     <label>Attendance status<select value={status} onChange={e=>setStatus(e.target.value as RecordRow["status"])}>{STATUSES.map(x=><option key={x} value={x}>{x}</option>)}</select></label>
     {existingRecord&&<><label>Current record revision<input value={String(existingRecord.revision)} readOnly/></label><label>Correction reason (10–500 characters)<input required minLength={10} maxLength={500} value={reason} onChange={e=>setReason(e.target.value)} placeholder="Explain why this record changes"/></label></>}
    </div><div className="form-actions"><button className="btn primary" type="submit" disabled={busy||!enrollmentId.trim()||activeSession.status==="closed"&&(!existingRecord||reason.trim().length<10)}>{existingRecord?"Correct attendance":"Record attendance"}</button></div>
