@@ -119,7 +119,7 @@ export default function AcademicTermDependenciesWorkspace({ request, calendarId,
   }
   return <section className="panel calendar-dependencies" aria-labelledby="term-dependencies-title">
     <div className="panel-head"><div><p className="eyebrow">ACADEMIC TERM GOVERNANCE</p><h2 id="term-dependencies-title">Registered dependencies</h2><p>{termName} · {termCode} · calendar {calendarId}</p></div><button type="button" className="btn secondary" onClick={onClose}>Close</button></div>
-    <div className="inline-note">Dependencies protect published academic terms from unsafe academic term lifecycle changes. Course offerings and enrolments are registered automatically by their domain transactions. Only existing gradebook assessments can be manually linked here; timetable, attendance and finance links remain unavailable until their tenant-owned workflows are integrated. Releasing a dependency requires a reason and is audited.</div>
+    <div className="inline-note">Dependencies protect published academic terms from unsafe academic term lifecycle changes. Course offerings and enrolments are registered automatically by their domain transactions. Only existing gradebook assessments can be manually linked here. Timetables are linked automatically by the timetable transaction; attendance and finance dependencies remain unavailable until those tenant-owned workflows are integrated. Releasing a dependency requires a reason and is audited.</div>
     {error && <div className="alert" role="alert">{error}</div>}
     {notice && <div className="alert" role="status">{notice}</div>}
     {["scheduled", "active"].includes(termStatus) ? <form className="form-grid dependency-register" onSubmit={register}>
