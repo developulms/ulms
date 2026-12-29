@@ -50,7 +50,7 @@ export class FeeScheduleService {
     const normalized=normalizeFeeSchedule({scheduleId:randomUUID(),tenantId:context.tenantId,programId:input.programId,termId:input.termId,currency:input.currency,effectiveFrom:input.effectiveFrom,effectiveTo:input.effectiveTo??null,createdBy:context.subjectId,version:1,lines:input.lines});
     return this.mongo.withTransaction(async session=>{
       await this.validateReferences(normalized.programId,normalized.termId,normalized.effectiveFrom,normalized.effectiveTo,session);
-      const now=new Date(),record:FeeScheduleDocument={...normalized,tenantId:context.tenantId,createdAt:now,updatedAt:now};
+      const now=new Date(),record:FeeScheduleDocument={...normalized,_id:normalized.scheduleId,tenantId:context.tenantId,createdAt:now,updatedAt:now};
       try{await this.schedules.insertOne(record,session);}catch(error){if((error as {code?:number}).code===11000)throw new ConflictException("A fee schedule already exists for this programme and term.");throw error;}
       await this.outbox.append({eventType:"finance.fee-schedule.created",schemaVersion:1,aggregateType:"finance-fee-schedule",aggregateId:record.scheduleId,payload:{scheduleId:record.scheduleId,programId:record.programId,termId:record.termId,currency:record.currency,totalMinor:record.totalMinor}},session);
       return record;
