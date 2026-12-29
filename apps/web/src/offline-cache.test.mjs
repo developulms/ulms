@@ -37,6 +37,12 @@ test("sensitive categories, unapproved collections and malformed records are rej
   const accessor = {};
   Object.defineProperty(accessor, "title", { enumerable: true, get() { throw new Error("getter executed"); } });
   await assert.rejects(putOfflineRecord(scope, "course-content", "c-1", accessor), OfflineCacheError);
+  const accessorArray = [];
+  Object.defineProperty(accessorArray, "0", { enumerable: true, configurable: true, get() { throw new Error("array getter executed"); } });
+  accessorArray.length = 1;
+  await assert.rejects(putOfflineRecord(scope, "course-content", "c-1", { subjectCodes: accessorArray }), OfflineCacheError);
+  const sparseArray = new Array(1);
+  await assert.rejects(putOfflineRecord(scope, "course-content", "c-1", { subjectCodes: sparseArray }), OfflineCacheError);
   const cyclic = {}; cyclic.self = cyclic;
   await assert.rejects(putOfflineRecord(scope, "course-content", "c-1", cyclic), OfflineCacheError);
   await assert.rejects(putOfflineRecord(scope, "course-content", "c-1", { title: "x" }, { ttlMs: 8 * 24 * 60 * 60 * 1000 }), OfflineCacheError);
