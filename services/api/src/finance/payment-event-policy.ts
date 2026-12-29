@@ -128,9 +128,9 @@ function safeEventHistory(value: unknown): readonly VerifiedPaymentEvent[] {
         fail("Payment event history verification method is unsupported.");
       }
       snapshot.push(Object.freeze({
-        providerEventId, providerPaymentRef, eventType: event.eventType,
+        providerEventId, providerPaymentRef, eventType: event.eventType as PaymentEventType,
         amountMinor, currency: event.currency, occurredAt, receivedAt,
-        verificationId, verificationMethod: event.verificationMethod, verifiedAt
+        verificationId, verificationMethod: event.verificationMethod as PaymentProviderVerification["method"], verifiedAt
       }));
     }
     return Object.freeze(snapshot);
