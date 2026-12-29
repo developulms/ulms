@@ -91,3 +91,8 @@ Companion PR #461 received a follow-up correction after its first exact-head typ
 ### Companion MAC parity CI regression and correction — 2026-12-29 00:26 UTC
 
 Companion PR #461's full ULMS CI on head `386f95ed844545d93d4abbe593cb37ff794dd760` revealed an over-escaped digit-class expression in array-key validation. The API test suite reported three failures in the new policy tests (valid array normalization, sparse-array error matching, and node-budget error matching); lint and typecheck passed, and the MongoDB replica-set/audit-rollback job passed. The expression was corrected and committed to the companion PR as `e63711507698a2da802f9b75544c9102c6db74f0`. Its exact-head `verify` and `mongo-replica-set` checks were still running at the time of this note. Do not treat the companion parity increment as green until all exact-head checks complete. The companion checkpoint records the same correction; no primary source code was changed by this follow-up.
+
+
+### Companion MAC array-budget test correction — 2026-12-29 00:27 UTC
+
+Companion PR #461's corrected source head `e63711507698a2da802f9b75544c9102c6db74f0` reduced the earlier policy-test failures to one. The remaining failure was an error-message mismatch for a 2,001-element array: the bounded-array guard correctly rejected the input but did not use the node-budget wording asserted by the test. The guard was aligned with the explicit maximum-node-count error and committed in the companion as `d16375805a0e9f3b10d968e1c2e2a5fd67a6d82d`. New exact-head CI had not yet started when recorded. This change remains a focused MAC policy increment, not a complete MAC configuration lifecycle.
