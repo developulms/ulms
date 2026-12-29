@@ -124,3 +124,8 @@ Companion PR #462's first full CI run found a date regex escaping defect and the
 ### LIB-001 ISBN fixture correction — 2026-12-29 01:20 UTC
 
 Companion PR #455's first full test run identified an invalid ISBN-10 fixture in the new test. Replaced it with a checksum-valid ISBN-10 example; the implementation still enforces the same ISBN checksum rules as the primary service. Exact current head: `abc8279c29bfaf13c773eae17f3d9aec1019f144`. Fresh CI is queued/running; no acceptance claim.
+
+ 
+### PLT-003 MAC registry CI completion — 2026-12-29 01:25 UTC
+
+Companion PR #461 exact-head checks at `a72baa8f7884d32ea169e43ea4bab4c5f2edeccf` are all successful, including dependency audit, CodeQL, canonical register validation, ULMS CI and MongoDB replica-set. The PR remains a draft, unmerged and unaccepted pending review and the remaining MAC configuration lifecycle/API/UI, audit/outbox, Vercel synchronization and end-to-end acceptance.
