@@ -2,7 +2,7 @@
 
 **Programme scope:** 91 atomic modules across 16 workstreams.
 **Original kickoff baseline:** 12 In progress / 79 Planned.
-**Current delivery-branch snapshot:** 26 In progress / 65 Planned / 0 fully implemented and verified.
+**Current delivery-branch snapshot:** 28 In progress / 63 Planned / 0 fully implemented and verified.
 **Source of truth:** `docs/ULMS-91-Module-Catalog.md`; this register is a scheduling view only.
 
 ## Parallel execution rules
@@ -29,25 +29,29 @@
 | IAM-003 | Identity and access management | Role-based access control (RBAC) | In progress |
 | IAM-004 | Identity and access management | Attribute-based access control (ABAC) | In progress |
 | ACA-001 | Academic administration | Academic calendar and term management | In progress |
+| ACA-002 | Academic administration | Faculty, school and department management | In progress — tenant-scoped hierarchy APIs and workspace are present; replica-set and cross-tenant acceptance remain open |
 | ACA-003 | Academic administration | Program and curriculum management | In progress |
 | ACA-004 | Academic administration | Course catalog management | In progress |
 | ACA-005 | Academic administration | Class, cohort and section management | In progress |
 | ACA-006 | Academic administration | Student admission and enrollment | In progress |
 | LRN-004 | Learning operations | Assignment creation and submission | In progress |
 | LRN-005 | Learning operations | Assessment and examination management | In progress |
+| COM-001 | Communication and notices | Notice and announcement publishing | In progress — tenant-scoped authoring and lifecycle API/workspace exist; scheduled worker, audience delivery and acceptance remain open |
 | COM-003 | Communication and notices | Notification delivery orchestration | In progress |
 | COM-004 | Communication and notices | Communication templates | In progress |
 | COM-005 | Communication and notices | User communication preferences | In progress |
 | INT-003 | Integration and orchestration | Durable event and transactional outbox | In progress |
 | IAM-007 | Identity and access management | Security and administrative audit trail | In progress |
 | OFF-001 | Offline and device capabilities | Progressive Web App shell and installability | In progress |
+| OFF-002 | Offline and device capabilities | IndexedDB local persistence | In progress — tenant-isolated, explicitly approved local persistence foundation is present; durable sync and device acceptance remain open |
 | IAM-008 | Identity and access management | Secret and credential management | In progress |
+| OPS-001 | Operations and reliability | Background worker and job orchestration | In progress — trusted tenant job-envelope policy, payload bounds, idempotency identifiers and capped exponential retry policy added; durable persistence, worker runtime and replica-set acceptance outstanding |
 
 ## Planned module dependency waves
 
 Dependencies are copied from the canonical module catalogue. Modules within each wave can proceed in parallel subject to shared-service contracts and code ownership.
 
-### Wave 1 — 8 modules
+### Wave 1 — 7 modules
 
 | Module ID | Workstream | Planned module | Prerequisites | Acceptance gate |
 |---|---|---|---|---|
@@ -60,12 +64,11 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 | LIB-001 | Library services | Library catalog and holdings | PLT-001 | Catalog records and physical/digital holdings are searchable and tenant-owned. |
 
 | COM-002 | Communication and notices | Audience targeting and segmentation | PLT-001, IAM-004 | Messages reach only intended tenants, roles, cohorts and users. |
-| OPS-001 | Operations and reliability | Background worker and job orchestration | INT-003 | Jobs are durable, retry-safe, observable and tenant-context aware. |
 | OPS-004 | Operations and reliability | Backup and restore operations | PLT-001 | Backups are protected and restore procedures are regularly tested. |
 | ANA-001 | Reporting, search and data insights | Institutional reporting framework | PLT-001, IAM-004 | Reports enforce tenant and role scope and expose documented definitions. |
 | ANA-004 | Reporting, search and data insights | Cross-domain search and discovery | IAM-004, PLT-001 | Search results respect tenant boundaries and record-level permissions. |
 
-### Wave 2 — 10 modules
+### Wave 2 — 9 modules
 
 | Module ID | Workstream | Planned module | Prerequisites | Acceptance gate |
 |---|---|---|---|---|
@@ -95,7 +98,7 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 | OPS-002 | Operations and reliability | Centralized logs, metrics and traces | PLT-003 | Services emit correlated, privacy-safe operational telemetry. |
 | OPS-005 | Operations and reliability | Deployment and environment configuration | PLT-003 | Environment configuration is reproducible, secret references are externally managed, and approved versioned changes synchronize to Vercel Development, Preview and Production with deployment verification and rollback. |
 
-### Wave 4 — 19 modules
+### Wave 4 — 18 modules
 
 | Module ID | Workstream | Planned module | Prerequisites | Acceptance gate |
 |---|---|---|---|---|
@@ -115,7 +118,6 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 | INT-002 | Integration and orchestration | Webhook intake and verification | INT-001 | Inbound webhooks are authenticated, validated, deduplicated and replay-safe. |
 | INT-005 | Integration and orchestration | Hosting and infrastructure orchestration | PLT-003, IAM-005 | Provisioning actions are scoped, auditable, retry-safe and observable. |
 | DEV-001 | Developer ecosystem | Developer API gateway and contracts | IAM-003, INT-001 | Versioned APIs expose documented, authorized and rate-controlled contracts. |
-| OFF-002 | Offline and device capabilities | IndexedDB local persistence | OFF-001, IAM-001 | Only approved data is cached locally with tenant/user isolation. |
 | OFF-005 | Offline and device capabilities | ULMS Device SDK and device registration | IAM-005, OFF-001 | Supported devices register, authenticate and operate within device policy. |
 | OPS-003 | Operations and reliability | Health checks and alert management | OPS-002 | Readiness/liveness and actionable alerts reflect actual dependencies. |
 | OPS-006 | Operations and reliability | Incident response and disaster recovery | OPS-002, OPS-004 | Incident roles, recovery objectives and tested restoration procedures exist. |
@@ -169,10 +171,10 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 
 ## Scheduling integrity
 
-- Planned modules in source catalogue: 68.
-- Planned modules scheduled in waves: 68.
+- Planned modules in source catalogue: 63.
+- Planned modules scheduled in waves: 63.
 - Unscheduled planned modules: 0.
-- Active modules retained separately: 23.
+- Active modules retained separately: 28.
 - Fully implemented and verified modules at this snapshot: 0.
 
 All currently planned modules are assigned to a dependency wave.
