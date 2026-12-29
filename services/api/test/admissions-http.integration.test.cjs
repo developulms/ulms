@@ -69,6 +69,18 @@ test("admissions HTTP lifecycle enforces tenant isolation, eligibility, reviewer
     });
     assert.equal(program.statusCode, 201);
 
+    const programmeRegister = await inject("GET",
+      "/academic/resources?resourceType=academic_program&status=active&limit=100", tenants[0]);
+    assert.equal(programmeRegister.statusCode, 200);
+    assert.deepEqual(programmeRegister.json().items.map(item => ({
+      resourceType: item.resourceType, resourceId: item.resourceId, displayName: item.displayName, status: item.status
+    })), [{
+      resourceType: "academic_program", resourceId: "program-2027",
+      displayName: "Bachelor of Computing", status: "active"
+    }]);
+    assert.equal(programmeRegister.json().items[0].createdBy, undefined);
+    assert.equal(programmeRegister.json().items[0].studentResourceId, undefined);
+
     const now = Date.now();
     const intakeResponse = await inject("POST", "/admissions/intakes", tenants[0], {
       programId: "program-2027", code: "2027-INTAKE-A", name: "September 2027 admissions",
