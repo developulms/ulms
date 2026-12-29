@@ -39,9 +39,12 @@ export class FeeScheduleService {
   async list(input:{programId?:string;status?:string;limit?:string}={}){
     this.authorize("read");const limit=input.limit===undefined?50:Number(input.limit);
     if(!Number.isInteger(limit)||limit<1||limit>100)throw new BadRequestException("limit must be from 1 to 100.");
-    const filter:Filter<FeeScheduleDocument>={};
-    if(input.programId!==undefined){if(!/^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$/.test(input.programId))throw new BadRequestException("Invalid programme identifier.");filter.programId=input.programId;}
-    if(input.status!==undefined&&input.status!=="all"){if(!["draft","published","retired"].includes(input.status))throw new BadRequestException("Unsupported fee schedule status.");filter.status=input.status as FeeSchedule["status"];}
+    if(input.programId!==undefined&&!/^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$/.test(input.programId))throw new BadRequestException("Invalid programme identifier.");
+    if(input.status!==undefined&&input.status!=="all"&&!["draft","published","retired"].includes(input.status))throw new BadRequestException("Unsupported fee schedule status.");
+    const filter:Filter<FeeScheduleDocument>={
+      ...(input.programId!==undefined?{programId:input.programId}:{}),
+      ...(input.status!==undefined&&input.status!=="all"?{status:input.status as FeeSchedule["status"]}:{})
+    };
     return {items:await this.schedules.find(filter).sort({updatedAt:-1,_id:1}).limit(limit).toArray(),limit};
   }
   async create(input:CreateFeeScheduleInput):Promise<FeeScheduleDocument>{
