@@ -8,7 +8,7 @@ const {StudentAccountLedgerService}=require("../dist/finance/student-account-led
 const tenantId="university-a",subjectId="finance-officer";
 const permissions=["finance.student-ledger.read","finance.student-ledger.append"];
 const principal={subjectId,tenantIds:[tenantId],activeTenantId:tenantId,roles:["finance-officer"],permissions};
-const payload=(overrides={})=>({currency:"EUR",direction:"debit",amountMinor:12500,sourceType:"fee_charge",sourceId:"published-fee-2027",idempotencyKey:"fee-charge-0001",effectiveAt:"2027-01-01T00:00:00.000Z",reason:"Published tuition fee charge",...overrides});
+const payload=(overrides={})=>({currency:"EUR",direction:"debit",amountMinor:12500,sourceType:"fee_charge",sourceId:"published-fee-2027",idempotencyKey:"fee-charge-0001",effectiveAt:"2026-12-01T00:00:00.000Z",reason:"Published tuition fee charge",...overrides});
 
 function setup(){
  const context=new TenantContextService(),rows=[],calls={transactions:[],events:[],inserts:[],updates:[],filters:[]};
