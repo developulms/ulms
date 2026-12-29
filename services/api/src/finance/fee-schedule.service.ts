@@ -66,9 +66,10 @@ export class FeeScheduleService {
       const policyCurrent:FeeSchedule={scheduleId:current.scheduleId,tenantId:current.tenantId,programId:current.programId,cohortId:current.cohortId,termId:current.termId,currency:current.currency,effectiveFrom:current.effectiveFrom,effectiveTo:current.effectiveTo,createdBy:current.createdBy,version:current.version,status:current.status,lines:current.lines,totalMinor:current.totalMinor,...(current.publishedBy?{publishedBy:current.publishedBy}:{}),...(current.publishedAt?{publishedAt:current.publishedAt}:{}),...(current.retiredBy?{retiredBy:current.retiredBy}:{}),...(current.retiredAt?{retiredAt:current.retiredAt}:{})};
       const next=transitionFeeSchedule(policyCurrent,{action,actorId:context.subjectId,expectedVersion:current.version,at:new Date().toISOString()});
       const updatedAt=new Date(Math.max(Date.now(),current.updatedAt.getTime()+1));
-      const result=await this.schedules.updateOne({scheduleId,version:current.version,updatedAt:current.updatedAt,status:current.status},{$set:{...next,updatedAt}},session);
+      const { tenantId: _tenantId, ...nextFields } = next;
+      const result=await this.schedules.updateOne({scheduleId,version:current.version,updatedAt:current.updatedAt,status:current.status},{$set:{...nextFields,updatedAt}},session);
       if(result.modifiedCount!==1)throw new ConflictException("Fee schedule changed concurrently. Reload and retry.");
-      await this.outbox.append({eventType:"finance.fee-schedule."+action+"d",schemaVersion:1,aggregateType:"finance-fee-schedule",aggregateId:scheduleId,payload:{scheduleId,previousStatus:current.status,status:next.status,version:next.version}},session);
+      await this.outbox.append({eventType:"finance.fee-schedule."+(action==="publish"?"published":"retired"),schemaVersion:1,aggregateType:"finance-fee-schedule",aggregateId:scheduleId,payload:{scheduleId,previousStatus:current.status,status:next.status,version:next.version}},session);
       return {...current,...next,updatedAt};
     });
   }
