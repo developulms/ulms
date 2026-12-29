@@ -154,7 +154,7 @@ test("role and faculty workspace destinations resolve to real application routes
 });
 
 test("settings navigation exposes functional local preferences with accessibility controls", () => {
-  assert.ok(app.includes('view==="settings"?<PreferencesWorkspace/>'));
+  assert.ok(app.includes('view===\"settings\"?<><PreferencesWorkspace/><NotificationPreferencesWorkspace request={request}/></>'));
   assert.match(preferencesSource, /aria-labelledby="preferences-density-title"/);
   assert.match(preferencesSource, /aria-labelledby="preferences-motion-title"/);
   assert.match(preferencesSource, /role="status" aria-live="polite"/);
