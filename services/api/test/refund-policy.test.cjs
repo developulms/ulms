@@ -87,3 +87,9 @@ test("rejects sparse or accessor-backed prior refund and payment-event arrays",(
   Object.defineProperty(events,"0",{enumerable:true,get(){throw new Error("event getter");}});
   assert.throws(()=>createRefundRequest(input(),tenant,actor,{...payment(),events},ledger()),BadRequestException);
 });
+
+
+test("rejects prior refund reservations with malformed idempotency keys",()=>{
+  const prior={tenantId:tenant,refundId:"prior-refund-001",paymentIntentId:"payment-001",studentAccountId:"account-001",currency:"EUR",amountMinor:1000,idempotencyKey:"short",status:"settled"};
+  assert.throws(()=>createRefundRequest(input(),tenant,actor,payment(),ledger(),[prior]),/priorRefund.idempotencyKey.*valid refund idempotency key/i);
+});
