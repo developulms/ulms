@@ -64,6 +64,7 @@ import { platformHostingProviderDraftLifecycleMigration } from "./0063-platform-
 import { tenantAudienceSegmentsMigration } from "./0064-tenant-audience-segments";
 import { libraryDigitalResourcesMigration } from "./0065-library-digital-resources";
 import { academicGradebookScoreHistoryMigration } from "./0066-gradebook-score-history";
+import { platformConfigurationJsonValueMigration } from "./0067-platform-configuration-json-values";
 import { UlmsMigration } from "./migration.types";
 
 export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
@@ -82,5 +83,5 @@ export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
   agentApprovalsMigration, agentMessageCancellationMigration, agentOptInMemoryMigration, agentApprovalRequesterIndexMigration,
   admissionsIntakeTimelineIndexMigration, agentExecutionCheckpointsMigration, agentStreamingPartialResponseMigration,
   agentUsageMeteringMigration, platformHostingGrantPermissionMigration, tenantNotificationsMigration, academicTimetablesMigration, communicationPreferencesMigration, libraryCatalogMigration, tenantStudentProfilesMigration, tenantAnnouncementsMigration, tenantStaffProfilesMigration, platformConfigurationRegistryMigration, learningAttendanceMigration, learningAttendanceCorrectionLedgerMigration, macDeploymentOperationsMigration, platformHostingProviderRegistryMigration, platformHostingProviderDraftLifecycleMigration, tenantAudienceSegmentsMigration, libraryDigitalResourcesMigration,
-  academicGradebookScoreHistoryMigration
+  academicGradebookScoreHistoryMigration, platformConfigurationJsonValueMigration
 ];
