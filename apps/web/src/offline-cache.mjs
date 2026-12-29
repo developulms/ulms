@@ -55,10 +55,27 @@ function inspectValue(value, depth = 0, seen = new WeakSet()) {
   if (typeof value !== "object" || seen.has(value)) throw new OfflineCacheError("Offline data must be plain, acyclic JSON-compatible data.");
   seen.add(value);
   if (Array.isArray(value)) {
-    if (Object.getPrototypeOf(value) !== Array.prototype || Reflect.ownKeys(value).length !== value.length + 1) {
-      throw new OfflineCacheError("Offline arrays must not contain custom properties.");
+    let descriptors;
+    let keys;
+    try {
+      if (Object.getPrototypeOf(value) !== Array.prototype) throw new Error("invalid array prototype");
+      descriptors = Object.getOwnPropertyDescriptors(value);
+      keys = Reflect.ownKeys(descriptors);
+    } catch {
+      throw new OfflineCacheError("Offline arrays must be plain dense data arrays.");
     }
-    for (const item of value) inspectValue(item, depth + 1, seen);
+    if (keys.length !== value.length + 1 || keys.some(key =>
+      key !== "length" && (typeof key !== "string" || !/^(0|[1-9]\\d*)$/.test(key) || Number(key) >= value.length)
+    )) {
+      throw new OfflineCacheError("Offline arrays must not contain custom properties or sparse slots.");
+    }
+    for (let index = 0; index < value.length; index += 1) {
+      const descriptor = descriptors[String(index)];
+      if (!descriptor || !descriptor.enumerable || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+        throw new OfflineCacheError("Offline arrays must contain only own enumerable data values.");
+      }
+      inspectValue(descriptor.value, depth + 1, seen);
+    }
   } else {
     if (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null) {
       throw new OfflineCacheError("Offline records must contain plain data objects.");
