@@ -43,3 +43,18 @@ export function isFinanceFeeSchedule(value) {
   if (row.status === "retired" && (!timestamp(row.publishedAt) || !validIdentifier(row.publishedBy) || row.publishedBy === row.createdBy || !timestamp(row.retiredAt) || !validIdentifier(row.retiredBy))) return false;
   return true;
 }
+
+export function isFinanceFeeScheduleList(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value) ||
+      !Number.isSafeInteger(value.limit) || value.limit < 1 || value.limit > 100 ||
+      !Array.isArray(value.items) || value.items.length > value.limit ||
+      !value.items.every(isFinanceFeeSchedule)) return false;
+  const ids = new Set();
+  const tenants = new Set();
+  for (const item of value.items) {
+    if (ids.has(item.scheduleId)) return false;
+    ids.add(item.scheduleId);
+    tenants.add(item.tenantId);
+  }
+  return tenants.size <= 1;
+}
