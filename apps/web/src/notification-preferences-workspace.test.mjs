@@ -33,5 +33,5 @@ test("tenant changes, session expiry and concurrent updates cannot silently appl
   assert.match(workspace, /ulms:tenant-context-changed/);
   assert.match(workspace, /ulms:session-expired/);
   assert.match(workspace, /current !== sequence\.current/);
-  assert.match(workspace, /Preferences changed in another session/);
+  assert.match(workspace, /concurrent change/);
 });
