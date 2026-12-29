@@ -104,7 +104,7 @@ test("detaches and freezes every prior payment event history entry",()=>{
 
 test("rejects malformed or duplicate pre-existing payment event history",()=>{
   const base=intent();
-  const validEvent={providerEventId:"prior-event-001",providerPaymentRef:"provider-payment-001",eventType:"authorized",amountMinor:12500,currency:"EUR",occurredAt:"2026-12-01T10:01:00.000Z",receivedAt:"2026-12-01T10:01:01.000Z",verificationId:"verification-prior-001",verificationMethod:"webhook-signature",verifiedAt:"2026-12-01T10:01:00.500Z"};
+  const validEvent={providerEventId:"provider-event-001",providerPaymentRef:"provider-payment-001",eventType:"authorized",amountMinor:12500,currency:"EUR",occurredAt:"2026-12-01T10:01:00.000Z",receivedAt:"2026-12-01T10:01:01.000Z",verificationId:"verification-prior-001",verificationMethod:"webhook-signature",verifiedAt:"2026-12-01T10:01:00.500Z"};
   assert.throws(()=>applyVerifiedPaymentEvent({...base,events:[validEvent]},event(),tenant,proof()),BadRequestException);
   assert.throws(()=>applyVerifiedPaymentEvent({...base,events:[validEvent,{...validEvent}]},event(),tenant,proof()),/duplicate provider event IDs/i);
   const accessor={...validEvent};
