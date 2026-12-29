@@ -4,6 +4,18 @@ const AGGREGATIONS = new Set(["count", "sum", "average", "minimum", "maximum", "
 const VISIBILITY = new Set(["tenant_private", "platform_aggregate_only"]);
 const LIFECYCLE = new Set(["draft", "active", "retired"]);
 const SENSITIVE_DIMENSION = /(?:^|[._-])(email|phone|mobile|address|street|birth|birth[_-]?date|date[_-]?of[_-]?birth|dob|name|password|token|credential|national[_-]?(?:id|identifier)|passport(?:[_-]?(?:number|no))?|(?:student|learner|staff|employee|person|user)[_-]?(?:id|identifier|number|no))(?:$|[._-])/i;
+const SENSITIVE_FIELD_TOKENS = new Set([
+  "email", "phone", "mobile", "address", "street", "birth", "dob", "name",
+  "password", "token", "credential", "passport"
+]);
+function isSensitiveFieldPath(value: string): boolean {
+  if (SENSITIVE_DIMENSION.test(value)) return true;
+  const tokens = value.replace(/([a-z0-9])([A-Z])/g, "$1.$2").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  if (tokens.some(token => SENSITIVE_FIELD_TOKENS.has(token))) return true;
+  const identitySubjects = new Set(["student", "learner", "staff", "employee", "person", "user"]);
+  return tokens.some(token => token === "national") ||
+    tokens.some(token => identitySubjects.has(token)) && tokens.some(token => ["id", "identifier", "number", "no"].includes(token));
+}
 
 function plain(value: unknown): value is Record<string, any> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
@@ -34,7 +46,7 @@ function parseDimensions(value: unknown): readonly string[] {
       throw new TypeError("Dimensions must contain only indexed data values.");
     }
     const field = descriptor.value;
-    if (!text(field, 160) || !FIELD.test(field) || SENSITIVE_DIMENSION.test(field) || seen.has(field)) {
+    if (!text(field, 160) || !FIELD.test(field) || isSensitiveFieldPath(field) || seen.has(field)) {
       throw new TypeError("Dimensions must be unique, bounded, non-sensitive field references.");
     }
     seen.add(field);
@@ -73,10 +85,10 @@ export function createMetricDefinition(input: unknown) {
   if (!AGGREGATIONS.has(input.aggregation)) throw new TypeError("Metric aggregation is unsupported.");
   if (input.aggregation === "count") {
     if (input.valueField !== undefined) throw new TypeError("Count metrics cannot specify a value field.");
-  } else if (!text(input.valueField, 160) || !FIELD.test(input.valueField) || SENSITIVE_DIMENSION.test(input.valueField)) {
+  } else if (!text(input.valueField, 160) || !FIELD.test(input.valueField) || isSensitiveFieldPath(input.valueField)) {
     throw new TypeError("This aggregation requires a valid, non-sensitive value field.");
   }
-  if (!text(input.timeField, 160) || !FIELD.test(input.timeField) || SENSITIVE_DIMENSION.test(input.timeField)) {
+  if (!text(input.timeField, 160) || !FIELD.test(input.timeField) || isSensitiveFieldPath(input.timeField)) {
     throw new TypeError("A valid, non-sensitive time field is required for bounded analytics.");
   }
   const dimensions = parseDimensions(input.dimensions);
