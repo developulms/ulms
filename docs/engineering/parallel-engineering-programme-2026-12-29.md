@@ -225,3 +225,34 @@ Do not merge stacked draft branches merely because their feature-level CI passes
 ## Companion implementation parity gap — 2026-12-29 06:35 UTC
 
 The companion repository's open 91-module programme PR #291 still documents historical 25 In progress / 66 Planned status and identifies multiple primary-only implementations. It does not contain the new REC-002 review-queue or LRN-006 assignment-gradebook service/workspace implementation. The companion canonical catalogue itself is 91 rows at 91 In progress / 0 Planned / 0 verified complete, but that status parity is not code parity. Port these modules through companion-native NestJS/TypeScript services, MongoDB migrations and UI/test architecture; do not copy primary files blindly or claim parity until implementation and CI evidence exist.
+
+
+## Live merge and mainline verification — 2026-12-29 (latest refresh)
+
+This section supersedes earlier draft/open-PR statements where the same PRs have since been merged or closed. It records repository state, not module acceptance.
+
+### Primary repository — merged increments
+
+- PR #1330 — MAC configuration snapshot hardening: proxy-backed configuration snapshots are rejected before reflective inspection. Merge commit: `3a9c5c1928f4a364321f0e28c6e8409c4eeffcba`.
+- PR #1328 — financial-award evidence boundary hardening. Merge commit: `3fda64773b39b270fc0f30a5fd3a6bbc05186592`.
+- PR #1327 — LRN-007 attendance identifier type guards and signed BSON int32 revision exhaustion protection. Merge commit: `ecd544397e1b41b6e3c66b02390ab3a81d944a2b`.
+- PR #1326 — LIB-001 catalogue subject validation aligned to persisted schema constraints. Merge commit: `0e2fae3c7e978d43c129e9a11f7eddcf7fde8679`.
+- PR #1325 — FIN-006 persisted refund idempotency-key validation. Merge commit: `1ef761a2b9eb7167db3d7035425b3e6a95527a0b`.
+- PR #1329 was closed without merging; its payment-event history validation/test changes were reconciled into the current mainline independently. Do not count it as a merged PR.
+
+Primary mainline inspected: `b4373d09f18b1eead67a5aa756b3d4b2d7367a49`. Exact-main push workflows on this commit: ULMS continuous integration, API container image, CodeQL and repository governance all succeeded.
+
+### Companion repository — merged increments
+
+- PR #461 — companion-native MAC platform configuration registry and strict persistence policy. Merge commit: `80c429149a3737be9bf08341a4fccfaf08dd0d24`.
+- PR #457 — revoked-Proxy rejection across finance evidence policy boundaries. Merge commit: `0b0a8a42dbdc466596d6d8b495c9b533b293a414`.
+- PR #456 — ACA-007 revoked progression evidence proxy rejection. Merge commit: `0cec3e4ac2bbfdc14fe339a7043aecb4f9afedcc`.
+- PR #454 — FIN-006 refund transition evidence snapshot validation. Merge commit: `fc4eee1759b0dd9ba0c6d4efecd5a39275b4ee69`.
+- PR #459 — FIN-006 persisted refund idempotency-key validation. Merge commit: `93cdd7b6447f7c7fb14df7fe68976b4d729a3c91`.
+- PR #466 — OFF-002 sparse/accessor-backed offline array regression coverage. Merge commit: `e6cc867cf52aa813b7e45bdc13fe0fd0475e8348`.
+
+Companion mainline inspected: `fc4eee1759b0dd9ba0c6d4efecd5a39275b4ee69`. Earlier companion mainline checks and PR exact-head checks are recorded above; do not infer a new post-merge check result from a pre-merge run.
+
+### Acceptance and parity boundary
+
+These merges deliver policy, validation, migration and regression-test increments only. They do not complete FIN-006 refunds/ledger posting, LIB-001 full circulation, LRN-007 attendance lifecycle, ACA-007 progression approvals, OFF-002 encrypted authenticated browser synchronization, MAC authenticated control-plane APIs/UI, or any of the 91 modules. Keep all module acceptance states unchanged until the full service, tenant authorization, persistence, transaction/audit/outbox, frontend, replica-set and operational acceptance evidence exists. Companion parity is implementation-specific; the primary LRN-007 attendance service remains a documented parity gap until a companion-native lifecycle exists.
