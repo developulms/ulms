@@ -14,6 +14,7 @@ import StudentReleasedResultsWorkspace from "./StudentReleasedResultsWorkspace";
 import StudentProfileWorkspace from "./StudentProfileWorkspace";
 import AnnouncementWorkspace from "./AnnouncementWorkspace";
 import StudentEnrollmentWorkspace from "./StudentEnrollmentWorkspace";
+import StudentRecordsWorkspace from "./StudentRecordsWorkspace";
 import FacultyWorkspace from "./FacultyWorkspace";
 import StaffProfileWorkspace from "./StaffProfileWorkspace";
 import RoleWorkspace from "./RoleWorkspace";
@@ -719,6 +720,7 @@ export default function App(){
  view==="academicStructure"?<><Heading view={view}/><CurriculumWorkspace key={activeTenant||"no-active-tenant"} request={request}/></>:
  view==="enrolment"?<><Heading view={view}/><EnrollmentWorkspace key={activeTenant||"no-active-tenant"} request={request}/></>:view==="admissions"?<><Heading view={view}/><AdmissionsWorkspace key={activeTenant||"no-active-tenant"} request={request}/></>:
  view==="studentPortal"?<><StudentPortalNavigation onNavigate={next=>go(next as View)}/><StudentProfileWorkspace key={activeTenant||"no-active-tenant"} request={request}/><StudentReleasedResultsWorkspace key={activeTenant||"no-active-tenant"} request={request}/><LearningWorkspace key={(activeTenant||"no-active-tenant")+"-learning"} request={request}/><StudentEnrollmentWorkspace key={(activeTenant||"no-active-tenant")+"-self-enrolment"} request={request}/></>:
+ view==="students"?<><Heading view={view}/><StudentRecordsWorkspace key={activeTenant||"no-active-tenant"} request={request}/></>:
  view==="staff"?<><Heading view={view}/><StaffProfileWorkspace key={activeTenant||"no-active-tenant"} request={request}/></>:
  view==="facultyPortal"?<FacultyWorkspace onNavigate={next=>go(next)}/>:
  (view==="academicAdmin"||view==="universityManagement"||view==="platformOperations")?<RoleWorkspace view={view} onNavigate={next=>go(next)}/>:
