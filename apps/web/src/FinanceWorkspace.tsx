@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import StudentLedgerWorkspace from "./StudentLedgerWorkspace";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 type FeeLine = { code: string; description: string; amountMinor: number; dueOffsetDays: number; refundable: boolean };
@@ -30,7 +31,7 @@ function isList(value: unknown): value is { items: FeeSchedule[]; limit: number 
 }
 const emptyLine = (): FeeLine => ({ code: "TUITION", description: "Tuition fee", amountMinor: 0, dueOffsetDays: 0, refundable: false });
 
-export default function FinanceWorkspace({ request }: { request: ApiRequest }) {
+function FinanceFeeScheduleContent({ request }: { request: ApiRequest }) {
   const sequence = useRef(0);
   const mutation = useRef(0);
   const [rows, setRows] = useState<FeeSchedule[]>([]);
@@ -198,4 +199,8 @@ export default function FinanceWorkspace({ request }: { request: ApiRequest }) {
         </tbody></table></div>}
     </div>
   </section>;
+}
+
+export default function FinanceWorkspace({ request }: { request: ApiRequest }) {
+  return <div className="workspace-stack"><FinanceFeeScheduleContent request={request}/><StudentLedgerWorkspace request={request}/></div>;
 }
