@@ -1,3 +1,5 @@
+import { types as utilTypes } from "node:util";
+
 export type PlatformConfigScope = "platform" | "tenant";
 export type JsonConfigValue = null | boolean | number | string | readonly JsonConfigValue[] | { readonly [key: string]: JsonConfigValue };
 
@@ -18,7 +20,7 @@ const MAX_STRING_LENGTH = 16_384;
 
 function ownDataSnapshot(value: unknown, allowedKeys?: ReadonlySet<string>): Record<string, unknown> | null {
   try {
-    if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+    if (typeof value !== "object" || value === null || Array.isArray(value) || utilTypes.isProxy(value)) return null;
     const prototype = Object.getPrototypeOf(value);
     if (prototype !== Object.prototype && prototype !== null) return null;
     const descriptors = Object.getOwnPropertyDescriptors(value);
@@ -52,6 +54,7 @@ function copyJsonValue(value: unknown, depth: number, budget: { nodes: number })
     return value;
   }
   if (Array.isArray(value)) {
+    if (utilTypes.isProxy(value)) throw new Error("Configuration arrays must be plain data arrays.");
     try {
       const descriptors = Object.getOwnPropertyDescriptors(value);
       const keys = Reflect.ownKeys(descriptors);
