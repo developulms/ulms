@@ -67,7 +67,7 @@ test("creates a tenant-scoped draft against an active programme and published te
   assert.equal(result._id, result.scheduleId);
   assert.equal(documents.finance_fee_schedules.length, 1);
   assert.equal(calls.transactions.length, 1);
-  assert.equal(calls.inserts[0].options, session);
+  assert.equal(calls.inserts[0].options.session, session);
   assert.equal(calls.events[0].session, session);
   assert.equal(calls.events[0].event.eventType, "finance.fee-schedule.created");
   assert.ok(calls.filters.every(call => call.filter.tenantId === tenantId));
@@ -96,7 +96,7 @@ test("publishes only with a different approver and uses tenant/version/updatedAt
   assert.equal(calls.updates.length, 1);
   assert.equal(calls.updates[0].filter.tenantId, tenantId);
   assert.equal(calls.updates[0].filter.version, 1);
-  assert.equal(calls.updates[0].options, session);
+  assert.equal(calls.updates[0].options.session, session);
   assert.equal(calls.events.at(-1).event.eventType, "finance.fee-schedule.published");
   assert.equal(calls.events.at(-1).session, session);
 });
