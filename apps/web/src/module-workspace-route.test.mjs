@@ -27,7 +27,7 @@ test("ACA-008 opens the dedicated timetable workspace", () => {
 
 test("MAC-003 opens the dedicated authorization policy workspace", () => {
   assert.equal(getModuleWorkspaceRoute("Master Admin Console", "MAC-003"), "policies");
-  assert.equal(getModuleWorkspaceRoute("Master Admin Console", "MAC-001"), "mac");
+  assert.equal(getModuleWorkspaceRoute("Master Admin Console", "MAC-001"), "tenantLifecycle");
 });
 
 test("unknown and malformed workstreams fail closed without a guessed destination", () => {
