@@ -208,3 +208,50 @@ test("attendance service identifier boundaries reject coercible non-string value
   await assert.rejects(service.listRecords(hostile), /valid session identifier/i);
   assert.equal(coercions, 0);
 });
+
+
+test("attendance correction fails closed when the BSON int revision ceiling is reached", async () => {
+  const session = { id: "shared-session" };
+  const tenant = { tenantId: "university-a", subjectId: "instructor-1", principal: { permissions: ["attendance.mark", "attendance.correct"] } };
+  const existing = {
+    _id: "record-1", tenantId: tenant.tenantId, sessionId: "123e4567-e89b-12d3-a456-426614174000",
+    courseOfferingId: "offering-1", enrollmentId: "enrollment-1", studentResourceId: "student-1",
+    status: "absent", revision: 2147483647, recordedBy: "instructor-1",
+    recordedAt: new Date("2026-09-01T09:00:00.000Z"), updatedAt: new Date("2026-09-01T09:00:00.000Z")
+  };
+  const writes = [];
+  const collections = {
+    forCollection(name) {
+      if (name === "learning_attendance_sessions") return { findOne: async () => ({
+        _id: existing.sessionId, tenantId: tenant.tenantId, courseOfferingId: "offering-1",
+        startsAt: new Date("2026-09-01T08:00:00.000Z"), endsAt: new Date("2026-09-01T18:00:00.000Z"),
+        status: "open", revision: 1
+      }) };
+      if (name === "tenant_resource_registry") return { findOne: async () => ({
+        _id: "resource-1", tenantId: tenant.tenantId, resourceType: "enrollment",
+        resourceId: "enrollment-1", parentResourceId: "offering-1", studentResourceId: "student-1", status: "active"
+      }) };
+      if (name === "learning_attendance_records") return {
+        findOne: async () => existing,
+        updateOne: async () => { writes.push("record-update"); return { modifiedCount: 1 }; }
+      };
+      if (name === "learning_attendance_corrections") return {
+        insertOne: async () => { writes.push("correction-insert"); }
+      };
+      throw new Error("Unexpected collection: " + name);
+    }
+  };
+  const service = new AttendanceService(
+    { withTransaction: callback => callback(session) },
+    { require: () => tenant },
+    { assertCurrentAllowed: () => undefined },
+    { append: async () => writes.push("outbox") },
+    collections,
+    { register: async () => undefined }
+  );
+  await assert.rejects(service.recordAttendance(existing.sessionId, {
+    enrollmentId: "enrollment-1", status: "present", expectedRevision: existing.revision,
+    reason: "Correcting a previously recorded attendance status"
+  }), /revision is exhausted/i);
+  assert.deepEqual(writes, []);
+});
