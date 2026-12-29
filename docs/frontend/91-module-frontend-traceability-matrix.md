@@ -38,12 +38,12 @@
 | ACA-006 | Student admission and enrollment | Academic administration | In progress | `academicAdmin` | IAM-006, ACA-001, ACA-005 | Not verified |
 | ACA-007 | Academic progression and standing | Academic administration | Planned | `academicAdmin` | ACA-006, REC-004 | Not verified |
 | ACA-008 | Timetable and room scheduling | Academic administration | Planned | `academicAdmin` | ACA-005, PPL-004 | Not verified |
-| LRN-001 | Course learning workspace | Learning operations | Planned | `learning` | ACA-005, IAM-003 | Not verified |
-| LRN-002 | Learning content management | Learning operations | Planned | `learning` | LRN-001 | Not verified |
-| LRN-003 | Learning activities and resources | Learning operations | Planned | `learning` | LRN-001 | Not verified |
+| LRN-001 | Course learning workspace | Learning operations | In progress | `learning` | ACA-005, IAM-003 | Not verified |
+| LRN-002 | Learning content management | Learning operations | In progress | `learning` | LRN-001 | Not verified |
+| LRN-003 | Learning activities and resources | Learning operations | In progress | `learning` | LRN-001 | Not verified |
 | LRN-004 | Assignment creation and submission | Learning operations | In progress | `learning` | LRN-001, LRN-002 | Not verified |
 | LRN-005 | Assessment and examination management | Learning operations | In progress | `learning` | ACA-005, LRN-001 | Not verified |
-| LRN-006 | Learning gradebook | Learning operations | Planned | `learning` | LRN-004, LRN-005 | Not verified |
+| LRN-006 | Learning gradebook | Learning operations | In progress | `learning` | LRN-004, LRN-005 | Not verified |
 | LRN-007 | Class attendance management | Learning operations | Planned | `learning` | ACA-005, PPL-004 | Not verified |
 | LRN-008 | Course discussions and collaboration | Learning operations | Planned | `learning` | LRN-001, COM-003 | Not verified |
 | REC-001 | Grade entry | Grades and academic records | Planned | `records` | LRN-006, IAM-003 | Not verified |
@@ -63,15 +63,15 @@
 | FIN-005 | Scholarships, sponsorships and waivers | Finance and payments | Planned | `finance` | FIN-002, IAM-004 | Not verified |
 | FIN-006 | Refunds and financial adjustments | Finance and payments | Planned | `finance` | FIN-002, FIN-003 | Not verified |
 | FIN-007 | Finance reconciliation and reporting | Finance and payments | Planned | `finance` | FIN-002, FIN-003, FIN-006 | Not verified |
-| LIB-001 | Library catalog and holdings | Library services | Planned | `library` | PLT-001 | Not verified |
+| LIB-001 | Library catalog and holdings | Library services | In progress | `library` | PLT-001 | Not verified |
 | LIB-002 | Digital library resources | Library services | Planned | `library` | LIB-001, IAM-003 | Not verified |
 | LIB-003 | Circulation and loan management | Library services | Planned | `library` | LIB-001, PPL-001 | Not verified |
 | LIB-004 | Reservations and holds | Library services | Planned | `library` | LIB-001, LIB-003 | Not verified |
 | LIB-005 | Library fines and charges | Library services | Planned | `library` | LIB-003, FIN-002 | Not verified |
 | COM-001 | Notice and announcement publishing | Communication and notices | In progress | `communications` | IAM-003 | Not verified — tenant-scoped authoring/lifecycle API, strict schema migration and communications workspace mounted; scheduler, audience delivery and acceptance remain open |
-| COM-002 | Audience targeting and segmentation | Communication and notices | Planned | `communications` | PLT-001, IAM-004 | Not verified |
+| COM-002 | Audience targeting and segmentation | Communication and notices | In progress | `communications` | PLT-001, IAM-004 | Not verified |
 | COM-003 | Notification delivery orchestration | Communication and notices | In progress | `communications` | COM-001, INT-001 | Not verified |
-| COM-004 | Communication templates | Communication and notices | Planned | `communications` | COM-001 | Not verified |
+| COM-004 | Communication templates | Communication and notices | In progress | `communications` | COM-001 | Not verified |
 | COM-005 | User communication preferences | Communication and notices | In progress | `communications` | IAM-001 | Not verified |
 | MAC-001 | Tenant administration console | Master Admin Console | In progress | `mac` | PLT-002, IAM-005 | Not verified — tenant provisioning/lifecycle API increment; workspace and full acceptance remain open |
 | MAC-002 | Platform configuration console | Master Admin Console | Planned | `mac` | PLT-003, IAM-005 | Not verified |
@@ -97,13 +97,13 @@
 | OFF-003 | Durable offline synchronization engine | Offline and device capabilities | Planned | `devices` | OFF-002, INT-003 | Not verified |
 | OFF-004 | Synchronization conflict resolution | Offline and device capabilities | Planned | `devices` | OFF-003 | Not verified |
 | OFF-005 | ULMS Device SDK and device registration | Offline and device capabilities | Planned | `devices` | IAM-005, OFF-001 | Not verified |
-| OPS-001 | Background worker and job orchestration | Operations and reliability | Planned | `platformOperations` | INT-003 | Not verified |
+| OPS-001 | Background worker and job orchestration | Operations and reliability | In progress | `platformOperations` | INT-003 | Not verified |
 | OPS-002 | Centralized logs, metrics and traces | Operations and reliability | Planned | `platformOperations` | PLT-003 | Not verified |
 | OPS-003 | Health checks and alert management | Operations and reliability | Planned | `platformOperations` | OPS-002 | Not verified |
 | OPS-004 | Backup and restore operations | Operations and reliability | Planned | `platformOperations` | PLT-001 | Not verified |
 | OPS-005 | Deployment and environment configuration | Operations and reliability | Planned | `platformOperations` | PLT-003 | Not verified |
 | OPS-006 | Incident response and disaster recovery | Operations and reliability | Planned | `platformOperations` | OPS-002, OPS-004 | Not verified |
-| ANA-001 | Institutional reporting framework | Reporting, search and data insights | Planned | `reporting` | PLT-001, IAM-004 | Not verified |
+| ANA-001 | Institutional reporting framework | Reporting, search and data insights | In progress | `reporting` | PLT-001, IAM-004 | Not verified |
 | ANA-002 | Operational and academic analytics | Reporting, search and data insights | Planned | `reporting` | ANA-001, MAD-001 | Not verified |
 | ANA-003 | Secure export and scheduled report delivery | Reporting, search and data insights | Planned | `reporting` | ANA-001, COM-003 | Not verified |
 | ANA-004 | Cross-domain search and discovery | Reporting, search and data insights | Planned | `reporting` | IAM-004, PLT-001 | Not verified |

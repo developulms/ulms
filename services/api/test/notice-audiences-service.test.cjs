@@ -19,9 +19,9 @@ function setup(permissions = grants) {
     findOne: async filter => notices.get(filter._id) ?? null
   };
   const audienceCollection = {
-    findOne: async filter => audiences.get(filter.noticeId) ?? null,
+    findOne: async filter => { const row = audiences.get(filter.noticeId); return row ? structuredClone(row) : null; },
     insertOne: async (document, activeSession) => {
-      audiences.set(document.noticeId, document);
+      audiences.set(document.noticeId, structuredClone(document));
       calls.inserts.push({ document, session: activeSession });
       return { acknowledged: true };
     },
