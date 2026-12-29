@@ -226,7 +226,7 @@ export default function EnrollmentWorkspace({ request }: { request: ApiRequest }
           {offerings.map(item => <option key={item._id} value={item._id}>{item.code} · {item.title} · {item.academicTermId}</option>)}
         </select></label>
         <label>Search active enrolments<input aria-label="Search active enrolments" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Student name or enrolment reference"/></label>
-        {search && <button type="button" className="btn secondary" onClick={() => setSearch("")}>Clear search</button>
+        {search && <button type="button" className="btn secondary" onClick={() => setSearch("")}>Clear search</button>}
       </div>
     </section>
     {message && <div className="alert" role="status">{message}</div>}
