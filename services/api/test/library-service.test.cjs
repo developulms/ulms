@@ -118,3 +118,16 @@ test("create enforces the persisted subject-length limit before writing", async 
   assert.equal(calls.inserted.length, 0);
   assert.equal(calls.events.length, 0);
 });
+
+
+test("create accepts a subject at the exact persisted 80-character boundary", async () => {
+  const { service, calls } = createHarness();
+  const subject = "S".repeat(80);
+  const result = await service.create({
+    accessionNumber: "LIB-0016", title: "Boundary subject", creators: ["Author"],
+    materialType: "book", subjects: [subject]
+  });
+  assert.deepEqual(result.subjects, [subject]);
+  assert.equal(calls.inserted.length, 1);
+  assert.equal(calls.events.length, 1);
+});
