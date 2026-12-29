@@ -41,3 +41,14 @@ export function isLibraryCatalogList(value) {
     value.items.every(isLibraryCatalogRecord) &&
     Number.isInteger(value.limit) && value.limit >= 1 && value.limit <= 100;
 }
+
+/**
+ * Keep a server-confirmed create visible if the follow-up catalogue refresh fails.
+ * The API response is the source of truth; this helper never manufactures a record.
+ */
+export function mergeConfirmedLibraryCatalogRecord(items, created) {
+  if (!Array.isArray(items) || !isLibraryCatalogRecord(created)) {
+    throw new Error("LIBRARY_RECORD_INVALID");
+  }
+  return [created, ...items.filter(item => item._id !== created._id)].slice(0, 100);
+}
