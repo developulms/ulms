@@ -101,7 +101,7 @@ export default function NotificationPreferencesWorkspace({ request }: Props) {
       if (snapshot.updatedAt !== null) body.expectedUpdatedAt = snapshot.updatedAt;
       const result = validateSnapshot(await request<unknown>("/notifications/preferences/me", {
         method: "PUT",
-        headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body)
       }));
       if (current !== sequence.current || getActiveTenantId() !== tenant) return;
@@ -110,11 +110,9 @@ export default function NotificationPreferencesWorkspace({ request }: Props) {
       setMessage("Notification preferences saved.");
     } catch (error) {
       if (current !== sequence.current) return;
-      setMessage(error instanceof Error && error.message === "CONFLICT"
-        ? "Preferences changed in another session. Reload the latest settings before trying again."
-        : error instanceof Error && error.message === "AUTH"
+      setMessage(error instanceof Error && error.message === "AUTH"
           ? "Your account is not permitted to update notification preferences."
-          : "Preferences could not be saved. Your previous settings remain in effect.");
+          : "The server rejected this update or detected a concurrent change. Reload the latest settings before retrying; your previous settings remain in effect.");
     } finally {
       if (current === sequence.current) setSaving(false);
     }
