@@ -160,3 +160,22 @@ test("frontend module catalog uses the canonical version and exposes dependency 
   assert.ok(source.includes("CATALOG v0.2.0"));
   assert.ok(source.includes("Dependency graph"));
 });
+
+
+test("module catalog integrity guard accepts a valid dependency graph and rejects missing identities", async () => {
+  const { inspectModuleCatalog } = await import("./module-catalog-integrity.mjs");
+  const valid = inspectModuleCatalog([
+    { id: "PLT-001", dependencies: [], status: "In progress", acceptance: "Tenant boundary is enforced." },
+    { id: "IAM-001", dependencies: ["PLT-001"], status: "Planned", acceptance: "Access is policy checked." },
+  ]);
+  assert.equal(valid.valid, true);
+  assert.equal(valid.total, 2);
+  assert.equal(valid.uniqueIds, 2);
+  assert.equal(valid.dependencyCount, 1);
+
+  const missingIdentity = inspectModuleCatalog([
+    { id: "", dependencies: [], status: "In progress", acceptance: "Identity required." },
+  ]);
+  assert.equal(missingIdentity.valid, false);
+  assert.equal(missingIdentity.uniqueIds, 0);
+});
