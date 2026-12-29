@@ -23,3 +23,10 @@ test("workspace input validation and HTML length match the 128-character API lim
   assert.match(source, /id\.length > 128\).*1–128 characters/);
   assert.match(source, /maxLength=\{128\} value=\{dependencyId\}/);
 });
+
+test("workspace guidance reflects automatically registered timetable dependencies", async () => {
+  const source = await readFile(new URL("./AcademicTermDependenciesWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(source, /Timetables are linked automatically by the timetable transaction/);
+  assert.match(source, /attendance and finance dependencies remain unavailable/);
+  assert.doesNotMatch(source, /timetable, attendance and finance links remain unavailable/);
+});
