@@ -86,7 +86,7 @@ test("fails closed on validator drift and does not issue collMod", async () => {
 });
 
 test("requires both the strict outbox and the existing strict configuration collection", async () => {
-  const noOutbox = database(previousValidator, undefined);
+  const noOutbox = database(previousValidator, null);
   await assert.rejects(platformConfigurationJsonValueMigration.up(noOutbox.db), /strict transactional outbox foundation/i);
   assert.equal(noOutbox.command.length, 0);
 
