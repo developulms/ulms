@@ -173,3 +173,12 @@ Primary draft PR #1334 adds forward migration 0067 rather than rewriting the alr
 ## CI verification update — 2026-12-29
 
 The latest primary PLT-003 forward-migration PR head `b9ae2ae27bbf3a60b666aaa352ad5c2d91e8d755` has now completed all five observed GitHub Actions workflows successfully: Dependency review, ULMS API container image, ULMS continuous integration, CodeQL, and Repository governance. This supersedes the earlier queued/in-progress observation for that exact head. PR #1334 remains a draft and has not been merged. These checks are commit-scoped CI/security/governance evidence only; they do not establish live replica-set, authenticated API, MAC UI, Vercel synchronization, or end-to-end acceptance. PLT-003 remains In progress.
+
+
+## Additional parallel module hardening — 2026-12-29
+
+- REC-001 primary PR #722 (`feature/rec-001-attributed-grade-entry`): hardened migration 0060's score-history validator with `additionalProperties: false`, and added a regression assertion that the collection rejects unknown fields while retaining strict/error validation. Latest branch head observed: `008994f00d8e3b64fe9a6029aba7a3743b352840`. This is a draft PR; exact-head CI has not yet been observed for the new head. The score-history permission remains claim-driven and must be explicitly granted by institutional authorization policy; do not assume all lecturers receive it.
+- OFF-002 primary PR #705 (`feature/off-002-tenant-isolated-indexeddb-cache`): hardened nested offline array validation to reject sparse arrays and accessor-backed indices without invoking getters; added regression tests. Latest branch head observed: `8fc172d21d97753274bef2a3038f63d42af0f21c`. CI was queued/pending at the last observation; no pass is claimed.
+- Companion OFF-002 parity PR #466 adds the matching accessor/sparse-array regression tests against the companion implementation, which already uses descriptor-based array snapshots. Latest head: `b7fe7b9f8db41e0f0eeb1d964fbb2a9e15e65c0d`; draft, CI not yet verified.
+
+These are incremental implementation/test improvements, not module completion. Browser IndexedDB, authenticated scope wiring, encryption/key lifecycle, sync acceptance, role grants, replica-set and E2E validation remain open.
