@@ -1,6 +1,6 @@
 # FIN-002 — Student billing and account ledger
 
-**Status:** In progress — deterministic tenant-bound balanced-ledger policy only. Transactional persistence, billing workflows and UI are not yet delivered.
+**Status:** In progress — tenant-scoped transactional student-account ledger API and live finance workspace delivered in PR #TBD; production-scale ledger partitioning, fee-to-charge automation, payment settlement, reconciliation and full acceptance remain outstanding.
 
 ## Purpose
 
@@ -30,7 +30,7 @@ Maintain an attributable, tenant-scoped student account ledger for charges, cred
 9. Deliver student and finance-staff workspaces with permissions, pagination, statement views and clear pending/posted/reversed states.
 10. Add reconciliation, period close, reporting, retention and operational runbooks.
 
-## Additional policy slice delivered in this branch
+## Student account ledger vertical slice delivered in this branch\n\n- Added `finance_student_ledgers` with strict MongoDB document validation and tenant/account, tenant/idempotency and updated-time indexes (migration `0069`).\n- Added authenticated `GET /finance/student-ledgers`, `GET /finance/student-ledgers/:accountId` and `POST /finance/student-ledgers/:accountId/entries` routes.\n- The service derives tenant and actor identity exclusively from trusted tenant context, checks explicit read/append permissions, validates strict command fields, applies the existing immutable student-ledger policy, and writes ledger changes plus transactional outbox events in a MongoDB replica-set transaction.\n- Optimistic revision checks protect concurrent updates; the idempotency index and policy reject duplicate keys; debit/credit amounts use integer minor units and reversal entries must exactly offset an existing entry once.\n- Added service tests for tenant scoping, permission denial, immutable posting, idempotency and invalid commands.\n- Added a live student-ledger workspace to Finance, with ledger register, account detail, entry posting and no seeded/demo balances. Tenant changes clear the displayed ledger data.\n- **Known scale boundary:** this first persistence slice stores entries in one tenant-owned account document and caps it at 500 entries. It fails closed at that limit. It is not the final high-volume journal architecture; partitioned immutable entry records, cursor pagination, statement projections and archive/retention operations are still required.\n\n## Additional policy slice delivered in this branch
 
 - A linked compensating-entry policy reconstructs and revalidates the original balanced journal under trusted tenant context.
 - It swaps debit/credit sides for every original posting, preserves account, amount, currency and memo, requires a new idempotency key and bounded reason, and returns immutable linked output.
@@ -46,7 +46,7 @@ Maintain an attributable, tenant-scoped student account ledger for charges, cred
 - [ ] Student account access is limited to the authenticated student and tenant.
 - [ ] Staff posting and adjustment permissions are enforced server-side.
 - [ ] Balances and statements reconcile to immutable postings.
-- [ ] Finance workspace uses live authorized APIs and no mock balances.
+- [x] Initial finance workspace uses live authorized ledger APIs and no mock balances.\n- [ ] Replace the 500-entry aggregate document with partitioned immutable ledger-entry records and cursor pagination before production-scale adoption.
 - [ ] FIN-001 fee schedule integration and downstream payment reconciliation pass.
 
-This policy does not itself post financial transactions and must not be presented as a production ledger until the transactional service and acceptance gates are complete.
+This vertical slice provides transactional posting and a live finance UI, but it is not the completed finance ledger product. It must not be treated as production-scale complete until the remaining acceptance gates, including partitioned persistence, fee-to-charge automation, payment integrations and reconciliation, pass.
