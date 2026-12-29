@@ -8,7 +8,7 @@ const COLUMN_TYPES = new Set(["string", "number", "boolean", "date", "enum"]);
 const SENSITIVE_FIELD = /(?:^|[._])(email|phone|mobile|address|street|birth|dob|name|password|token|credential|nationalid|passport|studentid|staffid|accountnumber)(?:$|[._])/i;
 
 function strictRecord(value: unknown, allowed: readonly string[], field: string): Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value) || utilTypes.isProxy(value)) {
+  if (!value || typeof value !== "object" || utilTypes.isProxy(value) || Array.isArray(value)) {
     throw new TypeError(field + " must be a plain object.");
   }
   try {
