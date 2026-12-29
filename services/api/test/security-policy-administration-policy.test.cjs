@@ -16,3 +16,80 @@ test("requires two independent approvals for weakening security policy",()=>{con
 test("rejects mismatched tenant target and self-supplied platform tenant",()=>{assert.throws(()=>authorize({targetTenantId:"tenant-b"}),BadRequestException);assert.throws(()=>authorize({targetScope:"platform",targetTenantId:tenant}),BadRequestException);});
 test("rechecks create/update/retire version and digest at execution boundary",()=>{const created=authorize();assert.equal(assertSecurityPolicyCommandApplies(created,tenant,null,"2026-12-22T10:03:00.000Z"),true);const update=authorize({action:"update",expectedVersion:1,revision:2,previousDigest:digestA,payloadDigest:digestB},[approval({action:"update",expectedVersion:1,revision:2,payloadDigest:digestB})]);assert.equal(assertSecurityPolicyCommandApplies(update,tenant,{policyId:"policy-rbac-001",tenantId:tenant,version:1,digest:digestA,status:"active"},"2026-12-22T10:03:00.000Z"),true);assert.throws(()=>assertSecurityPolicyCommandApplies(update,tenant,{policyId:"policy-rbac-001",tenantId:tenant,version:2,digest:digestA,status:"active"},"2026-12-22T10:03:00.000Z"),ConflictException);assert.throws(()=>assertSecurityPolicyCommandApplies(created,"tenant-b",null,"2026-12-22T10:03:00.000Z"),BadRequestException);});
 test("rejects expired command and missing current policy for update",()=>{const command=authorize({action:"update",expectedVersion:1,revision:2,previousDigest:digestA,payloadDigest:digestB},[approval({action:"update",expectedVersion:1,revision:2,payloadDigest:digestB})]);assert.throws(()=>assertSecurityPolicyCommandApplies(command,tenant,{policyId:"policy-rbac-001",tenantId:tenant,version:1,digest:digestA,status:"active"},"2026-12-22T10:20:00.000Z"),ConflictException);assert.throws(()=>assertSecurityPolicyCommandApplies(command,tenant,null,"2026-12-22T10:03:00.000Z"),BadRequestException);});
+
+
+test("rejects accessor-backed policy commands without invoking getters", () => {
+  let getterCalls = 0;
+  const command = input();
+  Object.defineProperty(command, "policyId", {
+    enumerable: true,
+    get() { getterCalls++; return "policy-rbac-001"; }
+  });
+  assert.throws(() => authorizeSecurityPolicyChange(
+    command,
+    context("security-requester", "security.policy.manage", "grant-requester"),
+    [approval()]
+  ), BadRequestException);
+  assert.equal(getterCalls, 0);
+});
+
+test("rejects revoked proxies and hostile proxy traps at every record boundary", () => {
+  const revokedCommand = Proxy.revocable(input(), {});
+  revokedCommand.revoke();
+  assert.throws(() => authorizeSecurityPolicyChange(
+    revokedCommand.proxy,
+    context("security-requester", "security.policy.manage", "grant-requester"),
+    [approval()]
+  ), BadRequestException);
+
+  const hostileContext = new Proxy(context("security-requester", "security.policy.manage", "grant-requester"), {
+    ownKeys() { throw new Error("untrusted proxy trap"); }
+  });
+  assert.throws(() => authorizeSecurityPolicyChange(input(), hostileContext, [approval()]), BadRequestException);
+
+  const revokedCurrent = Proxy.revocable({
+    policyId: "policy-rbac-001", tenantId: tenant, version: 1, digest: digestA, status: "active"
+  }, {});
+  revokedCurrent.revoke();
+  const update = authorize(
+    { action: "update", expectedVersion: 1, revision: 2, previousDigest: digestA, payloadDigest: digestB },
+    [approval({ action: "update", expectedVersion: 1, revision: 2, payloadDigest: digestB })]
+  );
+  assert.throws(() => assertSecurityPolicyCommandApplies(
+    update, tenant, revokedCurrent.proxy, "2026-12-22T10:03:00.000Z"
+  ), BadRequestException);
+});
+
+test("rejects sparse, accessor-backed, decorated and proxied approval arrays without invoking getters", () => {
+  const sparse = [approval()];
+  delete sparse[0];
+  assert.throws(() => authorize({}, sparse), BadRequestException);
+
+  let getterCalls = 0;
+  const accessor = [approval()];
+  Object.defineProperty(accessor, "0", {
+    enumerable: true,
+    configurable: true,
+    get() { getterCalls++; return approval(); }
+  });
+  assert.throws(() => authorize({}, accessor), BadRequestException);
+  assert.equal(getterCalls, 0);
+
+  const decorated = [approval()];
+  decorated.extra = true;
+  assert.throws(() => authorize({}, decorated), BadRequestException);
+
+  const revoked = Proxy.revocable([approval()], {});
+  revoked.revoke();
+  assert.throws(() => authorize({}, revoked.proxy), BadRequestException);
+});
+
+test("rejects non-enumerable policy fields rather than accepting hidden command state", () => {
+  const hidden = input();
+  Object.defineProperty(hidden, "policyId", { value: "policy-rbac-001", enumerable: false });
+  assert.throws(() => authorizeSecurityPolicyChange(
+    hidden,
+    context("security-requester", "security.policy.manage", "grant-requester"),
+    [approval()]
+  ), BadRequestException);
+});
