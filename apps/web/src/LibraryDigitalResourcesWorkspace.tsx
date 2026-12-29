@@ -146,9 +146,9 @@ export default function LibraryDigitalResourcesWorkspace({ request }: { request:
           created.catalogRecordId !== catalogRecordId || created.status !== "active") {
         throw new Error("The created resource failed identity and active-state validation.");
       }
-      const confirmed = await load();
-      if (mutation !== mutationSequence.current) return;
-      if (!confirmed) throw new Error("The resource was created but the refreshed available-resource list could not be verified.");
+      // The POST response is the authoritative confirmation of registration. Reset the form
+      // before refreshing the role-filtered availability view so a transient GET failure cannot
+      // make a committed create look unsuccessful or invite a duplicate submission.
       setFormOpen(false);
       setCatalogRecordId("");
       setTitle("");
@@ -157,7 +157,11 @@ export default function LibraryDigitalResourcesWorkspace({ request }: { request:
       setAllowedRoles("student");
       setLicenceName("");
       setLicenceExpiresAt("");
-      setMessage("Digital resource saved. The refreshed list reflects the active institution's access policy.");
+      const confirmed = await load();
+      if (mutation !== mutationSequence.current) return;
+      setMessage(confirmed
+        ? "Digital resource registration was confirmed by the server. The refreshed list reflects the active institution's access policy."
+        : "Digital resource registration was confirmed by the server, but the available-resource list could not be refreshed. Retry the list load before continuing; do not submit the registration again.");
     } catch (error) {
       if (mutation !== mutationSequence.current) return;
       setMessage(error instanceof Error && error.message === "AUTH"
