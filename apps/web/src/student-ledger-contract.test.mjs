@@ -68,3 +68,14 @@ test("rejects duplicate accounts and invalid list bounds", () => {
   assert.equal(isStudentLedgerList({ items: [ledger()], limit: 0 }), false);
   assert.equal(isStudentLedgerList({ items: [ledger()], limit: 1 }), true);
 });
+
+test("rejects a reversal that appears before its original entry", () => {
+  const original = entry();
+  const reversal = entry({
+    entryId: "entry-2", direction: "credit", sourceType: "reversal", sourceId: "reversal-1",
+    idempotencyKey: "idem-2", reversesEntryId: "entry-1",
+    effectiveAt: "2026-12-02T00:00:00.000Z", recordedAt: "2026-12-02T10:00:00.000Z"
+  });
+  const row = ledger(); row.entries = [reversal, original]; row.balanceMinor = 0; row.revision = 2;
+  assert.equal(isStudentLedger(row), false);
+});
