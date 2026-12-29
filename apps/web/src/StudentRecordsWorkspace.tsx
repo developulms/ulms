@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { getActiveTenantId } from "./auth-client";
 import { validateStudentProfileRecord, type StudentProfileRecord } from "./student-profile-contract.mjs";
 
@@ -23,6 +23,7 @@ function toDraft(profile: StudentProfileRecord): Draft {
 }
 export default function StudentRecordsWorkspace({ request }: { request: ApiRequest }) {
   const loadSequence = useRef(0);
+  const mutationSequence = useRef(0);
   const [studentId, setStudentId] = useState("");
   const [profile, setProfile] = useState<StudentProfileRecord | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -31,6 +32,30 @@ export default function StudentRecordsWorkspace({ request }: { request: ApiReque
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    const invalidate = (message: string) => {
+      loadSequence.current += 1;
+      mutationSequence.current += 1;
+      setLoading(false);
+      setSaving(false);
+      setProfile(null);
+      setDraft(null);
+      setEditing(false);
+      setError(message);
+      setNotice("");
+    };
+    const tenantChanged = () => invalidate("The active institution changed. Load the student record again in the selected institution.");
+    const sessionExpired = () => invalidate("Your session has expired. Sign in again before accessing student records.");
+    window.addEventListener("ulms:tenant-context-changed", tenantChanged);
+    window.addEventListener("ulms:session-expired", sessionExpired);
+    return () => {
+      loadSequence.current += 1;
+      mutationSequence.current += 1;
+      window.removeEventListener("ulms:tenant-context-changed", tenantChanged);
+      window.removeEventListener("ulms:session-expired", sessionExpired);
+    };
+  }, []);
 
   async function load(event?: FormEvent) {
     event?.preventDefault();
@@ -45,6 +70,7 @@ export default function StudentRecordsWorkspace({ request }: { request: ApiReque
       return;
     }
     const sequence = ++loadSequence.current;
+    mutationSequence.current += 1;
     setLoading(true);
     setError("");
     setNotice("");
@@ -81,6 +107,7 @@ export default function StudentRecordsWorkspace({ request }: { request: ApiReque
       setError("The active institution changed. Reload the student record before saving.");
       return;
     }
+    const sequence = ++mutationSequence.current;
     setSaving(true);
     setError("");
     setNotice("");
@@ -95,6 +122,7 @@ export default function StudentRecordsWorkspace({ request }: { request: ApiReque
           expectedVersion: profile.version
         })
       });
+      if (sequence !== mutationSequence.current) return;
       if (getActiveTenantId() !== tenantId) {
         setError("The active institution changed while saving. Reload the student record before continuing.");
         return;
@@ -105,11 +133,12 @@ export default function StudentRecordsWorkspace({ request }: { request: ApiReque
       setEditing(false);
       setNotice("Student profile updated.");
     } catch {
+      if (sequence !== mutationSequence.current) return;
       setError(getActiveTenantId() === tenantId
         ? "The student profile could not be saved. Check your student-profile permissions and record version, then reload before retrying."
         : "The active institution changed while saving. Reload the student record before continuing.");
     } finally {
-      setSaving(false);
+      if (sequence === mutationSequence.current) setSaving(false);
     }
   }
 
