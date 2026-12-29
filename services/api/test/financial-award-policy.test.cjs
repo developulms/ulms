@@ -56,3 +56,39 @@ test("approval evidence requires independent approver and audit references", () 
     approvedAt: "2026-08-15", authorizationReference: "grant-77", auditReference: "audit-88"
   }), TypeError);
 });
+
+
+test("proposal and approval boundaries reject proxies and accessors without executing traps", () => {
+  let invoked = 0;
+  const proxy = new Proxy(valid, {
+    get() { invoked += 1; throw new Error("get trap executed"); },
+    ownKeys() { invoked += 1; throw new Error("ownKeys trap executed"); },
+    getPrototypeOf() { invoked += 1; throw new Error("prototype trap executed"); }
+  });
+  assert.throws(() => createFinancialAwardProposal(proxy), /plain data object/i);
+  const accessor = { ...valid };
+  Object.defineProperty(accessor, "reason", { enumerable: true, get() { invoked += 1; throw new Error("getter executed"); } });
+  assert.throws(() => createFinancialAwardProposal(accessor), /data properties/i);
+  const approval = {
+    awardId: "award-001", requesterId: "staff-1", approverId: "staff-2",
+    approvedAt: "2026-08-15", authorizationReference: "grant-77", auditReference: "audit-88"
+  };
+  const approvalProxy = new Proxy(approval, {
+    get() { invoked += 1; throw new Error("approval get trap executed"); }
+  });
+  assert.throws(() => validateFinancialAwardApproval(approvalProxy), /plain data object/i);
+  const approvalAccessor = { ...approval };
+  Object.defineProperty(approvalAccessor, "auditReference", { enumerable: true, get() { invoked += 1; throw new Error("approval getter executed"); } });
+  assert.throws(() => validateFinancialAwardApproval(approvalAccessor), /data properties/i);
+  assert.equal(invoked, 0);
+});
+
+test("approval result is detached from the caller-owned input object", () => {
+  const input = {
+    awardId: "award-001", requesterId: "staff-1", approverId: "staff-2",
+    approvedAt: "2026-08-15", authorizationReference: "grant-77", auditReference: "audit-88"
+  };
+  const approval = validateFinancialAwardApproval(input);
+  input.auditReference = "changed-after-validation";
+  assert.equal(approval.auditReference, "audit-88");
+});
