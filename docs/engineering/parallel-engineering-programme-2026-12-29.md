@@ -87,3 +87,7 @@ Companion PR #461 received a follow-up correction after its first exact-head typ
 - The earlier intermediate head `6d52f5a2b5380c6d565a433bc509166883801cb1` had a failing TypeScript check; that head is superseded and must not be treated as passing.
 - New exact-head checks for the corrected commit were queued/in progress at this refresh. No success is claimed until they complete.
 - Keep PR #461 draft; inspect the latest typecheck, unit-test, build, CodeQL, dependency and replica-set results before any promotion.
+
+### Companion MAC parity CI regression and correction — 2026-12-29 00:26 UTC
+
+Companion PR #461's full ULMS CI on head `386f95ed844545d93d4abbe593cb37ff794dd760` revealed an over-escaped digit-class expression in array-key validation. The API test suite reported three failures in the new policy tests (valid array normalization, sparse-array error matching, and node-budget error matching); lint and typecheck passed, and the MongoDB replica-set/audit-rollback job passed. The expression was corrected and committed to the companion PR as `e63711507698a2da802f9b75544c9102c6db74f0`. Its exact-head `verify` and `mongo-replica-set` checks were still running at the time of this note. Do not treat the companion parity increment as green until all exact-head checks complete. The companion checkpoint records the same correction; no primary source code was changed by this follow-up.
