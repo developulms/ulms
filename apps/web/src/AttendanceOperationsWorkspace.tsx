@@ -19,7 +19,7 @@ function isSessionList(value:unknown):value is {items:Session[];limit:number}{if
 function isRecord(value:unknown):value is RecordRow{if(!value||typeof value!=="object")return false;const x=value as Record<string,unknown>;return typeof x._id==="string"&&typeof x.sessionId==="string"&&typeof x.courseOfferingId==="string"&&typeof x.enrollmentId==="string"&&typeof x.studentResourceId==="string"&&STATUSES.includes(x.status as typeof STATUSES[number])&&Number.isSafeInteger(x.revision)&&Number(x.revision)>0&&iso(x.recordedAt)&&iso(x.updatedAt)&&(x.reason===undefined||typeof x.reason==="string");}
 function isRecordList(value:unknown):value is {items:RecordRow[];limit:number}{if(!value||typeof value!=="object")return false;const x=value as Record<string,unknown>;return typeof x.limit==="number"&&x.limit<=500&&Array.isArray(x.items)&&x.items.length<=x.limit&&x.items.every(isRecord);}
 function errorMessage(error:unknown,fallback:string){return error instanceof Error?error.message:fallback;}
-export default function AttendanceOperationsWorkspace({request}:{request:ApiRequest}){
+export default function AttendanceOperationsWorkspace({request}:Props){
  const sequence=useRef(0);
  const [offerings,setOfferings]=useState<AcademicCourseOffering[]>([]);
  const [sessions,setSessions]=useState<Session[]>([]);
@@ -59,7 +59,7 @@ export default function AttendanceOperationsWorkspace({request}:{request:ApiRequ
   return()=>{sequence.current+=1;window.removeEventListener("ulms:tenant-context-changed",tenantChanged);window.removeEventListener("ulms:session-expired",expired);};
  },[refresh]);
  async function create(event:FormEvent<HTMLFormElement>){
-  event.preventDefault();const offering=offerings.find(x=>x._id===selected);
+  event.preventDefault();const offering=offerings.find(x=>x._id===selectedOffering);
   if(!offering||title.trim().length<2||!startsAt||!endsAt||new Date(endsAt)<=new Date(startsAt)){setMessage("Choose a verified active course offering and a valid session time range.");return;}
   const current=sequence.current;setBusy(true);setMessage("");
   try{const created:unknown=await request("/learning/attendance/sessions",{method:"POST",body:JSON.stringify({courseOfferingId:offering._id,title:title.trim(),startsAt:new Date(startsAt).toISOString(),endsAt:new Date(endsAt).toISOString()})});
@@ -86,7 +86,7 @@ export default function AttendanceOperationsWorkspace({request}:{request:ApiRequ
   finally{if(current===sequence.current)setBusy(false);}
  }
  async function record(event:FormEvent<HTMLFormElement>){
-  event.preventDefault();const session=sessions.find(x=>x._id===selected);
+  event.preventDefault();const session=sessions.find(x=>x._id===selectedSession);
   if(!session||!enrollmentId.trim()){setMessage("Select a session and provide the active enrollment identifier.");return;}
   const existing=records.find(x=>x.enrollmentId===enrollmentId.trim());
   if(existing&&reason.trim().length<10){setMessage("Corrections require the current record revision and a reason of 10–500 characters.");return;}
@@ -105,7 +105,7 @@ export default function AttendanceOperationsWorkspace({request}:{request:ApiRequ
    {message&&<div className="alert" role="status">{message}</div>}
    {loading?<p role="status">Loading attendance sessions…</p>:sessions.length===0?<div className="empty"><h3>No attendance sessions found</h3><p>Create a scheduled session for an active course offering below.</p></div>:
    <div className="table-scroll"><table><caption className="sr-only">Attendance sessions in the active institution</caption><thead><tr><th>Session</th><th>Course offering</th><th>Schedule</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-    {sessions.map(session=><tr key={session._id}><td><b>{session.title}</b><small>{session.termCode}</small></td><td>{offerings.find(x=>x._id===session.courseOfferingId)?.courseCode??session.courseOfferingId}</td><td>{new Date(session.startsAt).toLocaleString()} – {new Date(session.endsAt).toLocaleString()}</td><td><span className="pill">{session.status}</span></td><td><div className="row-actions"><button className="text-button" type="button" disabled={busy} onClick={()=>void loadRecords(session)}>Records</button>
+    {sessions.map(session=><tr key={session._id}><td><b>{session.title}</b><small>{session.termCode}</small></td><td>{offerings.find(x=>x._id===session.courseOfferingId)?.code??session.courseOfferingId}</td><td>{new Date(session.startsAt).toLocaleString()} – {new Date(session.endsAt).toLocaleString()}</td><td><span className="pill">{session.status}</span></td><td><div className="row-actions"><button className="text-button" type="button" disabled={busy} onClick={()=>void loadRecords(session)}>Records</button>
      {session.status==="scheduled"&&<button className="text-button" type="button" disabled={busy} onClick={()=>void lifecycle(session,"open")}>Open</button>}
      {session.status==="open"&&<button className="text-button" type="button" disabled={busy} onClick={()=>void lifecycle(session,"close")}>Close</button>}
      {session.status==="scheduled"&&<button className="text-button" type="button" disabled={busy} onClick={()=>{setSelectedSession(session._id);setMessage("Enter a cancellation reason below, then cancel this empty scheduled session.");}}>Cancel</button>}
@@ -113,7 +113,7 @@ export default function AttendanceOperationsWorkspace({request}:{request:ApiRequ
    </tbody></table></div>}
   </div>
   <form className="form-panel" onSubmit={create}><div className="panel-head"><div><h2>Schedule attendance session</h2><p>The API verifies the offering, published calendar, term dates and institutional holidays before creation.</p></div></div>
-   <div className="form-grid"><label>Active course offering<select required value={selectedOffering} onChange={e=>setSelectedOffering(e.target.value)}><option value="">Select a course offering</option>{offerings.map(o=><option key={o._id} value={o._id}>{o.courseCode} · {o.title}</option>)}</select></label>
+   <div className="form-grid"><label>Active course offering<select required value={selectedOffering} onChange={e=>setSelectedOffering(e.target.value)}><option value="">Select a course offering</option>{offerings.map(o=><option key={o._id} value={o._id}>{o.code??o._id} · {o.title??o._id}</option>)}</select></label>
     <label>Session title<input required minLength={2} maxLength={160} value={title} onChange={e=>setTitle(e.target.value)} placeholder="Week 4 lecture attendance"/></label>
     <label>Starts at<input required type="datetime-local" value={startsAt} onChange={e=>setStartsAt(e.target.value)}/></label>
     <label>Ends at<input required type="datetime-local" min={startsAt||undefined} value={endsAt} onChange={e=>setEndsAt(e.target.value)}/></label></div>
