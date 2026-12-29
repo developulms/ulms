@@ -65,7 +65,7 @@ function inspectValue(value, depth = 0, seen = new WeakSet()) {
       throw new OfflineCacheError("Offline arrays must be plain dense data arrays.");
     }
     if (keys.length !== value.length + 1 || keys.some(key =>
-      key !== "length" && (typeof key !== "string" || !/^(0|[1-9]\\d*)$/.test(key) || Number(key) >= value.length)
+      key !== "length" && (typeof key !== "string" || !/^(0|[1-9]\d*)$/.test(key) || Number(key) >= value.length)
     )) {
       throw new OfflineCacheError("Offline arrays must not contain custom properties or sparse slots.");
     }
