@@ -9,7 +9,7 @@ import { TenantMongoCollection, TenantOwnedDocument } from "../tenancy/tenant-mo
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { appendStudentLedgerEntry, StudentLedger, StudentLedgerEntry } from "./student-account-ledger-policy";
 
-interface StudentLedgerDocument extends TenantOwnedDocument, StudentLedger {
+export interface StudentLedgerDocument extends TenantOwnedDocument, Omit<StudentLedger, "tenantId"> {
   _id:string; accountId:string; revision:number; createdAt:Date; updatedAt:Date;
 }
 export interface AppendStudentLedgerInput {
