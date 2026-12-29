@@ -12,7 +12,7 @@ test("student records is mounted as a dedicated authenticated tenant workspace b
   assert.ok(route >= 0, "students must have an explicit route");
   assert.ok(fallback > route, "student records must resolve before the generic workspace fallback");
   const mount = app.slice(route, route + 350);
-  assert.match(mount, /<StudentRecordsWorkspace key=\{activeTenant\|\|"no-active-tenant"\} request=\{request\} \/>/);
+  assert.match(mount, /<Heading view=\{view\}\/><StudentRecordsWorkspace key=\{activeTenant\|\|"no-active-tenant"\} request=\{request\}\/>/);
 });
 
 test("student records workspace requires an active tenant and a bounded resource identifier", () => {
