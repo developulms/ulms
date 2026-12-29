@@ -80,3 +80,58 @@ test("rejects unsupported lifecycle, types, permissions and unsafe source refere
   assert.throws(() => createInstitutionalReportDefinition({ ...valid, requiredPermissions: ["*"] }));
   assert.throws(() => createInstitutionalReportDefinition({ ...valid, sourceRef: "https://example.com" }));
 });
+
+
+test("rejects accessor-backed and hostile report definition objects without invoking getters", () => {
+  let getterCalls = 0;
+  const accessorInput = { ...valid };
+  Object.defineProperty(accessorInput, "title", {
+    enumerable: true,
+    get() { getterCalls++; return "Injected report title"; }
+  });
+  assert.throws(() => createInstitutionalReportDefinition(accessorInput), /data properties/);
+  assert.equal(getterCalls, 0);
+
+  const revoked = Proxy.revocable({ ...valid }, {});
+  revoked.revoke();
+  assert.throws(() => createInstitutionalReportDefinition(revoked.proxy));
+});
+
+test("rejects sparse, accessor-backed, proxied and extended report arrays", () => {
+  const sparse = ["academic.report.read"];
+  delete sparse[0];
+  assert.throws(() => createInstitutionalReportDefinition({ ...valid, requiredPermissions: sparse }));
+
+  let getterCalls = 0;
+  const accessorPermissions = ["academic.report.read"];
+  Object.defineProperty(accessorPermissions, "0", {
+    enumerable: true,
+    configurable: true,
+    get() { getterCalls++; return "academic.report.read"; }
+  });
+  assert.throws(() => createInstitutionalReportDefinition({ ...valid, requiredPermissions: accessorPermissions }));
+  assert.equal(getterCalls, 0);
+
+  const extended = ["academic.report.read"];
+  (extended as any).unexpected = true;
+  assert.throws(() => createInstitutionalReportDefinition({ ...valid, requiredPermissions: extended }));
+
+  const revoked = Proxy.revocable(["academic.report.read"], {});
+  revoked.revoke();
+  assert.throws(() => createInstitutionalReportDefinition({ ...valid, requiredPermissions: revoked.proxy }));
+});
+
+test("rejects accessor-backed and proxied column records before reading their fields", () => {
+  let getterCalls = 0;
+  const column = { ...valid.columns[0] };
+  Object.defineProperty(column, "field", {
+    enumerable: true,
+    get() { getterCalls++; return "programme.code"; }
+  });
+  assert.throws(() => createInstitutionalReportDefinition({ ...valid, columns: [column] }));
+  assert.equal(getterCalls, 0);
+
+  const revoked = Proxy.revocable({ ...valid.columns[0] }, {});
+  revoked.revoke();
+  assert.throws(() => createInstitutionalReportDefinition({ ...valid, columns: [revoked.proxy] }));
+});
