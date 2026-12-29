@@ -10,6 +10,7 @@ export const academicGradebookScoreHistoryMigration = defineMigration({
         validator: {
           $jsonSchema: {
             bsonType: "object",
+            additionalProperties: false,
             required: ["_id", "tenantId", "courseOfferingId", "assessmentId", "enrollmentId", "scoreEntryId", "revision", "previousScore", "score", "actorSubjectId", "occurredAt"],
             properties: {
               _id: { bsonType: "string", minLength: 1, maxLength: 128 },
