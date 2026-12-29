@@ -23,3 +23,15 @@ test("MAC grant inventory provides accessible current-page search and status fil
   assert.match(panel, /Clear filters/);
   assert.match(panel, /Showing \{visibleItems\.length\} of \{items\.length\} verified grants on this page/);
 });
+
+test("MAC grant inventory can retry a failed or stale read without reusing cached records", async () => {
+  const panel = await readFile(new URL("./MacGrantInventoryPanel.tsx", import.meta.url), "utf8");
+  assert.match(panel, /const \[refreshKey, setRefreshKey\] = useState\(0\)/);
+  assert.match(panel, /const refreshInventory = \(\) =>/);
+  assert.match(panel, /setItems\(\[\]\)/);
+  assert.match(panel, /setNextOffset\(null\)/);
+  assert.match(panel, /setRefreshKey\(current => current \+ 1\)/);
+  assert.match(panel, /\[accessToken, offset, refreshKey\]/);
+  assert.match(panel, /aria-label="Refresh platform grant inventory"/);
+  assert.match(panel, /disabled=\{!accessToken \|\| state === "loading"\}/);
+});
