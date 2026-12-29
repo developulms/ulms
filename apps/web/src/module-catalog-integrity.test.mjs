@@ -138,3 +138,25 @@ test("live acceptance cannot be inferred from roadmap progress or route registra
   assert.match(baseline, /A workspace route is a navigation destination only/);
   assert.ok(register.includes("Exact-head CI/security/governance results and post-merge main verification"));
 });
+
+
+test("module catalog integrity guard rejects duplicate, dangling and invalid records", async () => {
+  const { inspectModuleCatalog } = await import("./module-catalog-integrity.mjs");
+  const invalid = inspectModuleCatalog([
+    { id: "ACA-001", dependencies: ["MISSING-001"], status: "Complete", acceptance: "" },
+    { id: "ACA-001", dependencies: ["ACA-001"], status: "In progress", acceptance: "Accept." },
+  ]);
+  assert.equal(invalid.valid, false);
+  assert.deepEqual(invalid.duplicateIds, ["ACA-001"]);
+  assert.equal(invalid.danglingDependencies.length, 1);
+  assert.deepEqual(invalid.selfDependencies, ["ACA-001"]);
+  assert.equal(invalid.invalidStatuses.length, 1);
+  assert.deepEqual(invalid.missingAcceptance, ["ACA-001"]);
+});
+
+test("frontend module catalog uses the canonical version and exposes dependency integrity", async () => {
+  const source = await readFile(new URL("./ModuleCatalog.tsx", import.meta.url), "utf8");
+  assert.ok(source.includes("inspectModuleCatalog(MODULE_CATALOG)"));
+  assert.ok(source.includes("CATALOG v0.2.0"));
+  assert.ok(source.includes("Dependency graph"));
+});
