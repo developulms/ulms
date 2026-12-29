@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import StudentLedgerWorkspace from "./StudentLedgerWorkspace";
+import { isFinanceFeeSchedule } from "./finance-fee-schedule-contract.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 type FeeLine = { code: string; description: string; amountMinor: number; dueOffsetDays: number; refundable: boolean };
@@ -11,23 +12,9 @@ type FeeSchedule = {
 };
 type LoadState = "loading" | "ready" | "unauthorized" | "unavailable";
 const identifier = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$/;
-function isSchedule(value: unknown): value is FeeSchedule {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const row = value as Record<string, unknown>;
-  return typeof row.scheduleId === "string" && identifier.test(row.scheduleId) &&
-    typeof row.tenantId === "string" && typeof row.programId === "string" &&
-    typeof row.termId === "string" && typeof row.currency === "string" &&
-    typeof row.effectiveFrom === "string" && typeof row.version === "number" &&
-    Number.isSafeInteger(row.version) && ["draft", "published", "retired"].includes(String(row.status)) &&
-    typeof row.totalMinor === "number" && Number.isSafeInteger(row.totalMinor) &&
-    Array.isArray(row.lines) && row.lines.every(line => !!line && typeof line === "object" &&
-      typeof (line as FeeLine).code === "string" && typeof (line as FeeLine).description === "string" &&
-      Number.isSafeInteger((line as FeeLine).amountMinor) && typeof (line as FeeLine).refundable === "boolean") &&
-    typeof row.updatedAt === "string" && Number.isFinite(Date.parse(row.updatedAt));
-}
 function isList(value: unknown): value is { items: FeeSchedule[]; limit: number } {
   return !!value && typeof value === "object" && Array.isArray((value as {items?:unknown}).items) &&
-    (value as {items:unknown[]}).items.every(isSchedule);
+    (value as {items:unknown[]}).items.every(isFinanceFeeSchedule);
 }
 const emptyLine = (): FeeLine => ({ code: "TUITION", description: "Tuition fee", amountMinor: 0, dueOffsetDays: 0, refundable: false });
 
@@ -109,7 +96,7 @@ function FinanceFeeScheduleContent({ request }: { request: ApiRequest }) {
         method: "POST", body: JSON.stringify({ programId, termId, currency, effectiveFrom,
           effectiveTo: effectiveTo || null, lines })
       });
-      if (!isSchedule(created) || created.status !== "draft" || created.programId !== programId || created.termId !== termId) {
+      if (!isFinanceFeeSchedule(created) || created.status !== "draft" || created.programId !== programId || created.termId !== termId) {
         throw new Error("INVALID_RESPONSE");
       }
       if (current !== mutation.current) return;
@@ -132,7 +119,7 @@ function FinanceFeeScheduleContent({ request }: { request: ApiRequest }) {
       const result: unknown = await request("/finance/fee-schedules/" + encodeURIComponent(row.scheduleId) + "/" + action, {
         method: "POST", body: JSON.stringify({ expectedVersion: row.version, expectedUpdatedAt: row.updatedAt })
       });
-      if (!isSchedule(result) || result.scheduleId !== row.scheduleId ||
+      if (!isFinanceFeeSchedule(result) || result.scheduleId !== row.scheduleId ||
         result.version !== row.version + 1 || result.status !== (action === "publish" ? "published" : "retired")) {
         throw new Error("INVALID_RESPONSE");
       }
