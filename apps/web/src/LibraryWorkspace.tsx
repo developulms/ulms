@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { buildLibraryCatalogPayload, isLibraryCatalogList, isLibraryCatalogRecord, LIBRARY_MATERIAL_TYPES } from "./library-catalog-contract.mjs";
+import { buildLibraryCatalogPayload, isLibraryCatalogList, isLibraryCatalogRecord, mergeConfirmedLibraryCatalogRecord, LIBRARY_MATERIAL_TYPES } from "./library-catalog-contract.mjs";
 import LibraryDigitalResourcesWorkspace from "./LibraryDigitalResourcesWorkspace";
 import { DataTable, FeedbackPanel, FormField, MetricCard, PageHeader, SectionCard, StatusBadge } from "./ui/Primitives";
 
@@ -128,12 +128,22 @@ export default function LibraryWorkspace({ request }: { request: ApiRequest }) {
       setFormOpen(false);
       setAccessionNumber(""); setTitle(""); setCreators(""); setIsbn(""); setSubjects(""); setPublicationYear("");
       setSubmittedQuery(""); setSubmittedType("all"); setQuery(""); setMaterialType("all");
-      const refreshed: unknown = await request("/library/catalog?limit=100");
-      if (mutation !== mutationSequence.current) return;
-      if (!isLibraryCatalogList(refreshed)) throw new Error("The saved record could not be verified in the refreshed catalogue.");
-      setRows(refreshed.items as LibraryRecord[]);
+      // The POST response is already a validated server confirmation. Preserve it immediately so
+      // a transient GET failure cannot turn a successful create into an apparent failure/retry.
+      setRows(current => mergeConfirmedLibraryCatalogRecord(current, created) as LibraryRecord[]);
       setState("ready");
-      setMessage("Catalogue record saved and confirmed in the refreshed tenant catalogue.");
+      try {
+        const refreshed: unknown = await request("/library/catalog?limit=100");
+        if (mutation !== mutationSequence.current) return;
+        if (!isLibraryCatalogList(refreshed)) throw new Error("INVALID_RESPONSE");
+        setRows(refreshed.items as LibraryRecord[]);
+        setMessage("Catalogue record saved and confirmed in the refreshed tenant catalogue.");
+      } catch (refreshError) {
+        if (mutation !== mutationSequence.current) return;
+        setMessage(refreshError instanceof Error && refreshError.message === "AUTH"
+          ? "Catalogue record was saved and confirmed by the server, but your current session cannot refresh the catalogue. Sign in again before continuing."
+          : "Catalogue record was saved and confirmed by the server. The catalogue refresh failed; the confirmed record remains visible. Retry the catalogue load before continuing.");
+      }
     } catch (error) {
       if (mutation !== mutationSequence.current) return;
       setMessage(error instanceof Error && error.message === "AUTH"

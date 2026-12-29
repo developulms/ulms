@@ -33,3 +33,8 @@ export function buildLibraryCatalogPayload(input: {
 };
 export function isLibraryCatalogRecord(value: unknown): value is LibraryCatalogRecord;
 export function isLibraryCatalogList(value: unknown): value is { items: LibraryCatalogRecord[]; limit: number };
+
+export function mergeConfirmedLibraryCatalogRecord(
+  items: LibraryCatalogRecord[],
+  created: LibraryCatalogRecord
+): LibraryCatalogRecord[];
