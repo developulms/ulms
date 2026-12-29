@@ -7,6 +7,7 @@ const PAGE_SIZE = 25;
 export function MacGrantInventoryPanel({ accessToken }: { accessToken?: string }) {
   const [items, setItems] = useState<Grant[]>([]);
   const [offset, setOffset] = useState(0);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [nextOffset, setNextOffset] = useState<number | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "unauthorized" | "unavailable">("loading");
   const [error, setError] = useState("");
@@ -20,6 +21,14 @@ export function MacGrantInventoryPanel({ accessToken }: { accessToken?: string }
   const sequence = useRef(0);
   const sessionToken = useRef(accessToken);
   sessionToken.current = accessToken;
+  const refreshInventory = () => {
+    setItems([]);
+    setNextOffset(null);
+    setOffset(0);
+    setState("loading");
+    setError("");
+    setRefreshKey(current => current + 1);
+  };
   useEffect(() => {
     const current = ++sequence.current;
     const controller = new AbortController();
@@ -59,12 +68,13 @@ export function MacGrantInventoryPanel({ accessToken }: { accessToken?: string }
       }
     })();
     return () => { sequence.current++; controller.abort(); };
-  }, [accessToken, offset]);
+  }, [accessToken, offset, refreshKey]);
   useEffect(() => { setOffset(0); }, [accessToken]);
   return <section className="mac-panel" aria-labelledby="mac-grant-inventory-title">
     <div><h2 id="mac-grant-inventory-title">Platform administrator grant inventory</h2>
       <p className="mac-muted">Read-only, bounded inventory. Access requires an active platform grant-management grant and recent MFA; every read is audited.</p>
       <span className="mac-count">{state === "ready" ? "Verified API data" : state === "loading" ? "Loading" : state === "unauthorized" ? "Restricted" : "Unavailable"}</span>
+      <button type="button" onClick={refreshInventory} disabled={!accessToken || state === "loading"} aria-label="Refresh platform grant inventory">{state === "loading" ? "Refreshing…" : "Refresh inventory"}</button>
     </div>
     {error && <p className="mac-muted" role="alert">{error}</p>}
     {state === "loading" && <p className="mac-muted" role="status">Loading platform grants…</p>}
