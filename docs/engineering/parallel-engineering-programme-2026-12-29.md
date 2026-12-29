@@ -134,3 +134,12 @@ Companion PR #461 exact-head checks at `a72baa8f7884d32ea169e43ea4bab4c5f2edeccf
 ### FIN financial-award policy CI completion — 2026-12-29 01:30 UTC
 
 Companion PR #462 exact-head `60b89de71141ac466e1b18c87a15fa0e6a203b77` passes ULMS CI, MongoDB replica-set, CodeQL, dependency audit, canonical register validation and TypeScript/JavaScript analysis. The earlier red runs are retained as diagnostics, not misreported as green. PR remains draft, unmerged and unaccepted pending review and the full financial-award lifecycle/API/UI/authorization/persistence/audit integration.
+
+ 
+### LIB-001 cross-repository verification completion — 2026-12-29 03:55 UTC
+
+Companion PR #455 exact head `abc8279c29bfaf13c773eae17f3d9aec1019f144` passes ULMS CI, replica-set, CodeQL, dependency audit, canonical register validation and TypeScript/JavaScript analysis. Primary PR #1326 exact head `da288dddf57c72479b27a27d1b6cb75386f311ec` passes workspace install/typecheck/build, production API image, dependency review, CodeQL, governance and analysis. Both remain draft and unaccepted pending the remaining library lifecycle integration and acceptance gates.
+
+### FIN-003 payment-event history adversarial test parity — 2026-12-29 03:55 UTC
+
+Added matching primary/companion regression cases for unsupported prior event type, invalid amount/currency, malformed and inconsistent timestamps, unsupported verification method, empty verification identity and revoked nested event proxies. Existing detached-snapshot, duplicate event ID and accessor protections remain covered. Primary PR #1329 head: `188b0fb10379997bb398a2ee40b39d6ebbcf5361`; companion PR #460 head: `6756ba8a20382e5cf4640fe5ddb7104e250b9a85`. Exact-head workflows have just been triggered and are pending/running. Earlier green checks apply to earlier commits only.
