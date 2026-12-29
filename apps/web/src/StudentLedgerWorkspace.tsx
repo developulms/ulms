@@ -25,11 +25,11 @@ export default function StudentLedgerWorkspace({request}:{request:ApiRequest}){
   }catch(error){if(current!==loadSequence.current)return;setRows([]);setState(error instanceof Error&&error.message==="AUTH"?"unauthorized":"unavailable");
    setMessage(error instanceof Error&&error.message==="AUTH"?"Your role cannot read student ledgers.":"Student ledgers are unavailable. Confirm finance API availability and permissions; no sample records are shown.");}
  },[request]);
- useEffect(()=>{const invalidate=()=>{loadSequence.current++;selectionSequence.current++;mutationSequence.current++;setBusy(false);};
+ useEffect(()=>{const invalidate=(clearBusy=true)=>{loadSequence.current++;selectionSequence.current++;mutationSequence.current++;if(clearBusy)setBusy(false);};
   const clear=()=>{invalidate();setRows([]);setSelected(null);setAccountId("");void load();};
-  const expired=()=>{invalidate();setRows([]);setSelected(null);setState("unauthorized");setMessage("Session expired. Sign in again.");};
+  const expired=()=>{invalidate();setRows([]);setSelected(null);setAccountId("");setState("unauthorized");setMessage("Session expired. Sign in again.");};
   window.addEventListener("ulms:tenant-context-changed",clear);window.addEventListener("ulms:session-expired",expired);void load();
-  return()=>{invalidate();window.removeEventListener("ulms:tenant-context-changed",clear);window.removeEventListener("ulms:session-expired",expired);};
+  return()=>{invalidate(false);window.removeEventListener("ulms:tenant-context-changed",clear);window.removeEventListener("ulms:session-expired",expired);};
  },[load]);
  async function openLedger(id:string){
   if(!identifier.test(id)){setMessage("Enter a valid student account identifier.");return;}
