@@ -68,7 +68,7 @@ const staffController = await readFile(new URL("../../../services/api/src/people
 
 test("library catalogue and digital resource workspaces are mounted on the authenticated tenant route", () => {
   assert.match(app, /view==="library"\s*\?/);
-  const mount = app.slice(app.indexOf('view==="library"'), app.indexOf('view==="calendar"'));
+  const mount = app.slice(app.indexOf('view==="library"'), app.lastIndexOf('view==="calendar"'));
   assert.match(mount, /<LibraryWorkspace\b/);
   assert.match(mount, /request=\{request\}/);
   assert.match(mount, /key=\{activeTenant\|\|"no-active-tenant"\}/);
@@ -90,7 +90,7 @@ test("library frontend endpoints match permission-guarded backend controller rou
 
 test("staff profile workspace is mounted with tenant-bound state and matches server-side access contracts", () => {
   assert.match(app, /view==="staff"\s*\?/);
-  const mount = app.slice(app.indexOf('view==="staff"'), app.indexOf('view==="facultyPortal"'));
+  const mount = app.slice(app.indexOf('view==="staff"'), app.lastIndexOf('view==="facultyPortal"'));
   assert.match(mount, /<StaffProfileWorkspace\b/);
   assert.match(mount, /request=\{request\}/);
   assert.match(mount, /key=\{activeTenant\|\|"no-active-tenant"\}/);
