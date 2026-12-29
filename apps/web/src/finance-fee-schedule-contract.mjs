@@ -4,20 +4,20 @@ const isoDate = value => {
   const parsed = new Date(value + "T00:00:00.000Z");
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 };
-const timestamp = value => typeof value === "string" && Number.isFinite(Date.parse(value));
+const timestamp = value => typeof value === "string" && value.length <= 40 && Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
+const validIdentifier = value => typeof value === "string" && identifier.test(value) && value.trim() === value;
 
 export function isFinanceFeeSchedule(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const row = value;
-  if (typeof row.scheduleId !== "string" || !identifier.test(row.scheduleId) ||
-      typeof row.tenantId !== "string" || !identifier.test(row.tenantId) ||
-      typeof row.programId !== "string" || !identifier.test(row.programId) ||
-      (row.cohortId !== null && (typeof row.cohortId !== "string" || !identifier.test(row.cohortId))) ||
-      typeof row.termId !== "string" || !identifier.test(row.termId) ||
+  if (!validIdentifier(row.scheduleId) || !validIdentifier(row.tenantId) ||
+      !validIdentifier(row.programId) ||
+      (row.cohortId !== null && !validIdentifier(row.cohortId)) ||
+      !validIdentifier(row.termId) ||
       typeof row.currency !== "string" || !/^[A-Z]{3}$/.test(row.currency) ||
       !isoDate(row.effectiveFrom) ||
       (row.effectiveTo !== null && (!isoDate(row.effectiveTo) || row.effectiveTo < row.effectiveFrom)) ||
-      typeof row.createdBy !== "string" || !row.createdBy.trim() ||
+      !validIdentifier(row.createdBy) ||
       !Number.isSafeInteger(row.version) || row.version < 1 ||
       !["draft", "published", "retired"].includes(row.status) ||
       !Number.isSafeInteger(row.totalMinor) || row.totalMinor < 0 ||
@@ -28,8 +28,8 @@ export function isFinanceFeeSchedule(value) {
   let total = 0;
   for (const line of row.lines) {
     if (!line || typeof line !== "object" || Array.isArray(line) ||
-        typeof line.code !== "string" || !identifier.test(line.code) || codes.has(line.code) ||
-        typeof line.description !== "string" || !line.description.trim() ||
+        !validIdentifier(line.code) || codes.has(line.code) ||
+        typeof line.description !== "string" || line.description.length > 240 || !line.description.trim() || line.description.trim() !== line.description ||
         !Number.isSafeInteger(line.amountMinor) || line.amountMinor < 0 ||
         !Number.isSafeInteger(line.dueOffsetDays) || line.dueOffsetDays < 0 || line.dueOffsetDays > 3650 ||
         typeof line.refundable !== "boolean") return false;
@@ -38,7 +38,8 @@ export function isFinanceFeeSchedule(value) {
     if (!Number.isSafeInteger(total)) return false;
   }
   if (total !== row.totalMinor) return false;
-  if (row.status === "published" && (!timestamp(row.publishedAt) || typeof row.publishedBy !== "string" || !row.publishedBy.trim())) return false;
-  if (row.status === "retired" && (!timestamp(row.retiredAt) || typeof row.retiredBy !== "string" || !row.retiredBy.trim())) return false;
+  if (row.status === "draft" && (row.publishedBy !== undefined || row.publishedAt !== undefined || row.retiredBy !== undefined || row.retiredAt !== undefined)) return false;
+  if (row.status === "published" && (!timestamp(row.publishedAt) || !validIdentifier(row.publishedBy) || row.publishedBy === row.createdBy || row.retiredBy !== undefined || row.retiredAt !== undefined)) return false;
+  if (row.status === "retired" && (!timestamp(row.publishedAt) || !validIdentifier(row.publishedBy) || row.publishedBy === row.createdBy || !timestamp(row.retiredAt) || !validIdentifier(row.retiredBy))) return false;
   return true;
 }
