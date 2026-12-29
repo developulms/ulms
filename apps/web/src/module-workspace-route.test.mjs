@@ -41,3 +41,24 @@ test("module catalog passes the selected module ID to its workspace resolver", a
   const catalog = await readFile(new URL("./ModuleCatalog.tsx", import.meta.url), "utf8");
   assert.match(catalog, /getModuleWorkspaceRoute\(selected\.workstream, selected\.id\)/);
 });
+
+test("every catalogue module resolves to a module-aware workspace destination", () => {
+  assert.equal(modules.length, 91);
+  for (const module of modules) {
+    assert.equal(typeof getModuleWorkspaceRoute(module.workstream, module.id), "string", "Missing route for " + module.id);
+  }
+});
+
+test("implemented module families prefer dedicated application workspaces", () => {
+  const expected = new Map([
+    ["ACA-001", "academicAdmin"], ["ACA-004", "courses"], ["ACA-006", "admissions"],
+    ["ACA-008", "timetable"], ["LRN-006", "gradebook"], ["REC-001", "gradebook"],
+    ["COM-003", "notifications"], ["MAC-003", "policies"], ["INT-005", "hosting"],
+    ["ANA-004", "search"]
+  ]);
+  for (const [moduleId, route] of expected) {
+    const module = modules.find(item => item.id === moduleId);
+    assert.ok(module, "Missing canonical module " + moduleId);
+    assert.equal(getModuleWorkspaceRoute(module.workstream, module.id), route);
+  }
+});
