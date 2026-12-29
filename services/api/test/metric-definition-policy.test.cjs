@@ -89,3 +89,18 @@ test("rejects sparse, accessor-backed, subclassed and extended dimension arrays"
   class DimensionList extends Array {}
   assert.throws(() => createMetricDefinition({ ...valid, dimensions: new DimensionList("courseId") }), /dense native array/);
 });
+
+test("rejects sensitive value and time fields, not only sensitive dimensions", () => {
+  for (const field of [
+    "student.email", "learner.phone", "staff.mobile", "person.name",
+    "user.password", "student.national_id", "learner.passport_number",
+    "profile.date_of_birth", "credentials.token"
+  ]) {
+    assert.throws(() => createMetricDefinition({ ...valid, aggregation: "sum", valueField: field }), TypeError);
+    assert.throws(() => createMetricDefinition({ ...valid, timeField: field }), TypeError);
+  }
+  assert.equal(
+    createMetricDefinition({ ...valid, aggregation: "sum", valueField: "fees.amount", timeField: "createdAt" }).valueField,
+    "fees.amount"
+  );
+});
