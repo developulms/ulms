@@ -129,3 +129,8 @@ Companion PR #455's first full test run identified an invalid ISBN-10 fixture in
 ### PLT-003 MAC registry CI completion — 2026-12-29 01:25 UTC
 
 Companion PR #461 exact-head checks at `a72baa8f7884d32ea169e43ea4bab4c5f2edeccf` are all successful, including dependency audit, CodeQL, canonical register validation, ULMS CI and MongoDB replica-set. The PR remains a draft, unmerged and unaccepted pending review and the remaining MAC configuration lifecycle/API/UI, audit/outbox, Vercel synchronization and end-to-end acceptance.
+
+ 
+### FIN financial-award policy CI completion — 2026-12-29 01:30 UTC
+
+Companion PR #462 exact-head `60b89de71141ac466e1b18c87a15fa0e6a203b77` passes ULMS CI, MongoDB replica-set, CodeQL, dependency audit, canonical register validation and TypeScript/JavaScript analysis. The earlier red runs are retained as diagnostics, not misreported as green. PR remains draft, unmerged and unaccepted pending review and the full financial-award lifecycle/API/UI/authorization/persistence/audit integration.
