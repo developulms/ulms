@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { getActiveTenantId } from "./auth-client";
 import { validateStudentProfileRecord, type StudentProfileRecord } from "./student-profile-contract.mjs";
 
@@ -22,6 +22,7 @@ function toDraft(profile: StudentProfileRecord): Draft {
   };
 }
 export default function StudentRecordsWorkspace({ request }: { request: ApiRequest }) {
+  const loadSequence = useRef(0);
   const [studentId, setStudentId] = useState("");
   const [profile, setProfile] = useState<StudentProfileRecord | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -43,6 +44,7 @@ export default function StudentRecordsWorkspace({ request }: { request: ApiReque
       setError("Enter a valid student resource identifier.");
       return;
     }
+    const sequence = ++loadSequence.current;
     setLoading(true);
     setError("");
     setNotice("");
@@ -51,13 +53,19 @@ export default function StudentRecordsWorkspace({ request }: { request: ApiReque
     setEditing(false);
     try {
       const value = await request<unknown>("/people/students/" + encodeURIComponent(id) + "/profile");
+      if (sequence !== loadSequence.current) return;
+      if (getActiveTenantId() !== tenantId) throw new Error("The active institution changed while loading.");
       const record = validateStudentProfileRecord(value, { tenantId, studentId: id });
       setProfile(record);
       setDraft(toDraft(record));
     } catch {
-      setError("The student profile is unavailable in this institution or your account does not have permission to view it.");
+      if (sequence === loadSequence.current) {
+        setError(getActiveTenantId() === tenantId
+          ? "The student profile is unavailable in this institution or your account does not have permission to view it."
+          : "The active institution changed while loading. Select the intended institution and load the record again.");
+      }
     } finally {
-      setLoading(false);
+      if (sequence === loadSequence.current) setLoading(false);
     }
   }
 
@@ -87,13 +95,19 @@ export default function StudentRecordsWorkspace({ request }: { request: ApiReque
           expectedVersion: profile.version
         })
       });
+      if (getActiveTenantId() !== tenantId) {
+        setError("The active institution changed while saving. Reload the student record before continuing.");
+        return;
+      }
       const updated = validateStudentProfileRecord(value, { tenantId, studentId: profile.studentId });
       setProfile(updated);
       setDraft(toDraft(updated));
       setEditing(false);
       setNotice("Student profile updated.");
     } catch {
-      setError("The student profile could not be saved. Check your student-profile permissions and record version, then reload before retrying.");
+      setError(getActiveTenantId() === tenantId
+        ? "The student profile could not be saved. Check your student-profile permissions and record version, then reload before retrying."
+        : "The active institution changed while saving. Reload the student record before continuing.");
     } finally {
       setSaving(false);
     }
