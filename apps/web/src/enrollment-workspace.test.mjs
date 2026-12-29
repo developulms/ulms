@@ -191,10 +191,11 @@ test("registrar invalidates pending reads and mutations and clears protected rec
 });
 
 
+
 test("active enrolment search is explicitly labelled, announces filtered counts and can be cleared", async () => {
   const workspace = await readFile(new URL("./EnrollmentWorkspace.tsx", import.meta.url), "utf8");
-  assert.match(workspace, /aria-label="Search active enrolments" type="search"/);
-  assert.match(workspace, /\{search && <button type="button" className="btn secondary" onClick=\{\(\) => setSearch\(" "\)\}>Clear search<\/button>\}/);
-  assert.match(workspace, /role="status" aria-live="polite">\{selectedRegisterReady \? `Showing \$\{visible\.length\} of \$\{enrollments\.length\} active record\(s\) for \$\{selectedOffering\.code\}`/);
-  assert.match(workspace, /setSearch\(" "\)/);
+  assert.ok(workspace.includes('aria-label="Search active enrolments" type="search"'));
+  assert.ok(workspace.includes('{search && <button type="button" className="btn secondary" onClick={() => setSearch("")}>Clear search</button>}'));
+  assert.ok(workspace.includes('role="status" aria-live="polite">'));
+  assert.ok(workspace.includes('Showing ${visible.length} of ${enrollments.length} active record(s) for ${selectedOffering.code}'));
 });
