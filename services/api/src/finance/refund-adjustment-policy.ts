@@ -44,7 +44,7 @@ function instant(value: unknown): value is string {
   if (!Number.isFinite(ms)) return false;
   // Date#toISOString always emits milliseconds. Pad shorter accepted fractions
   // before comparing so .1Z and .12Z remain valid, while impossible dates fail.
-  const canonicalInput = value.replace(/(\.\d{1,3})?Z$/, (fraction = "") => `${fraction ? fraction.padEnd(4, "0") : ".000"}Z`);
+  const canonicalInput = value.replace(/(\.\d{1,3})?Z$/, (_match, fraction = "") => `${fraction ? fraction.padEnd(4, "0") : ".000"}Z`);
   return new Date(ms).toISOString() === canonicalInput;
 }
 
