@@ -88,3 +88,44 @@ test("rejects revoked Proxy records and event arrays as controlled policy errors
   const base=intent();
   assert.throws(()=>applyVerifiedPaymentEvent({...base,events:revokedArray.proxy},event(),tenant,proof()),BadRequestException);
 });
+
+test("detaches and freezes every prior payment event history entry",()=>{
+  const first=applyVerifiedPaymentEvent(intent(),event(),tenant,proof());
+  const mutablePrior={...first.events[0]};
+  const supplied={...first,events:[mutablePrior]};
+  const next=applyVerifiedPaymentEvent(supplied,event({providerEventId:"provider-event-002",eventType:"captured",occurredAt:"2026-12-01T10:06:00.000Z",receivedAt:"2026-12-01T10:06:01.000Z"}),tenant,proof({providerEventId:"provider-event-002",verificationId:"verification-002",verifiedAt:"2026-12-01T10:06:00.500Z"}));
+  mutablePrior.providerEventId="tampered-after-validation";
+  mutablePrior.eventType="failed";
+  assert.equal(next.events[0].providerEventId,"provider-event-001");
+  assert.equal(next.events[0].eventType,"authorized");
+  assert.equal(Object.isFrozen(next.events[0]),true);
+});
+
+test("rejects malformed or duplicate pre-existing payment event history",()=>{
+  const base=intent();
+  const validEvent={providerEventId:"provider-event-001",providerPaymentRef:"provider-payment-001",eventType:"authorized",amountMinor:12500,currency:"EUR",occurredAt:"2026-12-01T10:01:00.000Z",receivedAt:"2026-12-01T10:01:01.000Z",verificationId:"verification-prior-001",verificationMethod:"webhook-signature",verifiedAt:"2026-12-01T10:01:00.500Z"};
+  assert.throws(()=>applyVerifiedPaymentEvent({...base,events:[validEvent]},event(),tenant,proof()),BadRequestException);
+  assert.throws(()=>applyVerifiedPaymentEvent({...base,events:[validEvent,{...validEvent}]},event(),tenant,proof()),/duplicate provider event IDs/i);
+  const accessor={...validEvent};
+  Object.defineProperty(accessor,"verificationId",{enumerable:true,get(){throw new Error("history getter executed");}});
+  assert.throws(()=>applyVerifiedPaymentEvent({...base,events:[accessor]},event(),tenant,proof()),BadRequestException);
+});
+
+test("rejects prior history entries with invalid payment semantics and revoked entry proxies",()=>{
+  const base=intent();
+  const prior={providerEventId:"provider-event-prior",providerPaymentRef:"provider-payment-001",eventType:"authorized",amountMinor:12500,currency:"EUR",occurredAt:"2026-12-01T10:04:59.000Z",receivedAt:"2026-12-01T10:05:00.000Z",verificationId:"verification-prior",verificationMethod:"webhook-signature",verifiedAt:"2026-12-01T10:04:59.500Z"};
+  const invalid=[
+    {...prior,eventType:"settled"},
+    {...prior,amountMinor:0},
+    {...prior,currency:"ZZZ"},
+    {...prior,occurredAt:"not-a-date"},
+    {...prior,occurredAt:"2026-12-01T10:05:02.000Z"},
+    {...prior,verifiedAt:"2026-12-01T10:05:02.000Z"},
+    {...prior,verificationMethod:"untrusted"},
+    {...prior,verificationId:""}
+  ];
+  for(const entry of invalid) assert.throws(()=>applyVerifiedPaymentEvent({...base,events:[entry]},event(),tenant,proof()),BadRequestException);
+  const revoked=Proxy.revocable(prior,{});
+  revoked.revoke();
+  assert.throws(()=>applyVerifiedPaymentEvent({...base,events:[revoked.proxy]},event(),tenant,proof()),BadRequestException);
+});
