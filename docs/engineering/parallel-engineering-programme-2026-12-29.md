@@ -96,3 +96,8 @@ Companion PR #461's full ULMS CI on head `386f95ed844545d93d4abbe593cb37ff794dd7
 ### Companion MAC array-budget test correction — 2026-12-29 00:27 UTC
 
 Companion PR #461's corrected source head `e63711507698a2da802f9b75544c9102c6db74f0` reduced the earlier policy-test failures to one. The remaining failure was an error-message mismatch for a 2,001-element array: the bounded-array guard correctly rejected the input but did not use the node-budget wording asserted by the test. The guard was aligned with the explicit maximum-node-count error and committed in the companion as `d16375805a0e9f3b10d968e1c2e2a5fd67a6d82d`. New exact-head CI had not yet started when recorded. This change remains a focused MAC policy increment, not a complete MAC configuration lifecycle.
+
+
+### PLT-003 companion persistence-schema parity increment — 2026-12-29 00:31 UTC
+
+Companion PR #461 now includes a native MongoDB persistence schema counterpart to primary migration 0058: strict `platform_configurations` collection validation, platform/tenant scope and tenantId constraints, unique revision and current-revision indexes, and history lookup. It is registered as companion migration version `202612290002` in the companion `schema-migration-runner.ts`, with migration and runner tests. The migration requires the strict platform audit foundation and fails closed on validator drift. It does not claim atomic revision promotion, authorization, audit/outbox transaction coupling, MAC API/UI or Vercel sync. Exact-head CI is pending; PLT-003 remains in progress and unaccepted.
