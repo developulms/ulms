@@ -52,3 +52,14 @@ export function mergeConfirmedLibraryCatalogRecord(items, created) {
   }
   return [created, ...items.filter(item => item._id !== created._id)].slice(0, 100);
 }
+
+/**
+ * Merge a validated API-confirmed catalogue record into the currently visible list.
+ * This never creates synthetic records: the incoming record must pass the API contract.
+ */
+export function mergeConfirmedLibraryCatalogRecord(items, created) {
+  if (!Array.isArray(items) || !isLibraryCatalogRecord(created)) {
+    throw new Error("LIBRARY_RECORD_INVALID");
+  }
+  return [created, ...items.filter(item => item._id !== created._id)].slice(0, 100);
+}
