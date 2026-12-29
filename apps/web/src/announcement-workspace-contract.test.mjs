@@ -41,3 +41,13 @@ test("announcement workspace exposes tenant-safe audience scope selectors", asyn
  assert.match(source,/kind:audienceKind,tenantId,targetId:targetId\.trim\(\)/);
  assert.match(source,/audienceKind==="TENANT"\|\|visibility==="PUBLIC"/);
 });
+
+test("announcement register search is labelled, filters visible rows, announces counts and can be cleared",async()=>{
+ const source=await readFile(fileURLToPath(new URL("./AnnouncementWorkspace.tsx",import.meta.url)),"utf8");
+ assert.ok(source.includes('aria-label="Search announcements" type="search"'));
+ assert.ok(source.includes("const visibleItems=items.filter"));
+ assert.ok(source.includes("Showing {visibleItems.length} of {items.length} announcements"));
+ assert.ok(source.includes('onClick={()=>setSearch("")}>Clear search</button>'));
+ assert.ok(source.includes("No matching announcements"));
+ assert.ok(source.includes("{visibleItems.map(item=><tr key={item.id}>"));
+});
