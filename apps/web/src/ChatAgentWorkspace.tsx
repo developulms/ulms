@@ -138,7 +138,7 @@ function isApprovalList(value: unknown): value is Approval[] {
   return Array.isArray(value) && value.every(isApproval);
 }
 
-export default function ChatAgentWorkspace({ request, stream }: { request: Request; stream?: Stream }) {
+export default function ChatAgentWorkspace({ request, stream, product }: { request: Request; stream?: Stream; product?: { title: string; subtitle: string; initialPrompt: string } }) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -353,10 +353,11 @@ export default function ChatAgentWorkspace({ request, stream }: { request: Reque
     try {
       const result: unknown = await request<unknown>("/agent/conversations", {
         method: "POST",
-        body: JSON.stringify({ ...(title.trim() ? { title: title.trim() } : {}) })
+        body: JSON.stringify({ title: title.trim() || (product ? product.title + " workspace" : undefined) })
       });
       if (!isConversation(result)) throw new Error("The server returned an invalid conversation.");
       setTitle("");
+      if (product) setDraft(product.initialPrompt);
       await loadConversations(result.id);
       setMessages([]);
       setNotice("Conversation created and saved in this institution.");
@@ -480,9 +481,9 @@ export default function ChatAgentWorkspace({ request, stream }: { request: Reque
   }
 
   const activeConversation = conversations.find(item => item.id === activeId);
-  return <section className="agent-workspace" aria-label="Autonomous Chat Agent">
+  return <section className="agent-workspace" aria-label={product ? product.title : "Autonomous Chat Agent"}>
     <div className="agent-toolbar">
-      <div><p className="eyebrow">ULMS AI ECOSYSTEM</p><h2>Chat Agent</h2><p>Tenant-isolated conversations with an auditable execution foundation.</p></div>
+      <div><p className="eyebrow">ULMS AI ECOSYSTEM</p><h2>{product?.title ?? "Chat Agent"}</h2><p>{product?.subtitle ?? "Tenant-isolated conversations with an auditable execution foundation."}</p></div>
       <form className="agent-new-conversation" onSubmit={createConversation}>
         <label className="sr-only" htmlFor="agent-conversation-title">Conversation title</label>
         <input id="agent-conversation-title" value={title} maxLength={120} onChange={event => setTitle(event.target.value)} placeholder="Optional conversation title"/>
