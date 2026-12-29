@@ -109,3 +109,8 @@ test("rejects descriptor-spoofing proxies in records and nested JSON values", ()
   });
   assert.throws(() => normalizePlatformConfigRecord({ ...valid, value: array }), /plain data arrays/);
 });
+
+test("rejects configuration revisions outside the persisted BSON int32 range", () => {
+  assert.equal(normalizePlatformConfigRecord({ ...valid, version: 2_147_483_647 }).version, 2_147_483_647);
+  assert.throws(() => normalizePlatformConfigRecord({ ...valid, version: 2_147_483_648 }), /positive safe integer/);
+});
