@@ -56,17 +56,19 @@ export class StudentAccountLedgerService {
         reason:input.reason,...(input.reversesEntryId?{reversesEntryId:input.reversesEntryId}:{})
       };
       const prior=current?{tenantId:current.tenantId,accountId:current.accountId,currency:current.currency,entries:current.entries,balanceMinor:current.balanceMinor}:null;
+      // Capture the revision before persistence; repository adapters and test doubles may mutate the loaded object during updateOne.
+      const nextRevision=(current?.revision??0)+1;
       const next=appendStudentLedgerEntry(prior,entry);
       if(next.entries.length>500)throw new ConflictException("This ledger has reached its current 500-entry document limit; archival and ledger partitioning are required before further posting.");
       if(!current){
         const created:StudentLedgerDocument={...next,_id:accountId,revision:1,createdAt:now,updatedAt:now};
         try{await this.ledgers.insertOne(created,session);}catch(error){if((error as {code?:number}).code===11000)throw new ConflictException("The ledger account or idempotency key was concurrently created; reload before retrying.");throw error;}
       }else{
-        const result=await this.ledgers.updateOne({accountId,revision:current.revision},{$set:{entries:next.entries,balanceMinor:next.balanceMinor,revision:current.revision+1,updatedAt:now}},session);
+        const result=await this.ledgers.updateOne({accountId,revision:current.revision},{$set:{entries:next.entries,balanceMinor:next.balanceMinor,revision:nextRevision,updatedAt:now}},session);
         if(result.modifiedCount!==1)throw new ConflictException("The student ledger changed concurrently; reload before retrying.");
       }
-      await this.outbox.append({eventType:"finance.student-ledger.entry-posted",schemaVersion:1,aggregateType:"finance-student-ledger",aggregateId:accountId,payload:{accountId,entryId:entry.entryId,sourceType:entry.sourceType,direction:entry.direction,amountMinor:entry.amountMinor,currency:entry.currency,balanceMinor:next.balanceMinor,revision:(current?.revision??0)+1}},session);
-      return {...next,_id:accountId,revision:(current?.revision??0)+1,createdAt:current?.createdAt??now,updatedAt:now};
+      await this.outbox.append({eventType:"finance.student-ledger.entry-posted",schemaVersion:1,aggregateType:"finance-student-ledger",aggregateId:accountId,payload:{accountId,entryId:entry.entryId,sourceType:entry.sourceType,direction:entry.direction,amountMinor:entry.amountMinor,currency:entry.currency,balanceMinor:next.balanceMinor,revision:nextRevision}},session);
+      return {...next,_id:accountId,revision:nextRevision,createdAt:current?.createdAt??now,updatedAt:now};
     });
   }
 }
