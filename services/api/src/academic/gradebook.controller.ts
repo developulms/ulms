@@ -30,6 +30,13 @@ export class GradebookController {
     return this.gradebook.listEnrollmentIdentities(courseOfferingId);
   }
 
+  @Get("offerings/:courseOfferingId/review-queue")
+  @RequireAccess({ permissions: ["academic.gradebook.assessment.review.read"] })
+  @ApiOperation({ summary: "List bounded submitted assessments awaiting independent review in the active tenant" })
+  listReviewQueue(@Param("courseOfferingId") courseOfferingId: string) {
+    return this.gradebook.listReviewQueue(courseOfferingId);
+  }
+
   @Get("offerings/:courseOfferingId/assessments")
   @RequireAccess({ permissions: ["academic.gradebook.read"] })
   @ApiOperation({ summary: "List tenant-scoped assessments for a course offering" })

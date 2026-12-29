@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 test("moderation workspace exposes approve and return actions only for submitted assessments", async () => {
   const source = await readFile(new URL("./GradebookWorkspace.tsx", import.meta.url), "utf8");
-  assert.ok(source.includes('items.filter(item => item.status === "submitted").map(item => ('));
+  assert.ok(source.includes('reviewQueueItems.filter(item => item.status === "submitted").map(item => ('));
   assert.ok(source.includes('onClick={() => void decideModeration(item, "approve")}'));
   assert.ok(source.includes('onClick={() => void decideModeration(item, "return")}'));
   assert.ok(source.includes('"/moderate"'));

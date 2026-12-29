@@ -2,7 +2,7 @@
 
 **Programme scope:** 91 atomic modules across 16 workstreams.
 **Original kickoff baseline:** 12 In progress / 79 Planned.
-**Current delivery-branch snapshot:** 31 In progress / 60 Planned / 0 fully implemented and verified.
+**Current delivery-branch snapshot:** 32 In progress / 59 Planned / 0 fully implemented and verified.
 **Source of truth:** `docs/ULMS-91-Module-Catalog.md`; this register is a scheduling view only.
 
 ## Parallel execution rules
@@ -48,6 +48,7 @@
 | OFF-001 | Offline and device capabilities | Progressive Web App shell and installability | In progress |
 | IAM-008 | Identity and access management | Secret and credential management | In progress |
 | REC-001 | Grades and academic records | Grade entry | In progress — immutable attributed revision history, strict MongoDB migration, permissioned history API and frontend timeline added; exact-head CI and replica-set/role acceptance outstanding |
+| REC-002 | Grades and academic records | Grade review and approval | In progress — dedicated tenant-scoped review queue endpoint and UI refresh, permission check, bounded result and outbox read audit; configurable policy profiles and replica-set/role acceptance outstanding |
 | LIB-001 | Library services | Library catalog and holdings | In progress |
 
 ## LRN-001 — Course learning workspace (active increment)
