@@ -44,6 +44,8 @@ export class StudentAccountLedgerService {
     this.authorize("append",accountId);const context=this.tenant.require();
     if(!/^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$/.test(accountId))throw new BadRequestException("Invalid student account identifier.");
     if(!input||typeof input!=="object"||Array.isArray(input))throw new BadRequestException("A ledger entry payload is required.");
+    const allowed=["currency","direction","amountMinor","sourceType","sourceId","idempotencyKey","effectiveAt","reason","reversesEntryId"];
+    if(Object.keys(input).some(key=>!allowed.includes(key))||allowed.some(key=>key!=="reversesEntryId"&&!Object.prototype.hasOwnProperty.call(input,key)))throw new BadRequestException("Ledger entry contains unsupported or missing fields.");
     return this.mongo.withTransaction(async session=>{
       const current=await this.ledgers.findOne({accountId},session);
       const now=new Date(),recordedAt=now.toISOString();
@@ -53,7 +55,8 @@ export class StudentAccountLedgerService {
         idempotencyKey:input.idempotencyKey,effectiveAt:input.effectiveAt,recordedAt,actorId:context.subjectId,
         reason:input.reason,...(input.reversesEntryId?{reversesEntryId:input.reversesEntryId}:{})
       };
-      const next=appendStudentLedgerEntry(current??null,entry);
+      const prior=current?{tenantId:current.tenantId,accountId:current.accountId,currency:current.currency,entries:current.entries,balanceMinor:current.balanceMinor}:null;
+      const next=appendStudentLedgerEntry(prior,entry);
       if(next.entries.length>500)throw new ConflictException("This ledger has reached its current 500-entry document limit; archival and ledger partitioning are required before further posting.");
       if(!current){
         const created:StudentLedgerDocument={...next,_id:accountId,revision:1,createdAt:now,updatedAt:now};
