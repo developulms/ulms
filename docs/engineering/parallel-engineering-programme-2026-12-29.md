@@ -182,3 +182,14 @@ The latest primary PLT-003 forward-migration PR head `b9ae2ae27bbf3a60b666aaa352
 - Companion OFF-002 parity PR #466 adds the matching accessor/sparse-array regression tests against the companion implementation, which already uses descriptor-based array snapshots. Latest head: `b7fe7b9f8db41e0f0eeb1d964fbb2a9e15e65c0d`; draft, CI not yet verified.
 
 These are incremental implementation/test improvements, not module completion. Browser IndexedDB, authenticated scope wiring, encryption/key lifecycle, sync acceptance, role grants, replica-set and E2E validation remain open.
+
+
+## Exact-head verification refresh — 2026-12-29 06:29 UTC
+
+- **OPS-001 primary PR #721:** current head `19fcd5cfc38d1d5685a442a99bcd1e475dff93e1`; all eight recorded exact-head checks completed successfully, including workspace install/typecheck/build, governance documents, dependency review and CodeQL. The PR description was corrected to reflect this evidence. Durable MongoDB job persistence, worker lifecycle, leases/retries/dead-letter handling, replica-set concurrency/crash recovery, cross-tenant negatives and MAC/MAD observability remain outstanding.
+- **OFF-002 primary PR #705:** current head `8fc172d21d97753274bef2a3038f63d42af0f21c`; ULMS CI and CodeQL completed successfully; repository governance remains pending. The PR description now records this exact-head state. Its branch is currently reported non-mergeable; investigate/reconcile branch divergence before any merge consideration.
+- **OFF-002 companion PR #466:** current head `b7fe7b9f8db41e0f0eeb1d964fbb2a9e15e65c0d`; all eight recorded exact-head checks passed, including canonical register verification, dependency audit, CodeQL, verification and MongoDB replica-set jobs. Its PR description now records the completed checks. This remains regression-test parity, not OFF-002 acceptance.
+- **REC-001 primary PR #722:** current head `008994f00d8e3b64fe9a6029aba7a3743b352840`; no exact-head check runs were recorded at this refresh. No CI pass is claimed.
+- **PLT-003:** primary PR #1334 retains five successful exact-head workflows; companion PR #461 retains its successful exact-head CI/security/governance results.
+
+All affected PRs remain drafts and unmerged. The 91-module scope remains intact; no module is marked complete from these increments. This refresh updates CI evidence only and does not replace replica-set, authenticated browser/API, operational lifecycle or live deployment acceptance.
