@@ -10,6 +10,7 @@ const statusOptions:Status[]=["DRAFT","SCHEDULED","PUBLISHED","WITHDRAWN"];
 export default function AnnouncementWorkspace({request,tenantId}:Props) {
  const [items,setItems]=useState<Announcement[]>([]);
  const [filter,setFilter]=useState<"ALL"|Status>("ALL");
+ const [search,setSearch]=useState("");
  const [state,setState]=useState<"idle"|"loading"|"ready"|"unauthorized"|"unavailable">("idle");
  const [error,setError]=useState("");
  const [title,setTitle]=useState(""),[body,setBody]=useState("");
@@ -17,6 +18,7 @@ export default function AnnouncementWorkspace({request,tenantId}:Props) {
  const [audienceKind,setAudienceKind]=useState<"TENANT"|"ROLE"|"COHORT"|"USER"|"DEPARTMENT"|"CAMPUS">("ROLE");
  const [targetId,setTargetId]=useState("STUDENT"),[publishAt,setPublishAt]=useState("");
  const [saving,setSaving]=useState(false);
+ const visibleItems=items.filter(item=>!search.trim()||[item.title,item.body,item.status,item.visibility,...item.audience.map(scope=>scope.kind+" "+(scope.targetId??""))].join(" ").toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
  const refresh=useCallback(async()=>{
   setState("loading");setError("");
   try{
@@ -53,14 +55,14 @@ export default function AnnouncementWorkspace({request,tenantId}:Props) {
  return <section className="announcement-workspace" aria-label="Announcement management">
   <div className="panel announcement-toolbar">
    <div><h2>Announcement register</h2><p>Tenant-scoped notices and publication lifecycle.</p></div>
-   <div className="announcement-filters"><label>Lifecycle status<select value={filter} onChange={event=>setFilter(event.target.value as "ALL"|Status)}><option value="ALL">All statuses</option>{statusOptions.map(status=><option key={status} value={status}>{status}</option>)}</select></label><button className="btn secondary" type="button" onClick={()=>void refresh()}>↻ Refresh</button></div>
+   <div className="announcement-filters"><label>Search announcements<input aria-label="Search announcements" type="search" value={search} onChange={event=>setSearch(event.target.value)} placeholder="Title, message, audience or status"/></label>{search&&<button className="btn secondary" type="button" onClick={()=>setSearch("")}>Clear search</button>}<label>Lifecycle status<select value={filter} onChange={event=>setFilter(event.target.value as "ALL"|Status)}><option value="ALL">All statuses</option>{statusOptions.map(status=><option key={status} value={status}>{status}</option>)}</select></label><button className="btn secondary" type="button" onClick={()=>void refresh()}>↻ Refresh</button></div>
   </div>
   {error&&<div className="alert" role="alert">{error}</div>}
   {state==="loading"||state==="idle"?<div className="panel loading" role="status">Loading tenant announcements…</div>:
    state!=="ready"?<div className="panel"><div className="empty"><h3>{state==="unauthorized"?"Announcement access required":"Announcement service unavailable"}</h3><p>{error}</p></div><div className="center"><button className="btn secondary" type="button" onClick={()=>void refresh()}>Retry</button></div></div>:
-   !items.length?<div className="panel"><div className="empty"><h3>No announcements found</h3><p>Create a draft or scheduled notice for the active institution.</p></div></div>:
-   <div className="panel table-panel"><div className="table-scroll"><table><caption className="sr-only">Tenant announcements and lifecycle actions</caption><thead><tr><th>Announcement</th><th>Audience</th><th>Status</th><th>Updated</th><th>Actions</th></tr></thead><tbody>
-    {items.map(item=><tr key={item.id}><td><b>{item.title}</b><small>{item.visibility} · v{item.version}</small><small>{item.body}</small></td><td>{item.audience.map(scope=>scope.kind==="TENANT"?"Entire institution":scope.kind+": "+scope.targetId).join(", ")}</td><td><span className={"pill "+(item.status==="PUBLISHED"?"green":item.status==="SCHEDULED"?"amber":"")}>{item.status}</span></td><td>{new Date(item.updatedAt).toLocaleString()}</td><td><div className="row-actions">{item.status==="DRAFT"&&<button className="text-button" type="button" onClick={()=>void transition(item,"publish")}>Publish</button>}{item.status==="PUBLISHED"&&<button className="text-button" type="button" onClick={()=>void transition(item,"withdraw")}>Withdraw</button>}</div></td></tr>)}
+   !visibleItems.length?<div className="panel"><div className="empty"><h3>{search?"No matching announcements":"No announcements found"}</h3><p>{search?"Try a different title, message, audience or status.":"Create a draft or scheduled notice for the active institution."}</p></div></div>:
+   <div className="panel table-panel"><p className="sr-only" role="status" aria-live="polite">Showing {visibleItems.length} of {items.length} announcements</p><div className="table-scroll"><table><caption className="sr-only">Tenant announcements and lifecycle actions</caption><thead><tr><th>Announcement</th><th>Audience</th><th>Status</th><th>Updated</th><th>Actions</th></tr></thead><tbody>
+    {visibleItems.map(item=><tr key={item.id}><td><b>{item.title}</b><small>{item.visibility} · v{item.version}</small><small>{item.body}</small></td><td>{item.audience.map(scope=>scope.kind==="TENANT"?"Entire institution":scope.kind+": "+scope.targetId).join(", ")}</td><td><span className={"pill "+(item.status==="PUBLISHED"?"green":item.status==="SCHEDULED"?"amber":"")}>{item.status}</span></td><td>{new Date(item.updatedAt).toLocaleString()}</td><td><div className="row-actions">{item.status==="DRAFT"&&<button className="text-button" type="button" onClick={()=>void transition(item,"publish")}>Publish</button>}{item.status==="PUBLISHED"&&<button className="text-button" type="button" onClick={()=>void transition(item,"withdraw")}>Withdraw</button>}</div></td></tr>)}
    </tbody></table></div></div>}
   <form className="form-panel announcement-create" onSubmit={create}>
    <div className="panel-head"><div><h2>Create announcement</h2><p>Tenant ownership and actor identity are derived by the API from the authenticated session.</p></div></div>
