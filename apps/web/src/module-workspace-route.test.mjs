@@ -37,3 +37,7 @@ test("unknown and malformed workstreams fail closed without a guessed destinatio
   assert.equal(getModuleWorkspaceRoute(undefined), undefined);
   assert.equal(getModuleWorkspaceRoute(null), undefined);
 });
+test("module catalog passes the selected module ID to its workspace resolver", async () => {
+  const catalog = await readFile(new URL("./ModuleCatalog.tsx", import.meta.url), "utf8");
+  assert.match(catalog, /getModuleWorkspaceRoute\(selected\.workstream, selected\.id\)/);
+});
