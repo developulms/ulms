@@ -24,6 +24,18 @@ test("academic calendar validation normalizes bounded non-overlapping terms", ()
   assert.equal(value.terms[0].status, "scheduled");
 });
 
+test("academic calendar validation rejects Proxy-backed payloads before invoking traps", () => {
+  const recordTrap = () => { throw new Error("calendar proxy trap must not run"); };
+  const proxiedRecord = new Proxy(validInput(), { get: recordTrap });
+  assert.throws(() => validateAcademicCalendarInput(proxiedRecord), BadRequestException);
+
+  const proxiedTerms = new Proxy(validInput().terms, { get: recordTrap });
+  assert.throws(() => validateAcademicCalendarInput({ ...validInput(), terms: proxiedTerms }), BadRequestException);
+
+  const proxiedTerm = new Proxy(validInput().terms[0], { get: recordTrap });
+  assert.throws(() => validateAcademicCalendarInput({ ...validInput(), terms: [proxiedTerm] }), BadRequestException);
+});
+
 test("academic calendar validation rejects overlapping terms", () => {
   const input = validInput();
   input.terms[1].startDate = "2027-12-01T00:00:00.000Z";
