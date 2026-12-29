@@ -193,3 +193,13 @@ These are incremental implementation/test improvements, not module completion. B
 - **PLT-003:** primary PR #1334 retains five successful exact-head workflows; companion PR #461 retains its successful exact-head CI/security/governance results.
 
 All affected PRs remain drafts and unmerged. The 91-module scope remains intact; no module is marked complete from these increments. This refresh updates CI evidence only and does not replace replica-set, authenticated browser/API, operational lifecycle or live deployment acceptance.
+
+
+## Additional cross-repository policy-boundary hardening — 2026-12-29 06:31 UTC
+
+Companion repository parallel work now includes three additional security increments, each independently checked against its exact head:
+- **Finance evidence policies — companion PR #457**, head `ab85ac88a85e86d0c449772cceed0afbfed21ef4`: revoked-Proxy checks now precede array reflection across payment receipt, reconciliation, refund and student-account-ledger policies. Regression coverage includes revoked records and arrays. All eight exact-head checks passed, including CodeQL, dependency audit, canonical-register verification and MongoDB replica-set jobs.
+- **ACA-007 — companion PR #456**, head `9714c5cfa762eb49d12032ef506e8c579fce6714`: progression policy/evidence snapshots fail closed on revoked proxies and hostile reflection inputs. All eight exact-head checks passed, including MongoDB replica-set jobs. Policy persistence, institutional approval, service wiring, appeals and live acceptance remain open.
+- **FIN-006 — companion PR #454**, head `c56135833b356520308be5125b6aaae245e3048d`: current refund transition records are re-snapshotted and validated before lifecycle field access. All eight exact-head checks passed, including MongoDB replica-set jobs. Durable refund reservations, transactional ledger/outbox, authenticated provider outcomes and browser/HTTP acceptance remain open.
+
+These PRs are still drafts and unmerged. Passing replica-set workflow jobs are evidence for their tests, not proof of complete module lifecycle acceptance. The primary repository has corresponding current-main hardening in selected areas (including FIN-004 receipt and FIN-007 reconciliation); semantic parity across all finance policy boundaries still requires review rather than assuming wholesale equivalence.
