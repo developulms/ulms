@@ -50,10 +50,10 @@ export function createFinancialAwardProposal(input: unknown) {
   for (const field of ["awardId", "learnerId", "programReference", "fundingSourceReference", "eligibilityRuleReference"]) {
     if (!id(source[field])) throw new TypeError(field + " must be a valid identifier.");
   }
-  if (!KINDS.has(source.kind)) throw new TypeError("Award kind is invalid.");
-  if (!CURRENCY.test(source.currency ?? "")) throw new TypeError("Currency must be an uppercase ISO 4217 code.");
-  if (!["fixed_minor", "percentage"].includes(source.valueType)) throw new TypeError("Award value type is invalid.");
-  if (!Number.isFinite(source.value) || source.value <= 0) throw new TypeError("Award value must be positive and finite.");
+  if (typeof source.kind !== "string" || !KINDS.has(source.kind)) throw new TypeError("Award kind is invalid.");
+  if (typeof source.currency !== "string" || !CURRENCY.test(source.currency)) throw new TypeError("Currency must be an uppercase ISO 4217 code.");
+  if (source.valueType !== "fixed_minor" && source.valueType !== "percentage") throw new TypeError("Award value type is invalid.");
+  if (typeof source.value !== "number" || !Number.isFinite(source.value) || source.value <= 0) throw new TypeError("Award value must be positive and finite.");
   if (source.valueType === "fixed_minor" && (!Number.isSafeInteger(source.value) || source.value <= 0)) {
     throw new TypeError("Fixed award value must be a positive safe integer in minor units.");
   }
@@ -61,7 +61,7 @@ export function createFinancialAwardProposal(input: unknown) {
     throw new TypeError("Award percentage cannot exceed 100.");
   }
   if (source.maximumValueMinor !== undefined &&
-      (!Number.isSafeInteger(source.maximumValueMinor) || source.maximumValueMinor <= 0)) {
+      (typeof source.maximumValueMinor !== "number" || !Number.isSafeInteger(source.maximumValueMinor) || source.maximumValueMinor <= 0)) {
     throw new TypeError("Maximum award value must be a positive safe integer in minor units.");
   }
   if (source.valueType === "fixed_minor" && source.maximumValueMinor !== undefined &&
@@ -72,7 +72,7 @@ export function createFinancialAwardProposal(input: unknown) {
     throw new TypeError("Award effective dates must be valid and ordered.");
   }
   const status = source.status ?? "draft";
-  if (!STATUSES.has(status) || status !== "draft") {
+  if (typeof status !== "string" || !STATUSES.has(status) || status !== "draft") {
     throw new TypeError("New award proposals must begin in draft status.");
   }
   if (source.nonStackingGroup !== undefined && !id(source.nonStackingGroup)) {
