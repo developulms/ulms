@@ -24,7 +24,8 @@ export default function AttendanceOperationsWorkspace({request}:{request:ApiRequ
  const sequence=useRef(0);
  const [offerings,setOfferings]=useState<AcademicCourseOffering[]>([]);
  const [sessions,setSessions]=useState<Session[]>([]);
- const [selected,setSelected]=useState("");
+ const [selectedOffering,setSelectedOffering]=useState("");
+ const [selectedSession,setSelectedSession]=useState("");
  const [records,setRecords]=useState<RecordRow[]>([]);
  const [loading,setLoading]=useState(true);
  const [busy,setBusy]=useState(false);
@@ -35,10 +36,10 @@ export default function AttendanceOperationsWorkspace({request}:{request:ApiRequ
  const [enrollmentId,setEnrollmentId]=useState("");
  const [status,setStatus]=useState<RecordRow["status"]>("present");
  const [reason,setReason]=useState("");
- const [recordRevision,setRecordRevision]=useState("");
+ 
  const [cancelReason,setCancelReason]=useState("");
  const refresh=useCallback(async()=>{
-  const current=++sequence.current;setLoading(true);setMessage("");setRecords([]);setSelected("");
+  const current=++sequence.current;setLoading(true);setMessage("");setRecords([]);setSelectedSession("");setSelectedOffering("");
   try{
    const [offeringResult,sessionResult]:[unknown,unknown]=await Promise.all([
     request("/academic/course-offerings?status=active&limit=100"),
@@ -52,8 +53,8 @@ export default function AttendanceOperationsWorkspace({request}:{request:ApiRequ
  },[request]);
  useEffect(()=>{
   void refresh();
-  const tenantChanged=()=>{sequence.current+=1;setSessions([]);setOfferings([]);setRecords([]);setSelected("");void refresh();};
-  const expired=()=>{sequence.current+=1;setSessions([]);setOfferings([]);setRecords([]);setSelected("");setLoading(false);setMessage("Your session expired. Sign in again to manage attendance.");};
+  const tenantChanged=()=>{sequence.current+=1;setSessions([]);setOfferings([]);setRecords([]);setSelectedSession("");setSelectedOffering("");void refresh();};
+  const expired=()=>{sequence.current+=1;setSessions([]);setOfferings([]);setRecords([]);setSelectedSession("");setSelectedOffering("");setLoading(false);setMessage("Your session expired. Sign in again to manage attendance.");};
   window.addEventListener("ulms:tenant-context-changed",tenantChanged);
   window.addEventListener("ulms:session-expired",expired);
   return()=>{sequence.current+=1;window.removeEventListener("ulms:tenant-context-changed",tenantChanged);window.removeEventListener("ulms:session-expired",expired);};
@@ -64,7 +65,7 @@ export default function AttendanceOperationsWorkspace({request}:{request:ApiRequ
   const current=sequence.current;setBusy(true);setMessage("");
   try{const created:unknown=await request("/learning/attendance/sessions",{method:"POST",body:JSON.stringify({courseOfferingId:offering._id,title:title.trim(),startsAt:new Date(startsAt).toISOString(),endsAt:new Date(endsAt).toISOString()})});
    if(current!==sequence.current)return;if(!isSession(created)||created.courseOfferingId!==offering._id||created.status!=="scheduled")throw new Error("The created session response failed validation.");
-   setTitle("");setStartsAt("");setEndsAt("");await refresh();setSelected(created._id);setMessage("Attendance session scheduled. It can only be opened within its scheduled time window.");
+   setTitle("");setStartsAt("");setEndsAt("");await refresh();setSelectedSession(created._id);setMessage("Attendance session scheduled. It can only be opened within its scheduled time window.");
   }catch(error){if(current===sequence.current)setMessage(errorMessage(error,"Attendance session could not be created."));}
   finally{if(current===sequence.current)setBusy(false);}
  }
@@ -78,7 +79,7 @@ export default function AttendanceOperationsWorkspace({request}:{request:ApiRequ
   finally{if(current===sequence.current)setBusy(false);}
  }
  async function loadRecords(session:Session){
-  const current=sequence.current;setSelected(session._id);setRecords([]);setMessage("");setBusy(true);
+  const current=sequence.current;setSelectedSession(session._id);setRecords([]);setMessage("");setBusy(true);
   try{const result:unknown=await request("/learning/attendance/sessions/"+encodeURIComponent(session._id)+"/records?limit=500");
    if(current!==sequence.current)return;if(!isRecordList(result)||result.items.some(row=>row.sessionId!==session._id))throw new Error("Attendance records failed session-scope validation.");
    setRecords(result.items);
@@ -94,11 +95,11 @@ export default function AttendanceOperationsWorkspace({request}:{request:ApiRequ
   try{const result:unknown=await request("/learning/attendance/sessions/"+encodeURIComponent(session._id)+"/records",{method:"POST",body:JSON.stringify({enrollmentId:enrollmentId.trim(),status,...(existing?{expectedRevision:existing.revision,reason:reason.trim()}:{})})});
    if(current!==sequence.current)return;if(!isRecord(result)||result.sessionId!==session._id||result.enrollmentId!==enrollmentId.trim())throw new Error("The attendance record response failed validation.");
    setRecords(rows=>[...rows.filter(x=>x.enrollmentId!==result.enrollmentId),result].sort((a,b)=>a.enrollmentId.localeCompare(b.enrollmentId)));
-   setEnrollmentId("");setReason("");setRecordRevision("");setMessage(existing?"Attendance correction saved with an audit reason.":"Attendance recorded.");
+   setEnrollmentId("");setReason("");setMessage(existing?"Attendance correction saved with an audit reason.":"Attendance recorded.");
   }catch(error){if(current===sequence.current)setMessage(errorMessage(error,"Attendance could not be recorded. Verify the active enrollment, session window and permissions."));}
   finally{if(current===sequence.current)setBusy(false);}
  }
- const activeSession=sessions.find(x=>x._id===selected);
+ const activeSession=sessions.find(x=>x._id===selectedSession);
  const existingRecord=records.find(x=>x.enrollmentId===enrollmentId.trim());
  return <section className="workspace-stack" aria-label="Attendance operations">
   <div className="panel"><div className="panel-head"><div><h2>Attendance sessions</h2><p>Schedule and manage attendance against active course offerings and published academic terms.</p></div><button className="btn secondary" type="button" onClick={()=>void refresh()} disabled={loading||busy}>↻ Refresh</button></div>
@@ -108,12 +109,12 @@ export default function AttendanceOperationsWorkspace({request}:{request:ApiRequ
     {sessions.map(session=><tr key={session._id}><td><b>{session.title}</b><small>{session.termCode}</small></td><td>{offerings.find(x=>x._id===session.courseOfferingId)?.courseCode??session.courseOfferingId}</td><td>{new Date(session.startsAt).toLocaleString()} – {new Date(session.endsAt).toLocaleString()}</td><td><span className="pill">{session.status}</span></td><td><div className="row-actions"><button className="text-button" type="button" disabled={busy} onClick={()=>void loadRecords(session)}>Records</button>
      {session.status==="scheduled"&&<button className="text-button" type="button" disabled={busy} onClick={()=>void lifecycle(session,"open")}>Open</button>}
      {session.status==="open"&&<button className="text-button" type="button" disabled={busy} onClick={()=>void lifecycle(session,"close")}>Close</button>}
-     {session.status==="scheduled"&&<button className="text-button" type="button" disabled={busy} onClick={()=>{setSelected(session._id);setMessage("Enter a cancellation reason below, then cancel this empty scheduled session.");}}>Cancel</button>}
+     {session.status==="scheduled"&&<button className="text-button" type="button" disabled={busy} onClick={()=>{setSelectedSession(session._id);setMessage("Enter a cancellation reason below, then cancel this empty scheduled session.");}}>Cancel</button>}
     </div></td></tr>)}
    </tbody></table></div>}
   </div>
   <form className="form-panel" onSubmit={create}><div className="panel-head"><div><h2>Schedule attendance session</h2><p>The API verifies the offering, published calendar, term dates and institutional holidays before creation.</p></div></div>
-   <div className="form-grid"><label>Active course offering<select required value={selected && !sessions.some(s=>s._id===selected)?selected:""} onChange={e=>setSelected(e.target.value)}><option value="">Select a course offering</option>{offerings.map(o=><option key={o._id} value={o._id}>{o.courseCode} · {o.title}</option>)}</select></label>
+   <div className="form-grid"><label>Active course offering<select required value={selectedOffering} onChange={e=>setSelectedOffering(e.target.value)}><option value="">Select a course offering</option>{offerings.map(o=><option key={o._id} value={o._id}>{o.courseCode} · {o.title}</option>)}</select></label>
     <label>Session title<input required minLength={2} maxLength={160} value={title} onChange={e=>setTitle(e.target.value)} placeholder="Week 4 lecture attendance"/></label>
     <label>Starts at<input required type="datetime-local" value={startsAt} onChange={e=>setStartsAt(e.target.value)}/></label>
     <label>Ends at<input required type="datetime-local" min={startsAt||undefined} value={endsAt} onChange={e=>setEndsAt(e.target.value)}/></label></div>
