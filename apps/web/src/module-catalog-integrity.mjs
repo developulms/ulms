@@ -14,10 +14,12 @@ export function inspectModuleCatalog(modules) {
   const selfDependencies = [];
   const invalidStatuses = [];
   const missingAcceptance = [];
+  let dependencyCount = 0;
 
   for (const record of records) {
     const id = typeof record?.id === "string" ? record.id : "(missing id)";
     const dependencies = Array.isArray(record?.dependencies) ? record.dependencies : [];
+    dependencyCount += dependencies.length;
     for (const dependency of dependencies) {
       if (typeof dependency !== "string" || !knownIds.has(dependency)) {
         danglingDependencies.push({ moduleId: id, dependency });
@@ -45,6 +47,7 @@ export function inspectModuleCatalog(modules) {
   return {
     total: records.length,
     uniqueIds,
+    dependencyCount,
     duplicateIds,
     danglingDependencies,
     selfDependencies,
