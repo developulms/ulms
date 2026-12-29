@@ -143,3 +143,8 @@ Companion PR #455 exact head `abc8279c29bfaf13c773eae17f3d9aec1019f144` passes U
 ### FIN-003 payment-event history adversarial test parity — 2026-12-29 03:55 UTC
 
 Added matching primary/companion regression cases for unsupported prior event type, invalid amount/currency, malformed and inconsistent timestamps, unsupported verification method, empty verification identity and revoked nested event proxies. Existing detached-snapshot, duplicate event ID and accessor protections remain covered. Primary PR #1329 head: `188b0fb10379997bb398a2ee40b39d6ebbcf5361`; companion PR #460 head: `6756ba8a20382e5cf4640fe5ddb7104e250b9a85`. Exact-head workflows have just been triggered and are pending/running. Earlier green checks apply to earlier commits only.
+
+ 
+### LRN-007 attendance service hardening and parity gap — 2026-12-29 04:05 UTC
+
+Primary PR #1327 exact head `7020730567135f30b1fc9d708ce73b0199bdd56a` passes CodeQL, production API image, dependency review, workspace install/typecheck/build, TypeScript/JavaScript analysis and governance. It hardens non-string identifier rejection and the BSON signed-32-bit revision ceiling with adversarial tests. A companion source search found the attendance policy and catalogue documentation but no companion tenant-scoped AttendanceService implementation. This is a documented repository parity gap; do not fabricate parity by adding an unused helper. A companion-native service implementation and its transactional session/roster/correction/audit/outbox lifecycle remain planned. LRN-007 is not complete or accepted.
