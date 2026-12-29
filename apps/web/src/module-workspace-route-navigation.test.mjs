@@ -50,16 +50,21 @@ test("every catalogue workspace destination is reachable from application naviga
   }
 });
 
-test("the route registry does not silently map multiple workstreams onto one destination", () => {
-  const entries = [...routes.matchAll(/"([^"]+)"\s*:\s*"([A-Za-z][A-Za-z0-9]*)"/g)];
-  const seen = new Map();
-  for (const [, workstream, destination] of entries) {
-    const previous = seen.get(destination);
-    assert.equal(
-      previous,
-      undefined,
-      "Workstreams " + previous + " and " + workstream + " unexpectedly share destination " + destination
-    );
-    seen.set(destination, workstream);
+test("the 16 canonical workstreams retain distinct fallback destinations", () => {
+  const registry = routes.match(/const WORKSTREAM_ROUTES = Object\.freeze\(\{([\s\S]*?)\}\);/);
+  assert.ok(registry, "the workstream fallback registry must exist");
+  const entries = [...registry[1].matchAll(/"([^"]+)"\s*:\s*"([A-Za-z][A-Za-z0-9]*)"/g)];
+  assert.equal(entries.length, 16);
+  const destinations = entries.map(([, , destination]) => destination);
+  assert.equal(new Set(destinations).size, destinations.length, "each workstream fallback must remain distinct");
+});
+
+test("all 91 module-aware destinations are declared and reachable", async () => {
+  const { getModuleWorkspaceRoute } = await import("./module-workspace-route.mjs");
+  assert.equal(modules.length, 91);
+  for (const module of modules) {
+    const destination = getModuleWorkspaceRoute(module.workstream, module.id);
+    assert.ok(viewDeclaration[1].includes('"' + destination + '"'), module.id + " must resolve to a declared View");
+    assert.ok(navigationDestinations.has(destination), module.id + " must resolve to a navigable workspace");
   }
 });
