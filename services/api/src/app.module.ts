@@ -21,9 +21,10 @@ import { LibraryModule } from "./library/library.module";
 import { PeopleModule } from "./people/people.module";
 import { AnnouncementsModule } from "./announcements/announcements.module";
 import { MacDeploymentOperationModule } from "./mac/mac-deployment-operation.module";
+import { FinanceModule } from "./finance/finance.module";
 
 @Module({
-  imports: [MongoModule, AuthenticationModule, TenantContextModule, MigrationModule, OutboxModule, AcademicModule, AcademicOrganizationModule, AdmissionsModule, TenantDemoFixtureModule, PlatformAdminModule, LearningModule, AttendanceModule, ActivityModule, AgentModule, NotificationsModule, LibraryModule, PeopleModule, AnnouncementsModule, MacDeploymentOperationModule],
+  imports: [MongoModule, AuthenticationModule, TenantContextModule, MigrationModule, OutboxModule, AcademicModule, AcademicOrganizationModule, AdmissionsModule, TenantDemoFixtureModule, PlatformAdminModule, LearningModule, AttendanceModule, ActivityModule, AgentModule, NotificationsModule, LibraryModule, PeopleModule, AnnouncementsModule, MacDeploymentOperationModule, FinanceModule],
   controllers: [HealthController],
   providers: [{ provide: APP_INTERCEPTOR, useClass: HttpTelemetryInterceptor }]
 })
