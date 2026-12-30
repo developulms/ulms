@@ -59,7 +59,7 @@ test("module catalogue filters share the tested domain filter and reset stale se
 
 test("module detail exposes a route to its owning operational workspace", () => {
   assert.match(component, /getModuleWorkspaceRoute\(selected\.workstream, selected\.id\)/);
-  assert.match(component, /Open \{selected\.name\} workspace/);
+  assert.match(component, /Open \{selected\.workstream\} workspace/);
   assert.match(component, /onNavigate\?\.\(route\)/);
 });
 
