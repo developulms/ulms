@@ -142,3 +142,8 @@ Correction commits on the PR branch:
 - `1c02008a8a7a5c212fdb16355d9c430b7eb404d3` — finance fee-schedule test and current PR head.
 
 The PR title/body were corrected to describe the actual Node test-runner fix. New workflow runs 52857300403 (continuous integration), 52857300334 (frontend hosting validation), 52857300444 (CodeQL), 52857300378 (dependency review) and 52857300419 (repository governance) were queued for the new head. They were still queued at this checkpoint; no green result or merge is claimed. PR #1372 remains open pending required checks.
+
+
+### Dual-repository test-runner distinction
+
+The recovered companion PR #484's failed CI run was separately inspected. Its web test command is `vitest run --environment jsdom`, unlike the primary repository's `node --test src/*.test.mjs`. Its "No test suite found" failures therefore justify Vitest `it` imports in the companion repository, while the primary repository requires Node's `node:test` imports. Do not copy this test-runner fix mechanically across repositories. Companion PR #484 remains unmerged because its full ULMS CI run failed; the exact failed run must be revalidated before merge.
