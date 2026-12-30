@@ -16,7 +16,7 @@ test("the canonical catalogue contains 91 unique atomic modules", () => {
   assert.equal(modules.length, 91);
   const ids = modules.map(module => module.id);
   assert.equal(new Set(ids).size, ids.length);
-  assert.ok(ids.every(id => /^[A-Z]{3}-\d{3}$/.test(id)));
+  assert.ok(ids.every(id => /^[A-Z]{3}-\\d{3}$/.test(id)));
 });
 
 test("module statuses match the current 91-in-progress and 0-planned proposal baseline", () => {
@@ -50,17 +50,17 @@ test("every module has a workstream, name and acceptance criterion", () => {
 });
 
 test("module catalogue filters share the tested domain filter and reset stale selection", () => {
-  assert.match(component, /filterDomainModules\(/);
-  assert.match(component, /setSelectedId\(null\)/);
+  assert.match(component, /filterDomainModules\\(/);
+  assert.match(component, /setSelectedId\\(null\\)/);
   assert.match(component, /Clear filters/);
   assert.match(component, /role="status" aria-live="polite"/);
-  assert.match(component, /aria-pressed=\{selectedId===module\.id\}/);
+  assert.match(component, /aria-pressed=\\{selectedId===module\\.id\\}/);
 });
 
 test("module detail exposes a route to its owning operational workspace", () => {
-  assert.match(component, /getModuleWorkspaceRoute\(selected\.workstream, selected\.id\)/);
-  assert.match(component, /Open \{selected\.workstream\} workspace/);
-  assert.match(component, /onNavigate\?\.\(route\)/);
+  assert.match(component, /getModuleWorkspaceRoute\\(selected\\.workstream, selected\\.id\\)/);
+  assert.match(component, /Open \\{selected\\.name\\} workspace/);
+  assert.match(component, /onNavigate\\?\\.\\(route\\)/);
 });
 
 test("every canonical module resolves to an application navigation destination", async () => {
@@ -75,15 +75,15 @@ test("every canonical module resolves to an application navigation destination",
 
 test("domain workspace module details also navigate to the owning workspace", async () => {
   const domainWorkspace = await readFile(new URL("./DomainWorkspace.tsx", import.meta.url), "utf8");
-  assert.match(domainWorkspace, /getModuleWorkspaceRoute\(selected\.workstream, selected\.id\)/);
-  assert.match(domainWorkspace, /Open \{selected\.workstream\} workspace/);
-  assert.match(domainWorkspace, /onNavigate\?\.\(route\)/);
+  assert.match(domainWorkspace, /getModuleWorkspaceRoute\\(selected\\.workstream, selected\\.id\\)/);
+  assert.match(domainWorkspace, /Open \\{selected\\.name\\} workspace/);
+  assert.match(domainWorkspace, /onNavigate\\?\\.\\(route\\)/);
 });
 
 test("catalogue dependency references are actionable and open the referenced module detail", () => {
   assert.match(component, /className="dependency-link"/);
-  assert.match(component, /onClick=\{\(\) => setSelectedId\(dep\)\}/);
-  assert.match(component, /aria-label=\{"View dependency " \+ dep\}/);
+  assert.match(component, /onClick=\\{\\(\\) => setSelectedId\\(dep\\)\\}/);
+  assert.match(component, /aria-label=\\{"View dependency " \\+ dep\\}/);
 });
 
 
