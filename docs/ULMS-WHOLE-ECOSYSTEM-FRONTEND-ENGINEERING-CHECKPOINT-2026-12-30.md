@@ -122,3 +122,12 @@ This checkpoint verifies repository access, root/tree structure, the primary web
 ## Reporting rule
 
 Every future progress report must distinguish: implemented, integrated, automated-tested, replica-set-tested, browser-accepted, deployed, and verified. Report only states supported by current evidence.
+
+
+## Follow-up execution evidence — 2026-12-31
+
+- Recovered companion PR #486, which corrects two frontend test files to register suites with Vitest rather than Node's test runner, was merged after its exact-head checks completed successfully. Merge commit: `ab95d0ec30255ee6515fda45e9a65a44b2b05f65`. The merge triggered fresh companion-repository CI, CodeQL, dependency audit, repository governance and frontend hosting validation; these post-merge runs were queued at the time of this update and are not yet reported as passing.
+- Primary PR #1372 contains the corresponding two-file Vitest registration correction. Its first CI run failed because Vitest reported no test suite in `currency-minor-units.test.mjs` and `finance-fee-schedule-input.test.mjs`. The PR head files were then inspected and do import Vitest's `it`; the failed CI job was re-run against the same exact head SHA. The rerun is queued/in progress, so no passing result is claimed yet.
+- Companion PR #484 (module-specific navigation) remains open and is not merged: its CI verification run failed. It must be rebased/revalidated against the newly updated mainline and pass required checks before merge.
+
+These are concrete repository/CI maintenance increments, not evidence that the full frontend or any additional atomic module is complete. The 91-module scope, 16 parallel workstreams and all module acceptance gates remain in force.
