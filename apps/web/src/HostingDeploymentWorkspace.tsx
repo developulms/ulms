@@ -10,6 +10,7 @@ const providers: { id:ProviderId; name:string; frontend:string; api:string; note
  {id:"bluehost",name:"Bluehost",frontend:"Static frontend publishing where the purchased plan exposes a supported web root.",api:"API hosting depends on the actual plan/runtime. Do not assume cPanel is available on Bluehost Cloud.",notes:"Discover cPanel UAPI or SSH/SFTP availability per account. Keep shared hosting separate from API and worker hosting.",resources:["static-site"],capabilities:["static-web","spa-fallback"]},
  {id:"node-host",name:"Generic Node.js / container host",frontend:"Serve the static build through a TLS-enabled web server or reverse proxy.",api:"Host the NestJS API only when Node.js/container runtime and process supervision are verified.",notes:"Verify TLS, secrets, health checks, backups, MongoDB access and identity-provider connectivity.",resources:["static-site","api-service","worker"],capabilities:["static-web","spa-fallback","node-runtime","oci-runtime","long-running-process","logs","secret-manager"]}
 ];
+const API_BASE=(import.meta.env.VITE_API_BASE_URL as string|undefined)?.replace(/\\/$/,"")||"/api";
 const httpsUrl=(value:string)=>{try{return new URL(value).protocol==="https:";}catch{return false;}};
 function isProviderList(value:unknown):value is {items:ProviderRecord[]} {
  return Boolean(value&&typeof value==="object"&&Array.isArray((value as {items?:unknown}).items)&&(value as {items:unknown[]}).items.every(item=>Boolean(item&&typeof item==="object"&&typeof (item as ProviderRecord).providerId==="string"&&Array.isArray((item as ProviderRecord).capabilities)&&typeof (item as ProviderRecord).credentialRef==="string")));
@@ -37,7 +38,7 @@ export default function HostingDeploymentWorkspace({accessToken}:{accessToken?:s
   if(!accessToken){setInventory([]);setInventoryState("unauthorized");return;}
   setInventoryState("loading");setInventoryMessage("");
   try{
-   const response=await fetch("/api/platform/mac/hosting/providers?limit=100&offset=0",{headers:{Authorization:`Bearer ${accessToken}`,Accept:"application/json"},credentials:"omit",cache:"no-store",signal});
+   const response=await fetch(API_BASE+"/platform/mac/hosting/providers?limit=100&offset=0",{headers:{Authorization:`Bearer ${accessToken}`,Accept:"application/json"},credentials:"omit",cache:"no-store",signal});
    if(response.status===401||response.status===403){setInventory([]);setInventoryState("unauthorized");setInventoryMessage("Access denied. Verify the platform hosting grant and recent MFA step-up.");return;}
    if(!response.ok)throw new Error(`Provider registry request failed (${response.status}).`);
    const payload:unknown=await response.json();if(!isProviderList(payload))throw new Error("The provider registry returned an invalid response.");
@@ -63,7 +64,7 @@ export default function HostingDeploymentWorkspace({accessToken}:{accessToken?:s
   event.preventDefault();if(!accessToken||saving||!credentialRef.trim())return;
   setSaving(true);setProfileMessage("");
   try{
-   const response=await fetch("/api/platform/mac/hosting/providers",{method:"POST",credentials:"omit",cache:"no-store",headers:{Authorization:`Bearer ${accessToken}`,Accept:"application/json","Content-Type":"application/json"},body:JSON.stringify({providerId:profile.id,version:"1.0.0",status:"draft",regions:[region],resourceTypes:profile.resources,capabilities:profile.capabilities,credentialRef:credentialRef.trim(),publishedAt:new Date().toISOString()})});
+   const response=await fetch(API_BASE+"/platform/mac/hosting/providers",{method:"POST",credentials:"omit",cache:"no-store",headers:{Authorization:`Bearer ${accessToken}`,Accept:"application/json","Content-Type":"application/json"},body:JSON.stringify({providerId:profile.id,version:"1.0.0",status:"draft",regions:[region],resourceTypes:profile.resources,capabilities:profile.capabilities,credentialRef:credentialRef.trim(),publishedAt:new Date().toISOString()})});
    if(response.status===401||response.status===403)throw new Error("Access denied. Verify the platform hosting grant and recent MFA step-up.");
    if(response.status===409)throw new Error("A provider profile with this identifier already exists. Refresh the inventory.");
    if(!response.ok)throw new Error(`Provider profile registration failed (${response.status}).`);
