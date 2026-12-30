@@ -34,3 +34,8 @@ test("generic domain workspaces do not manufacture business records or successfu
   assert.match(source, /Backend operation and permission contract required/);
   assert.doesNotMatch(source, /setApiState\(["']ready["']\)/);
 });
+
+test("selected domain modules open their module-specific registered workspace", () => {
+  assert.match(source, /getModuleWorkspaceRoute\(selected\.workstream, selected\.id\)/);
+  assert.match(source, /const route = getModuleWorkspaceRoute\(selected\.workstream, selected\.id\)/);
+});
