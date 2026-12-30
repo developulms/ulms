@@ -56,3 +56,12 @@ test("AI suite is explicit that specialist orchestration and validated data conn
   assert.match(workspace, /Product-specific model orchestration, validated institutional data connectors and dedicated acceptance tests remain separate integration work/);
   assert.match(workspace, /does not claim that all ten specialist backends are independently deployed/);
 });
+
+
+test("AI education products are reachable from the main application navigation and route", async () => {
+  const app = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
+  assert.match(app, /import AIEducationProductsWorkspace from "\.\/AIEducationProductsWorkspace"/);
+  assert.match(app, /id:"aiEducation",label:"AI education products"/);
+  assert.match(app, /view==="aiEducation"[^\n]*<AIEducationProductsWorkspace/);
+  assert.match(app, /request=\{request\} stream=\{streamAgentEvents\}/);
+});
