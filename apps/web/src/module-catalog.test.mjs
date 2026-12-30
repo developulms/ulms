@@ -75,8 +75,8 @@ test("every canonical module resolves to an application navigation destination",
 
 test("domain workspace module details also navigate to the owning workspace", async () => {
   const domainWorkspace = await readFile(new URL("./DomainWorkspace.tsx", import.meta.url), "utf8");
-  assert.match(domainWorkspace, /getModuleWorkspaceRoute\(selected\.workstream\)/);
-  assert.match(domainWorkspace, /Open \{selected\.workstream\} workspace/);
+  assert.match(domainWorkspace, /getModuleWorkspaceRoute\(selected\.workstream, selected\.id\)/);
+  assert.match(domainWorkspace, /Open \{selected\.name\} workspace/);
   assert.match(domainWorkspace, /onNavigate\?\.\(route\)/);
 });
 

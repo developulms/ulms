@@ -54,7 +54,7 @@ test("remaining catalogue destinations are covered by the generic domain workspa
 });
 
 test("module catalogue selection keeps route navigation behind the registered route resolver", () => {
-  assert.match(domain, /getModuleWorkspaceRoute\(selected\.workstream\)/);
+  assert.match(domain, /getModuleWorkspaceRoute\(selected\.workstream, selected\.id\)/);
   assert.match(domain, /onNavigate\?\.\(route\)/);
   assert.match(domain, /disabled=\{!onNavigate\}/);
 });
