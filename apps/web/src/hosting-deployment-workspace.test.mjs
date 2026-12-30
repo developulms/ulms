@@ -27,7 +27,7 @@ test("hosting workspace is routed only inside the fail-closed MAC authorization 
 
 
 test("MAC hosting workspace reads the authenticated provider registry and registers only draft metadata", () => {
-  assert.match(source, /platform\\/mac\\/hosting\\/providers/);
+  assert.ok(source.includes("platform/mac/hosting/providers"));
   assert.match(source, /status:"draft"/);
   assert.match(source, /credentialsConnected:false/);
   assert.match(source, /deploymentExecuted:false/);
@@ -36,11 +36,10 @@ test("MAC hosting workspace reads the authenticated provider registry and regist
 });
 
 test("Namecheap and Bluehost profiles do not claim an API runtime", () => {
-  const namecheap = source.match(/id:"namecheap"[\\s\\S]*?resources:\\[([^\\]]+)\\]/);
-  const bluehost = source.match(/id:"bluehost"[\\s\\S]*?resources:\\[([^\\]]+)\\]/);
-  assert.ok(namecheap && bluehost);
-  assert.match(namecheap[1], /static-site/);
-  assert.match(bluehost[1], /static-site/);
-  assert.doesNotMatch(namecheap[1], /api-service|worker/);
-  assert.doesNotMatch(bluehost[1], /api-service|worker/);
+  const namecheap = source.slice(source.indexOf('id:"namecheap"'), source.indexOf('id:"bluehost"'));
+  const bluehost = source.slice(source.indexOf('id:"bluehost"'), source.indexOf('id:"node-host"'));
+  assert.match(namecheap, /resources:\["static-site"\]/);
+  assert.match(bluehost, /resources:\["static-site"\]/);
+  assert.doesNotMatch(namecheap, /api-service|worker/);
+  assert.doesNotMatch(bluehost, /api-service|worker/);
 });
