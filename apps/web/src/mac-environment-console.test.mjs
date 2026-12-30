@@ -16,9 +16,11 @@ test("MAC environment console fails closed without an administrator session", ()
 });
 
 test("environment inventory and Vercel synchronization remain explicitly API-pending", () => {
-  assert.match(source, /CONTROL PLANE API PENDING/);
+  assert.match(source, /PROVIDER REGISTRY AVAILABLE · ENVIRONMENT SYNC PENDING/);
+  assert.match(source, /ENVIRONMENT API PENDING/);
   assert.match(source, /SYNC API PENDING/);
   assert.match(source, /does not read, save, expose or synchronize environment values/);
+  assert.match(source, /provider registration does not mean an account is connected or a deployment can be executed/);
   assert.match(source, /No synchronization is claimed by this screen/);
 });
 
