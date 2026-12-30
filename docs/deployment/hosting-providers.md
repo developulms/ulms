@@ -26,6 +26,7 @@ For local development use `pnpm dev:web`. For a production-build smoke preview u
 | Bluehost shared hosting | `apps/web/public/.htaccess` | Same Apache static deployment procedure; confirm the hosting plan permits the required Apache modules |
 | Docker-compatible hosts | Root `Dockerfile` and `docker/nginx-spa.conf` | Build with `docker build -t ulms-web .`; run with `docker run --rm -p 8080:8080 ulms-web` |
 | Cloudflare Pages | `apps/web/public/_redirects` | Root directory; build command `pnpm --filter @ulms/web build`; output `apps/web/dist` |
+| Railway / Render / other Docker hosts | Root `railway.json`, `Dockerfile` and `docker/nginx-spa.conf` | Deploy the Dockerfile; health check is `/healthz`; the frontend listens on port `8080` |
 | Other static hosts | Canonical build output | Publish the contents of `apps/web/dist`; configure SPA fallback to `/index.html`, preserve asset files and disable long caching for `index.html` |
 
 Provider products and hosting plans differ. Confirm that the selected plan supports the required runtime, rewrite rules, TLS and deployment method before switching production traffic.
