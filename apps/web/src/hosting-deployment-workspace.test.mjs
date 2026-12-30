@@ -11,9 +11,9 @@ test("hosting readiness uses the actual NestJS API workspace path", () => {
 });
 
 test("hosting readiness never treats planning as provider execution", () => {
-  assert.match(source, /credentialsConnected: false/);
-  assert.match(source, /deploymentExecuted: false/);
-  assert.match(source, /No external deployment has been triggered/);
+  assert.match(source, /credentialsConnected:false/);
+  assert.match(source, /deploymentExecuted:false/);
+  assert.match(source, /No provider account authorization or deployment action is assumed/);
 });
 
 test("browser deployment configuration excludes secret values", () => {
