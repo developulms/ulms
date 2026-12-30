@@ -25,7 +25,7 @@ function isProviderList(value:unknown):value is {items:ProviderRecord[]} {
  return Boolean(value&&typeof value==="object"&&Array.isArray((value as {items?:unknown}).items)&&(value as {items:unknown[]}).items.every(item=>Boolean(item&&typeof item==="object"&&typeof (item as ProviderRecord).providerId==="string"&&Array.isArray((item as ProviderRecord).capabilities)&&typeof (item as ProviderRecord).credentialRef==="string")));
 }
 
-export default function HostingDeploymentWorkspace({accessToken}:{accessToken?:string}) {
+export function HostingDeploymentWorkspace({accessToken}:{accessToken?:string}) {
  const [providerId,setProviderId]=useState<ProviderId>("vercel");
  const [profileProviderId,setProfileProviderId]=useState<ProfileId>("vercel");
  const [environment,setEnvironment]=useState<"development"|"staging"|"production">("staging");
@@ -126,3 +126,6 @@ export default function HostingDeploymentWorkspace({accessToken}:{accessToken?:s
   </SectionCard>
  </div>;
 }
+
+
+export default HostingDeploymentWorkspace;
