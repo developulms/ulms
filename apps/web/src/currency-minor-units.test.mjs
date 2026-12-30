@@ -1,4 +1,4 @@
-import { it } from "vitest";
+import { it } from "node:test";
 import assert from "node:assert/strict";
 import { formatCurrencyMinorUnits } from "./currency-minor-units.mjs";
 
