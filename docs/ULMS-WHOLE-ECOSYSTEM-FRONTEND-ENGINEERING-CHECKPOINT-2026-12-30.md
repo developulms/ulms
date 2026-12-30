@@ -147,3 +147,13 @@ The PR title/body were corrected to describe the actual Node test-runner fix. Ne
 ### Dual-repository test-runner distinction
 
 The recovered companion PR #484's failed CI run was separately inspected. Its web test command is `vitest run --environment jsdom`, unlike the primary repository's `node --test src/*.test.mjs`. Its "No test suite found" failures therefore justify Vitest `it` imports in the companion repository, while the primary repository requires Node's `node:test` imports. Do not copy this test-runner fix mechanically across repositories. Companion PR #484 remains unmerged because its full ULMS CI run failed; the exact failed run must be revalidated before merge.
+
+
+## Superseding execution update — 2026-12-31 (latest verified state)
+
+This section supersedes earlier statements above about PR #1372 and the related test-runner fix.
+
+- Primary PR #1372 was merged after all six exact-head checks completed successfully: CI workspace install/typecheck/build, frontend hosting/PWA/container validation, CodeQL, dependency review and required governance. Merge commit: `de9629260a5cfaba12f1edb81a889ffdeb2e4ee9`. The two test files use Node's built-in `node:test`, matching the primary web package's `node --test src/*.test.mjs` script.
+- Companion PR #486's merge commit `ab95d0ec30255ee6515fda45e9a65a44b2b05f65` has completed post-merge CodeQL, build/PWA/container validation, canonical-register verification, general verification and MongoDB replica-set checks successfully. The dependency-audit check was cancelled, not passed; do not describe the entire post-merge workflow set as green.
+- Companion PR #484 remains open and unmerged. Its exact-head verification run `52811623152` failed in the Vitest workspace: Vitest reported no test suite in `currency-minor-units.test.mjs` and `finance-fee-schedule-input.test.mjs`. The companion workspace uses `vitest run --environment jsdom`, so its tests require Vitest suite registration. The MongoDB replica-set job, CodeQL, dependency audit, build/PWA/container validation and canonical-register checks passed on that head. The observed failing files were not present in the PR head's Git tree when re-inspected, so the failure's source/reproducibility must be reconciled before changing code or rerunning; do not assume the primary repository's Node-runner fix applies.
+- No production deployment, full browser acceptance, provider-account connectivity, or completion of all 91 modules is claimed. Continue all 16 workstreams and record module status only against explicit implementation and acceptance evidence.
