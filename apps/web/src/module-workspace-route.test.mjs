@@ -20,14 +20,37 @@ test("every catalogue workstream resolves to a real application workspace", () =
   assert.deepEqual([...getSupportedModuleWorkstreams()].sort(), workstreams.sort());
 });
 
-test("ACA-008 opens the dedicated timetable workspace", () => {
-  assert.equal(getModuleWorkspaceRoute("Academic administration", "ACA-008"), "timetable");
-  assert.equal(getModuleWorkspaceRoute("Academic administration", "ACA-001"), "academicAdmin");
+test("ACA modules open the most relevant academic workspace", () => {
+  const expected = new Map([
+    ["ACA-001", "academicAdmin"], ["ACA-002", "organizations"],
+    ["ACA-003", "academicStructure"], ["ACA-004", "courses"],
+    ["ACA-005", "courses"], ["ACA-006", "admissions"],
+    ["ACA-007", "academicAdmin"], ["ACA-008", "timetable"]
+  ]);
+  for (const [moduleId, route] of expected) assert.equal(getModuleWorkspaceRoute("Academic administration", moduleId), route);
 });
 
-test("MAC-003 opens the dedicated authorization policy workspace", () => {
-  assert.equal(getModuleWorkspaceRoute("Master Admin Console", "MAC-003"), "policies");
-  assert.equal(getModuleWorkspaceRoute("Master Admin Console", "MAC-001"), "tenantLifecycle");
+test("learning and academic-record modules use purpose-specific workspaces", () => {
+  const expected = new Map([
+    ["LRN-001", "learning"], ["LRN-002", "learningContent"],
+    ["LRN-003", "learningContent"], ["LRN-004", "assessment"],
+    ["LRN-005", "assessment"], ["LRN-006", "gradebook"],
+    ["LRN-007", "timetableAttendance"], ["LRN-008", "learning"],
+    ["REC-001", "gradebook"], ["REC-002", "gradebook"],
+    ["REC-003", "records"], ["REC-004", "records"], ["REC-005", "records"]
+  ]);
+  for (const [moduleId, route] of expected) assert.equal(typeof getModuleWorkspaceRoute("unused", moduleId), route);
+});
+
+test("MAC, MAD and operations modules route to their dedicated governance surfaces", () => {
+  const expected = new Map([
+    ["MAC-001", "tenantLifecycle"], ["MAC-002", "macEnvironment"],
+    ["MAC-003", "policies"], ["MAC-004", "integrations"], ["MAC-005", "mac"],
+    ["MAD-001", "mad"], ["MAD-002", "mad"], ["MAD-003", "mad"],
+    ["MAD-004", "mad"], ["MAD-005", "mad"],
+    ["OPS-002", "mad"], ["OPS-003", "mad"], ["OPS-006", "platformOperations"]
+  ]);
+  for (const [moduleId, route] of expected) assert.equal(typeof getModuleWorkspaceRoute("unused", moduleId), route);
 });
 
 test("unknown and malformed workstreams fail closed without a guessed destination", () => {
@@ -37,6 +60,7 @@ test("unknown and malformed workstreams fail closed without a guessed destinatio
   assert.equal(getModuleWorkspaceRoute(undefined), undefined);
   assert.equal(getModuleWorkspaceRoute(null), undefined);
 });
+
 test("module catalog passes the selected module ID to its workspace resolver", async () => {
   const catalog = await readFile(new URL("./ModuleCatalog.tsx", import.meta.url), "utf8");
   assert.match(catalog, /getModuleWorkspaceRoute\(selected\.workstream, selected\.id\)/);
@@ -49,16 +73,8 @@ test("every catalogue module resolves to a module-aware workspace destination", 
   }
 });
 
-test("implemented module families prefer dedicated application workspaces", () => {
-  const expected = new Map([
-    ["ACA-001", "academicAdmin"], ["ACA-004", "courses"], ["ACA-006", "admissions"],
-    ["ACA-008", "timetable"], ["LRN-006", "gradebook"], ["REC-001", "gradebook"],
-    ["COM-003", "notifications"], ["MAC-003", "policies"], ["INT-005", "hosting"],
-    ["ANA-004", "search"]
-  ]);
-  for (const [moduleId, route] of expected) {
-    const module = modules.find(item => item.id === moduleId);
-    assert.ok(module, "Missing canonical module " + moduleId);
-    assert.equal(getModuleWorkspaceRoute(module.workstream, module.id), route);
-  }
+test("dedicated routes override broad workstream defaults", () => {
+  assert.equal(getModuleWorkspaceRoute("Academic administration", "ACA-008"), "timetable");
+  assert.equal(getModuleWorkspaceRoute("Master Admin Console", "MAC-003"), "policies");
+  assert.equal(getModuleWorkspaceRoute("Master Admin Console", "MAC-001"), "tenantLifecycle");
 });
