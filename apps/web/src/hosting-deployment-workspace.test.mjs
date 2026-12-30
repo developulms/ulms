@@ -24,3 +24,23 @@ test("browser deployment configuration excludes secret values", () => {
 });
 
 test("hosting workspace is routed only inside the fail-closed MAC authorization boundary", () => { assert.match(app, /import HostingDeploymentWorkspace from "\.\/HostingDeploymentWorkspace"/); assert.match(app, /view==="hosting"\?<MacEnvironmentConsole[^>]*platformAdminVerified=\{platformHostingAccess\}><HostingDeploymentWorkspace\/><\/MacEnvironmentConsole>/); });
+
+
+test("MAC hosting workspace reads the authenticated provider registry and registers only draft metadata", () => {
+  assert.match(source, /platform\\/mac\\/hosting\\/providers/);
+  assert.match(source, /status:"draft"/);
+  assert.match(source, /credentialsConnected:false/);
+  assert.match(source, /deploymentExecuted:false/);
+  assert.match(source, /provider account authorization or deployment action is not assumed/);
+  assert.match(app, /<HostingDeploymentWorkspace accessToken=/);
+});
+
+test("Namecheap and Bluehost profiles do not claim an API runtime", () => {
+  const namecheap = source.match(/id:"namecheap"[\\s\\S]*?resources:\\[([^\\]]+)\\]/);
+  const bluehost = source.match(/id:"bluehost"[\\s\\S]*?resources:\\[([^\\]]+)\\]/);
+  assert.ok(namecheap && bluehost);
+  assert.match(namecheap[1], /static-site/);
+  assert.match(bluehost[1], /static-site/);
+  assert.doesNotMatch(namecheap[1], /api-service|worker/);
+  assert.doesNotMatch(bluehost[1], /api-service|worker/);
+});
