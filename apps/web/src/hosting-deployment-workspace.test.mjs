@@ -6,8 +6,8 @@ const source = await readFile(new URL("./HostingDeploymentWorkspace.tsx", import
 const app = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
 
 test("hosting readiness uses the actual NestJS API workspace path", () => {
-  assert.match(source, /root: "services\/api"/);
-  assert.doesNotMatch(source, /root: "apps\/api"/);
+  assert.ok(source.includes('root:"services/api"'));
+  assert.ok(!source.includes('root:"apps/api"'));
 });
 
 test("hosting readiness never treats planning as provider execution", () => {
