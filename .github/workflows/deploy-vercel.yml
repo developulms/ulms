@@ -12,11 +12,15 @@ on:
           - production
         default: preview
 
+  push:
+    branches:
+      - feat/mac-provider-orchestration-control-plane
+
 permissions:
   contents: read
 
 concurrency:
-  group: ulms-vercel-${{ inputs.target }}
+  group: ulms-vercel-${{ inputs.target || 'preview' }}
   cancel-in-progress: false
 
 jobs:
@@ -24,6 +28,7 @@ jobs:
     name: Build and deploy ULMS web to Vercel
     runs-on: ubuntu-latest
     env:
+      VERCEL_TARGET: ${{ inputs.target || 'preview' }}
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
@@ -39,6 +44,27 @@ jobs:
             printf 'Deployment pending: configure required GitHub Environment secrets: %s\n' "${missing[*]}"
             exit 1
           fi
+
+      - name: Refuse unsafe first deployment for preview
+        if: env.VERCEL_TARGET == 'preview'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          deployments="$(curl --fail --show-error --silent --get \
+            --data-urlencode "projectId=$VERCEL_PROJECT_ID" \
+            --data-urlencode "teamId=$VERCEL_ORG_ID" \
+            --data-urlencode "limit=1" \
+            -H "Authorization: Bearer $VERCEL_TOKEN" \
+            https://api.vercel.com/v6/deployments)"
+          count="$(printf '%s' "$deployments" | jq -er '.deployments | length')"
+          if [ "$count" -lt 1 ]; then
+            echo "Preview blocked: Vercel treats the first deployment of a project as Production. Initialize and protect the project separately before preview automation."
+            exit 1
+          fi
+          echo "Existing Vercel deployment confirmed; preview deployment is eligible."
 
       - uses: actions/checkout@v7
 
@@ -66,14 +92,14 @@ jobs:
         working-directory: apps/web
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: vercel pull --yes --environment=${{ inputs.target }} --token="$VERCEL_TOKEN"
+        run: vercel pull --yes --environment="$VERCEL_TARGET" --token="$VERCEL_TOKEN"
 
       - name: Build Vercel deployment artifact
         working-directory: apps/web
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
-          if [ "${{ inputs.target }}" = "production" ]; then
+          if [ "$VERCEL_TARGET" = "production" ]; then
             vercel build --prod --token="$VERCEL_TOKEN"
           else
             vercel build --token="$VERCEL_TOKEN"
@@ -86,7 +112,7 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           set -euo pipefail
-          if [ "${{ inputs.target }}" = "production" ]; then
+          if [ "$VERCEL_TARGET" = "production" ]; then
             vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN" 2>&1 | tee deployment.log
           else
             vercel deploy --prebuilt --token="$VERCEL_TOKEN" 2>&1 | tee deployment.log
