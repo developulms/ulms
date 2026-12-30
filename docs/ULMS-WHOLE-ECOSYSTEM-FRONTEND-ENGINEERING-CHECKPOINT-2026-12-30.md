@@ -131,3 +131,14 @@ Every future progress report must distinguish: implemented, integrated, automate
 - Companion PR #484 (module-specific navigation) remains open and is not merged: its CI verification run failed. It must be rebased/revalidated against the newly updated mainline and pass required checks before merge.
 
 These are concrete repository/CI maintenance increments, not evidence that the full frontend or any additional atomic module is complete. The 91-module scope, 16 parallel workstreams and all module acceptance gates remain in force.
+
+
+## CI root-cause correction — 2026-12-31
+
+The primary frontend test registration PR #1372 was investigated from the failed GitHub Actions job logs. The actual failure was not an assertion regression: the two added tests imported `vitest`, while the web workspace's configured test command is `node --test src/*.test.mjs` and Vitest is not an available dependency in that workspace. Both test files now import `it` from Node's built-in `node:test` module, matching the existing runner.
+
+Correction commits on the PR branch:
+- `3aec3263eeca06fabcdb371d89d58c274861257c` — currency minor-unit test.
+- `1c02008a8a7a5c212fdb16355d9c430b7eb404d3` — finance fee-schedule test and current PR head.
+
+The PR title/body were corrected to describe the actual Node test-runner fix. New workflow runs 52857300403 (continuous integration), 52857300334 (frontend hosting validation), 52857300444 (CodeQL), 52857300378 (dependency review) and 52857300419 (repository governance) were queued for the new head. They were still queued at this checkpoint; no green result or merge is claimed. PR #1372 remains open pending required checks.
