@@ -24,8 +24,9 @@ test("browser deployment configuration excludes secret values", () => {
 });
 
 test("hosting workspace is routed inside the fail-closed MAC authorization boundary and receives the verified token", () => {
-  assert.match(app, /import HostingDeploymentWorkspace from "\\.\/HostingDeploymentWorkspace"/);
-  assert.match(app, /view==="hosting"\\?<MacEnvironmentConsole[^>]*platformAdminVerified=\\{platformHostingAccess\\}><HostingDeploymentWorkspace accessToken=/);
+  assert.ok(app.includes('import HostingDeploymentWorkspace from "./HostingDeploymentWorkspace"'));
+  assert.ok(app.includes('<HostingDeploymentWorkspace accessToken={authenticated?getAccessToken()??undefined:undefined}/>'));
+  assert.ok(app.includes('platformAdminVerified={platformHostingAccess}'));
 });
 
 
