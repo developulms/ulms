@@ -39,7 +39,7 @@ test("learning and academic-record modules use purpose-specific workspaces", () 
     ["REC-001", "gradebook"], ["REC-002", "gradebook"],
     ["REC-003", "records"], ["REC-004", "records"], ["REC-005", "records"]
   ]);
-  for (const [moduleId, route] of expected) assert.equal(typeof getModuleWorkspaceRoute("unused", moduleId), route);
+  for (const [moduleId, route] of expected) assert.equal(getModuleWorkspaceRoute("unused", moduleId), route);
 });
 
 test("MAC, MAD and operations modules route to their dedicated governance surfaces", () => {
@@ -50,7 +50,7 @@ test("MAC, MAD and operations modules route to their dedicated governance surfac
     ["MAD-004", "mad"], ["MAD-005", "mad"],
     ["OPS-002", "mad"], ["OPS-003", "mad"], ["OPS-006", "platformOperations"]
   ]);
-  for (const [moduleId, route] of expected) assert.equal(typeof getModuleWorkspaceRoute("unused", moduleId), route);
+  for (const [moduleId, route] of expected) assert.equal(getModuleWorkspaceRoute("unused", moduleId), route);
 });
 
 test("unknown and malformed workstreams fail closed without a guessed destination", () => {
