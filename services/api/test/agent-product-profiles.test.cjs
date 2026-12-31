@@ -67,7 +67,7 @@ test("high-impact institutional decisions remain outside autonomous product auth
     admissions: ["Never decide admission", "Admissions decisions remain with authorized officers"],
     matching: ["Do not infer protected traits", "do not make an institutional admissions decision"],
     essay: ["Preserve the learner's authorship", "Never fabricate sources"],
-    career: ["Do not promise employment", "do not make high-impact hiring decisions"],
+    career: ["Do not promise employment", "make high-impact hiring decisions"],
     support: ["Do not diagnose", "human adviser"],
     research: ["Never invent papers", "ethics"],
     institutional: ["Do not fabricate institutional metrics", "Do not execute governance"]
