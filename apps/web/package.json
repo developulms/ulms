@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit",
     "preview": "vite preview --host 0.0.0.0",
     "verify:pwa": "node scripts/verify-pwa-build.mjs",
-    "test": "node --test src/*.test.mjs"
+    "test": "node --test --test-concurrency=1 src/*.test.mjs"
   },
   "dependencies": {
     "react": "19.3.1",
