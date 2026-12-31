@@ -120,7 +120,14 @@ function approvalView(value: AgentApproval) {
     ...(value.decidedAt ? { decidedAt: value.decidedAt.toISOString() } : {}),
     ...(value.decisionReason ? { decisionReason: value.decisionReason } : {}),
     ...(value.executedAt ? { executedAt: value.executedAt.toISOString() } : {}),
-    ...(value.executedResourceId ? { executedResourceId: value.executedResourceId } : {})
+    ...(value.executedResourceId ? { executedResourceId: value.executedResourceId } : {}),
+    ...(value.toolId === CREATE_DRAFT_ASSIGNMENT_TOOL_ID ? {
+      actionPreview: {
+        courseOfferingId: typeof value.actionPayload.courseOfferingId === "string" ? value.actionPayload.courseOfferingId : "",
+        title: typeof value.actionPayload.title === "string" ? value.actionPayload.title : "",
+        instructions: typeof value.actionPayload.instructions === "string" ? value.actionPayload.instructions : ""
+      }
+    } : {})
   };
 }
 
