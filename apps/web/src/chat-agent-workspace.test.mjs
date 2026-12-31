@@ -11,7 +11,7 @@ test("Chat Agent workspace is mounted on the governed agents route with tenant-b
 });
 
 test("Chat Agent workspace uses authenticated conversation APIs and validates returned data", () => {
-  assert.match(workspace, /"\/agent\/conversations\?limit=50"/);
+  assert.match(workspace, /"\/agent\/conversations\?limit=50&productId="/);
   assert.match(workspace, /"\/agent\/conversations"\s*,\s*\{\s*method:\s*"POST"/);
   assert.match(workspace, /"\/agent\/conversations\/"\s*\+\s*encodeURIComponent\(activeId\)\s*\+\s*"\/messages"/);
   assert.match(workspace, /isConversationList\(result\)/);

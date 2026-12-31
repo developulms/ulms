@@ -14,6 +14,7 @@ class MemoryCollection {
   find(filter) {
     const matches = (row, query) => Object.entries(query).every(([key, value]) => {
       if (key === "$or") return Array.isArray(value) && value.some(clause => matches(row, clause));
+      if (value && typeof value === "object" && "$exists" in value) return (row[key] !== undefined) === value.$exists;
       if (value && typeof value === "object" && "$gt" in value) {
         const left = row[key] instanceof Date ? row[key].getTime() : row[key];
         const right = value.$gt instanceof Date ? value.$gt.getTime() : value.$gt;
@@ -311,4 +312,32 @@ test("agent usage reads are limited to the authenticated owner and current tenan
   assert.equal("ownerId" in result.items[0], false);
   assert.equal("conversationId" in result.items[0], false);
   assert.equal("messageId" in result.items[0], false);
+});
+
+
+test("AI product conversations persist their server-registered product profile", async () => {
+  const f = fixture();
+  const result = await f.tenantContext.run({ tenantId: "tenant-a", subjectId: "user-a" }, () =>
+    f.service.createConversation("Lecturer workspace", "lecturer")
+  );
+  assert.equal(result.productId, "lecturer");
+  assert.equal(f.conversations.rows[0].productId, "lecturer");
+  await assert.rejects(
+    f.tenantContext.run({ tenantId: "tenant-a", subjectId: "user-a" }, () =>
+      f.service.createConversation("Unknown product", "root-admin")
+    ),
+    /product is not registered/
+  );
+});
+
+
+test("agent conversation lists can be scoped to one registered AI product or the general agent", async () => {
+  const f = fixture();
+  await f.tenantContext.run({ tenantId: "tenant-a", subjectId: "user-a" }, async () => {
+    await f.service.createConversation("General");
+    await f.service.createConversation("Lecturer", "lecturer");
+    await f.service.createConversation("Research", "research");
+    assert.deepEqual((await f.service.listConversations(20, "lecturer")).map(item => item.productId), ["lecturer"]);
+    assert.deepEqual((await f.service.listConversations(20, "general")).map(item => item.title), ["General"]);
+  });
 });

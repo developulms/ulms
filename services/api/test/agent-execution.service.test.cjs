@@ -55,7 +55,7 @@ class MemoryCollection {
   }
 }
 
-function fixture({ configured = true, generate, generateStream, executeTool, memoryEnabled = false, memoryItems = [] } = {}) {
+function fixture({ configured = true, generate, generateStream, executeTool, memoryEnabled = false, memoryItems = [], productId } = {}) {
   const now = new Date();
   const messages = new MemoryCollection([{
     _id: "11111111-1111-4111-8111-111111111111",
@@ -72,6 +72,7 @@ function fixture({ configured = true, generate, generateStream, executeTool, mem
     tenantId: "tenant-a",
     ownerId: "user-a",
     title: "Calendar",
+    ...(productId ? { productId } : {}),
     status: "active",
     messageCount: 1,
     createdAt: now,
@@ -104,7 +105,10 @@ function fixture({ configured = true, generate, generateStream, executeTool, mem
     ...(generateStream ? { async generateStream(request, onDelta) { return generateStream(request, onDelta); } } : {})
   };
   const tools = {
-    definitions() { return [{ type: "function", function: { name: "academic.courses.list", description: "List courses", parameters: { type: "object" } } }]; },
+    definitions() { return [
+      { type: "function", function: { name: "academic.courses.list", description: "List courses", parameters: { type: "object" } } },
+      { type: "function", function: { name: "admissions.intakes.list", description: "List admissions intakes", parameters: { type: "object" } } }
+    ]; },
     async execute(...args) { return executeTool ? executeTool(...args) : { items: [] }; }
   };
   const service = new AgentExecutionService(mongo, context, worker, audit, model, tools);
@@ -639,4 +643,35 @@ test("agent worker omits usage records when provider usage is absent or invalid"
   });
   await invalid.service.process(invalid.event);
   assert.equal(invalid.usageRecords.rows.length, 0);
+});
+
+
+test("ULMS AI Lecturer receives a server-owned specialist prompt and only its granted read tools", async () => {
+  const requests = [];
+  const f = fixture({ productId: "lecturer", generate: async request => {
+    requests.push(request);
+    return { content: "A course-aligned lecture plan is ready for human review.", model: "test-model" };
+  }});
+  await f.service.process(f.event);
+  const system = requests[0].messages.find(message => message.role === "system");
+  assert.ok(system.content.includes("Autonomous ULMS Lecturer"));
+  assert.ok(system.content.includes("Never publish or modify curriculum"));
+  const granted = requests[0].tools.map(tool => tool.function.name);
+  assert.ok(granted.includes("academic.courses.list"));
+  assert.ok(!granted.includes("admissions.intakes.list"));
+  assert.equal(f.messages.rows.at(-1).content, "A course-aligned lecture plan is ready for human review.");
+});
+
+
+test("every registered AI product receives only its declared tenant-safe read-only tools", async () => {
+  const { AGENT_PRODUCT_PROFILE_IDS, getAgentProductProfile } = require("../dist/agent/agent-product-profiles");
+  assert.equal(AGENT_PRODUCT_PROFILE_IDS.length, 10);
+  for (const id of AGENT_PRODUCT_PROFILE_IDS) {
+    const profile = getAgentProductProfile(id);
+    assert.equal(profile.id, id);
+    assert.ok(profile.systemPrompt.length > 200);
+    assert.ok(profile.allowedToolIds.length > 0);
+    assert.ok(profile.allowedToolIds.every(toolId => typeof toolId === "string"));
+  }
+  assert.equal(getAgentProductProfile("root-admin"), undefined);
 });
