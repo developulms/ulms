@@ -116,3 +116,13 @@ Before implementing the API, choose and document one canonical aggregate model: 
 - Original repository PR #523: five exact-head workflows passed on commit `53f5ba8536fbebb0c4b046e3f9778445da534cd6`; PR remains draft.
 - Original repository PR #522: process-variable authority work remains draft; it does not complete MAC integration.
 - These checks validate proposed repository changes. They do not prove a merge, live deployment, provider connectivity or production acceptance.
+
+
+### Runtime status truthfulness parity correction (31 Dec 2026)
+
+Two cross-repository changes now correct a misleading status label in the Chat Agent UI. The `/agent/status` response exposes provider configuration and circuit-breaker metadata; it is not a live health probe. A configured provider with a closed circuit must not be presented as reachable or available.
+
+- Primary repository: draft PR [#1419](https://github.com/developulms/ulms/pull/1419), branch `fix/agent-runtime-status-semantics-20261231`. The UI now says “configured · circuit closed (provider reachability not verified)”; the API operation summary and regression test are aligned. At the latest check, repository governance and dependency review succeeded; continuous integration, CodeQL and frontend hosting validation were still running; API container image workflow succeeded.
+- Original repository: draft PR [#524](https://github.com/helloinnovators4/ulms/pull/524), same branch name. The UI and a regression test now use the same truthful configuration wording. Its ULMS CI workflow was still running at the latest check.
+
+Neither PR is merged. These corrections improve status accuracy only; they do not activate a model provider, establish worker health, or complete the AI platform.
