@@ -8,7 +8,7 @@ import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection
 import { AgentApproval, AgentConversation } from "./agent.types";
 import { AgentToolRegistryService } from "./agent-tool-registry.service";
 import { LearningService } from "../learning/learning.service";
-import { CreateLearningAssignmentInput } from "../learning/learning.types";
+import type { CreateLearningAssignmentInput } from "../learning/learning.types";
 
 const CREATE_DRAFT_ASSIGNMENT_TOOL_ID = "learning.assignment.create_draft";
 
