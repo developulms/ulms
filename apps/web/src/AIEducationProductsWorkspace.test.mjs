@@ -78,3 +78,15 @@ test("AI product discovery filters names, categories, summaries and outcomes wit
   assert.match(workspace, /aria-label="Clear AI product search"/);
   assert.ok(workspace.includes('onClick={() => setQuery("")}'));
 });
+
+
+test("AI product discovery reports live provider configuration without claiming runtime or production readiness", () => {
+  assert.match(workspace, /request<unknown>\("\/agent\/status"\)/);
+  assert.match(workspace, /isProviderStatus\(result\)/);
+  assert.match(workspace, /AI provider configuration/);
+  assert.match(workspace, /Checking server configuration/);
+  assert.match(workspace, /Not configured · AI execution is unavailable/);
+  assert.match(workspace, /Status unavailable:/);
+  assert.match(workspace, /does not verify provider reachability, worker health, product connectors or production readiness/);
+  assert.match(workspace, /return \(\) => \{ current = false; \}/);
+});
