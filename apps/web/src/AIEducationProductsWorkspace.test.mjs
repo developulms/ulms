@@ -76,5 +76,5 @@ test("AI product discovery filters names, categories, summaries and outcomes wit
   assert.match(workspace, /No AI products match/);
   assert.match(workspace, /role="status"/);
   assert.match(workspace, /aria-label="Clear AI product search"/);
-  assert.match(workspace, /onClick=\{\(\) => setQuery\("\")\}/);
+  assert.ok(workspace.includes('onClick={() => setQuery("")}'));
 });
