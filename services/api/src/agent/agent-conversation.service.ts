@@ -75,7 +75,7 @@ export class AgentConversationService {
   async listConversations(limit = DEFAULT_PAGE_SIZE, productId?: AgentProductProfileId | "general") {
     const boundedLimit = this.pageSize(limit);
     const context = this.tenantContext.require();
-    const filter: Record<string, unknown> = { ownerId: context.subjectId, status: "active" };
+    const filter: Filter<AgentConversation> = { ownerId: context.subjectId, status: "active" };
     if (productId === "general") filter.productId = { $exists: false };
     else if (productId) filter.productId = productId;
     const rows = await this.conversations.find(filter).sort({ updatedAt: -1, _id: -1 }).limit(boundedLimit).toArray();
