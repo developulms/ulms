@@ -92,3 +92,80 @@ test("enabled agent accepts a complete bounded provider configuration", () => {
     assert.equal(Object.isFrozen(config), true);
   });
 });
+
+
+function approvedMacConfiguration(overrides = {}) {
+  return {
+    provider: "openai-compatible",
+    baseUrl: "https://mac-provider.example/v1",
+    apiKey: "mac-secret",
+    model: "mac-model",
+    timeoutMs: 45000,
+    maxOutputTokens: 3072,
+    version: "mac-revision-7",
+    ...overrides
+  };
+}
+
+test("approved MAC configuration is used when no ULMS_AGENT_* process setting exists", () => {
+  withEnvironment({}, () => {
+    const resolver = { getApprovedAgentConfiguration: () => approvedMacConfiguration() };
+    const config = new AgentModelConfigurationService(resolver).current;
+    assert.deepEqual(config, approvedMacConfiguration());
+    assert.equal(Object.isFrozen(config), true);
+  });
+});
+
+test("a complete ULMS_AGENT_* process configuration takes precedence over approved MAC configuration", () => {
+  withEnvironment({
+    ULMS_AGENT_ENABLED: "true",
+    ULMS_AGENT_PROVIDER: "openai-compatible",
+    ULMS_AGENT_BASE_URL: "https://process-provider.example/v1",
+    ULMS_AGENT_API_KEY: "process-secret",
+    ULMS_AGENT_MODEL: "process-model"
+  }, () => {
+    const resolver = { getApprovedAgentConfiguration: () => approvedMacConfiguration() };
+    const config = new AgentModelConfigurationService(resolver).current;
+    assert.equal(config.baseUrl, "https://process-provider.example/v1");
+    assert.equal(config.apiKey, "process-secret");
+    assert.equal(config.model, "process-model");
+    assert.equal(config.version, undefined);
+  });
+});
+
+test("an explicit process disable takes precedence over an enabled MAC configuration", () => {
+  withEnvironment({ ULMS_AGENT_ENABLED: "false" }, () => {
+    let resolverCalled = false;
+    const resolver = { getApprovedAgentConfiguration: () => {
+      resolverCalled = true;
+      return approvedMacConfiguration();
+    } };
+    assert.equal(new AgentModelConfigurationService(resolver).current, null);
+    assert.equal(resolverCalled, false);
+  });
+});
+
+test("partial process configuration fails closed instead of falling back to MAC", () => {
+  withEnvironment({ ULMS_AGENT_ENABLED: "true" }, () => {
+    let resolverCalled = false;
+    const resolver = { getApprovedAgentConfiguration: () => {
+      resolverCalled = true;
+      return approvedMacConfiguration();
+    } };
+    assert.throws(
+      () => new AgentModelConfigurationService(resolver).current,
+      /requires a valid provider/
+    );
+    assert.equal(resolverCalled, false);
+  });
+});
+
+test("invalid approved MAC configuration fails closed", () => {
+  withEnvironment({}, () => {
+    const resolver = { getApprovedAgentConfiguration: () => approvedMacConfiguration({ baseUrl: "http://insecure.example" }) };
+    assert.throws(
+      () => new AgentModelConfigurationService(resolver).current,
+      /must use HTTPS/
+    );
+  });
+});
