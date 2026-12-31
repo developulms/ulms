@@ -23,7 +23,7 @@ test("approval execution migration extends the strict approval validator without
   assert.equal(command.validationAction, "error");
   const schema = command.validator.$jsonSchema;
   assert.equal(schema.additionalProperties, false);
-  assert.ok(schema.status.enum.includes("EXECUTED"));
+  assert.ok(schema.properties.status.enum.includes("EXECUTED"));
   assert.deepEqual(schema.properties.executedAt, { bsonType: "date" });
   assert.deepEqual(schema.properties.executedResourceId, { bsonType: "string", minLength: 1, maxLength: 128 });
   assert.ok(!schema.required.includes("executedAt"));
