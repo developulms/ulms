@@ -336,3 +336,69 @@ test("model gateway falls back to a non-streaming provider while preserving delt
   assert.deepEqual(deltas, ["Fallback response."]);
   assert.equal(result.content, "Fallback response.");
 });
+
+
+test("approved MAC snapshot is used only when no process configuration is supplied", async () => {
+  await withEnvironment({}, () => {
+    let calls = 0;
+    const mac = {
+      getApprovedAgentConfiguration() {
+        calls++;
+        return {
+          provider: "openai-compatible",
+          baseUrl: "https://mac-provider.example",
+          apiKey: "mac-secret-key-long-enough",
+          model: "mac-model",
+          timeoutMs: 30000,
+          maxOutputTokens: 1024,
+          version: "approved-v7"
+        };
+      }
+    };
+    const current = new AgentModelConfigurationService(mac).current;
+    assert.equal(calls, 1);
+    assert.equal(current.baseUrl, "https://mac-provider.example");
+    assert.equal(current.version, "approved-v7");
+  });
+});
+
+test("explicit process settings override MAC and incomplete authoritative settings fail closed", async () => {
+  const mac = {
+    getApprovedAgentConfiguration() {
+      throw new Error("MAC must not be consulted when process configuration is authoritative");
+    }
+  };
+  await withEnvironment({
+    ULMS_AGENT_ENABLED: "true",
+    ULMS_AGENT_PROVIDER: "openai-compatible",
+    ULMS_AGENT_BASE_URL: "https://process-provider.example",
+    ULMS_AGENT_API_KEY: "process-secret-key-long-enough",
+    ULMS_AGENT_MODEL: "process-model"
+  }, () => {
+    const current = new AgentModelConfigurationService(mac).current;
+    assert.equal(current.baseUrl, "https://process-provider.example");
+    assert.equal(current.model, "process-model");
+  });
+
+  await withEnvironment({
+    ULMS_AGENT_ENABLED: "true",
+    ULMS_AGENT_PROVIDER: "openai-compatible"
+  }, () => {
+    assert.throws(() => new AgentModelConfigurationService({
+      getApprovedAgentConfiguration() {
+        throw new Error("must not fall back to MAC");
+      }
+    }).current, /HTTPS base URL/);
+  });
+});
+
+test("explicit process disablement overrides an enabled MAC snapshot", async () => {
+  await withEnvironment({ ULMS_AGENT_ENABLED: "false" }, () => {
+    const configuration = new AgentModelConfigurationService({
+      getApprovedAgentConfiguration() {
+        throw new Error("disabled process source must remain authoritative");
+      }
+    });
+    assert.equal(configuration.current, null);
+  });
+});
