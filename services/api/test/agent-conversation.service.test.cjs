@@ -14,6 +14,7 @@ class MemoryCollection {
   find(filter) {
     const matches = (row, query) => Object.entries(query).every(([key, value]) => {
       if (key === "$or") return Array.isArray(value) && value.some(clause => matches(row, clause));
+      if (value && typeof value === "object" && "$exists" in value) return (row[key] !== undefined) === value.$exists;
       if (value && typeof value === "object" && "$gt" in value) {
         const left = row[key] instanceof Date ? row[key].getTime() : row[key];
         const right = value.$gt instanceof Date ? value.$gt.getTime() : value.$gt;
@@ -327,4 +328,16 @@ test("AI product conversations persist their server-registered product profile",
     ),
     /product is not registered/
   );
+});
+
+
+test("agent conversation lists can be scoped to one registered AI product or the general agent", async () => {
+  const f = fixture();
+  await f.tenantContext.run({ tenantId: "tenant-a", subjectId: "user-a" }, async () => {
+    await f.service.createConversation("General");
+    await f.service.createConversation("Lecturer", "lecturer");
+    await f.service.createConversation("Research", "research");
+    assert.deepEqual((await f.service.listConversations(20, "lecturer")).map(item => item.productId), ["lecturer"]);
+    assert.deepEqual((await f.service.listConversations(20, "general")).map(item => item.title), ["General"]);
+  });
 });
