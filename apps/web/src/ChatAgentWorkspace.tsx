@@ -62,6 +62,7 @@ type Approval = {
   expiresAt: string;
   decidedAt?: string;
   decisionReason?: string;
+  executedResourceId?: string;
 };
 
 function isConversation(value: unknown): value is Conversation {
@@ -94,7 +95,8 @@ function isMemory(value: unknown): value is AgentMemory {
   const item = value as Record<string, unknown>;
   return typeof item.id === "string" && typeof item.content === "string" &&
     ["preference", "profile", "project", "other"].includes(String(item.category)) &&
-    typeof item.createdAt === "string" && typeof item.expiresAt === "string";
+    typeof item.createdAt === "string" && typeof item.expiresAt === "string" &&
+    (item.executedResourceId === undefined || typeof item.executedResourceId === "string");
 }
 function isMemoryState(value: unknown): value is { enabled: boolean; items: AgentMemory[] } {
   if (!value || typeof value !== "object") return false;
@@ -135,7 +137,7 @@ function isApproval(value: unknown): value is Approval {
   return typeof item.id === "string" && typeof item.conversationId === "string" &&
     typeof item.toolId === "string" && typeof item.summary === "string" &&
     typeof item.requesterId === "string" &&
-    ["PENDING", "APPROVED", "REJECTED", "EXPIRED"].includes(String(item.status)) &&
+    ["PENDING", "APPROVED", "REJECTED", "EXPIRED", "EXECUTED"].includes(String(item.status)) &&
     typeof item.createdAt === "string" && typeof item.expiresAt === "string";
 }
 function isApprovalList(value: unknown): value is Approval[] {
