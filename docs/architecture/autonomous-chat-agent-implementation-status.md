@@ -179,3 +179,23 @@ PR #550 adds tenant- and owner-scoped message cancellation, idempotent terminal 
 ## Execution lease hardening — delivered
 
 [PR #557](https://github.com/developulms/ulms/pull/557) is merged. The worker renews its four-minute message lease before model rounds, tool calls and final response commit; revalidates execution ID, lease owner and expiry after asynchronous work; aborts provider requests when cancellation or lease loss is detected; and requires a matching unexpired lease in the final transactional completion update. The total execution deadline is capped at 210 seconds, below the five-minute outbox lease. Transient database, audit and infrastructure failures propagate to the outbox retry policy, while user-input and authorization denials are sanitized. The PR head passed ULMS CI, CodeQL, dependency review, repository governance and production API image build. This is repository validation, not live deployment acceptance.
+
+
+## AI ecosystem delivery checkpoint — 31 December 2026
+
+This checkpoint supplements the earlier implementation inventory; it does not supersede the live acceptance gates above.
+
+### Additional merged deliveries
+
+- [PR #1355](https://github.com/developulms/ulms/pull/1355) — ten-domain AI education product suite and product-specific frontend experiences. These are product experiences over shared foundations, not proof that each domain has completed end-to-end operational acceptance.
+- [PR #1391](https://github.com/developulms/ulms/pull/1391) — regression tests for ten registered specialist profiles, distinct prompts, reviewed read-only tool allowlists and human-governance boundaries.
+- [PR #1392](https://github.com/developulms/ulms/pull/1392) — one narrowly scoped side-effecting workflow: create an unpublished learning assignment draft only after independent MFA-protected review, payload-digest verification, current permission recheck and transactional execution/outbox. It does not publish the assignment or authorize other write actions.
+
+### Provider configuration policy follow-up
+
+- [PR #1393](https://github.com/developulms/ulms/pull/1393) adds a bounded MAC provider-configuration policy. Its source-generation newline defect was corrected in commit `d7f23cc49a4e04f8b555fe3393d33cdfb5cf4dee`.
+- At this checkpoint, the production API image build, dependency review and governance checks on that exact commit passed. Workspace install/typecheck/build and TypeScript/JavaScript analysis were still running. The PR remains draft and must not be merged until all required checks pass and the policy is integrated with actual MAC persistence, secret resolution and provider activation.
+
+### Explicit completion status
+
+ULMS AI is **not complete**. The ten product experiences and shared agent foundation are substantial merged work, but production provider activation, MAC/MAD operations, multi-provider routing, tenant quotas and rate-card cost controls, durable multi-message plans, secure multimodal ingestion, broader governed domain actions, live database/worker/identity provisioning, cross-tenant security acceptance and authenticated production end-to-end acceptance remain open. Keep `ULMS_AGENT_ENABLED=false` until the documented prerequisites and acceptance invariants are satisfied. No live provider execution or production deployment is claimed by this repository checkpoint.
