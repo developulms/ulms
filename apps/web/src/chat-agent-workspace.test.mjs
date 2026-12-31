@@ -101,7 +101,7 @@ test("Chat Agent displays authenticated provider circuit availability and recove
 
 
 test("Chat Agent distinguishes an empty personal approval queue from a failed refresh", () => {
-  assert.match(workspace, /const \[myApprovalError, setMyApprovalError\] = useState\("\")/);
+  assert.ok(workspace.includes('const [myApprovalError, setMyApprovalError] = useState("");'));
   assert.match(workspace, /setMyApprovalError\(reason instanceof Error \? reason\.message : "Unable to refresh your approval requests\."/);
   assert.match(workspace, /Previously loaded results are retained/);
   assert.match(workspace, /myApprovals\.length === 0 && !myApprovalError/);
