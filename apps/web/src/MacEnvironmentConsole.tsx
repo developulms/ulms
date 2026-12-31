@@ -15,13 +15,13 @@ export function MacEnvironmentConsole({ accessToken, platformAdminVerified = fal
       <div>
         <p className="eyebrow">ULMS · MASTER ADMIN CONSOLE</p>
         <h1 id="mac-environment-title">Environment configuration control</h1>
-        <p className="mac-muted">Central governance for deployment configuration, secret references and Vercel synchronization.</p>
+        <p className="mac-muted">Central governance for every ULMS service environment, secret reference, hosting provider and deployment target.</p>
       </div>
       <span className="mac-status-pill">PROVIDER REGISTRY AVAILABLE · ENVIRONMENT SYNC PENDING</span>
     </header>
 
     <div className="mac-alert" role="status">
-      The authenticated MAC provider registry is available for provider capability metadata. The backend does not yet expose the environment-configuration or Vercel synchronization API. This section therefore does not read, save, expose or synchronize environment values; provider registration does not mean an account is connected or a deployment can be executed.
+      The authenticated MAC provider registry currently stores draft capability metadata only. Persistent environment configuration, secret resolution, provider account connections and provider-neutral deployment execution are not yet available. This section therefore does not read, save, expose or synchronize environment values; provider registration does not mean an account is connected or a deployment can be executed.
     </div>
 
     {children && <section className="mac-panel" aria-label="Privileged hosting workspace">{children}</section>}
@@ -49,7 +49,7 @@ export function MacEnvironmentConsole({ accessToken, platformAdminVerified = fal
 
     <section className="mac-panel" aria-labelledby="vercel-sync-title">
       <div className="mac-section-heading">
-        <div><h2 id="vercel-sync-title">Vercel environment synchronization</h2><p className="mac-muted">MAC is the configuration control plane; Vercel receives approved, versioned environment bundles.</p></div>
+        <div><h2 id="vercel-sync-title">Provider environment synchronization</h2><p className="mac-muted">MAC is the sole configuration control plane. Each connected provider receives only approved, versioned environment bundles through a certified adapter.</p></div>
         <span className="mac-status-pill">NOT CONNECTED</span>
       </div>
       <div className="mac-policy-grid">
@@ -66,7 +66,7 @@ export function MacEnvironmentConsole({ accessToken, platformAdminVerified = fal
         <li><span>1</span><div><b>Draft a versioned change</b><small>Validate variable names, scope, type, requiredness and secret-reference policy.</small></div></li>
         <li><span>2</span><div><b>Review the redacted change set</b><small>Show names and metadata only; never render secret values or include them in logs.</small></div></li>
         <li><span>3</span><div><b>Obtain independent approval</b><small>Require a separate privileged administrator and recent MFA for sensitive changes.</small></div></li>
-        <li><span>4</span><div><b>Synchronize the approved version</b><small>Apply the exact approved configuration to the matching Vercel environment.</small></div></li>
+        <li><span>4</span><div><b>Synchronize the approved version</b><small>Apply the exact approved configuration to the matching connected provider environment.</small></div></li>
         <li><span>5</span><div><b>Verify deployment and audit</b><small>Confirm deployment health, preserve the sync result and support controlled rollback.</small></div></li>
       </ol>
     </section>
