@@ -78,3 +78,16 @@ test("dedicated routes override broad workstream defaults", () => {
   assert.equal(getModuleWorkspaceRoute("Master Admin Console", "MAC-003"), "policies");
   assert.equal(getModuleWorkspaceRoute("Master Admin Console", "MAC-001"), "tenantLifecycle");
 });
+
+test("every module route targets a view declared by the authenticated application shell", async () => {
+  const app = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
+  const declaration = app.match(/type View = ([^;]+);/);
+  assert.ok(declaration, "Application View union must be present");
+  const supportedViews = new Set(
+    declaration[1].split("|").map(value => value.trim().replace(/^"|"$/g, ""))
+  );
+  for (const module of modules) {
+    const route = getModuleWorkspaceRoute(module.workstream, module.id);
+    assert.ok(supportedViews.has(route), module.id + " resolves to undeclared application view " + route);
+  }
+});
