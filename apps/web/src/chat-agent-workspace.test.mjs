@@ -110,3 +110,13 @@ test("Chat Agent distinguishes an empty personal approval queue from a failed re
   assert.match(workspace, /finally\(\(\) => \{ if \(current\) setApprovalQueueLoading\(false\); \}\)/);
   assert.doesNotMatch(workspace, /loadMyApprovals\(\)\.catch\(\(\) => \{ if \(current\) setMyApprovals\(\[\]\); \}\)/);
 });
+
+
+test("Chat Agent preserves the last verified administrator approval queue after a refresh failure", () => {
+  assert.match(workspace, /const \[approvalQueueStale, setApprovalQueueStale\] = useState\(false\)/);
+  assert.match(workspace, /setApprovalQueueStale\(true\)/);
+  assert.match(workspace, /Previously loaded results are retained; refresh before taking action/);
+  assert.match(workspace, /disabled=\{approvalBusyId !== null \|\| approvalQueueStale\}/);
+  assert.doesNotMatch(workspace, /setApprovals\(\[\]\);\s*setApprovalAccessError/);
+  assert.match(workspace, /!approvalAccessError && <p className="muted">No pending approvals/);
+});
