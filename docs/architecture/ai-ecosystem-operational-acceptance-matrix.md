@@ -85,6 +85,19 @@ A workstream may be marked complete only when its code, tests, documentation, op
 7. Provision deployment identities/secrets and migrations, then execute live end-to-end, cross-tenant denial, failure/recovery and rollback acceptance.
 
 
+
+## Whole-ecosystem frontend coverage baseline
+
+The primary mainline React application already has a broad authenticated shell: grouped navigation, tenant switching, workspace tabs, PWA/device surfaces, a searchable 91-module catalogue, and dedicated workspaces for selected academic, admissions, learning, records, people, finance, library, communications, AI, MAC and MAD capabilities. The shell is not equivalent to a fully operational implementation of every module.
+
+The current `App.tsx` renderer explicitly mounts dedicated components for the AI products and Chat Agent, academic calendar/policy/timetable/attendance, course offerings, curriculum, enrolment, admissions, learning, gradebook/assessment, student profiles/results/records, staff/faculty, finance, library, communications, institutional resources, notifications, devices/offline, hosting, MAC environment/demo data/grants/audit/policies and MAD operations. Other navigation destinations are delegated to the shared `DomainWorkspace` fallback. That fallback must be audited screen-by-screen for real API operations, authorization-aware empty/error states, lifecycle actions, and accessibility; its presence is not evidence that all underlying module workflows are implemented.
+
+The canonical `docs/modules/catalog.md` checkpoint states 91 atomic modules, all labelled In progress, zero Planned, zero fully implemented and verified. The module catalogue component derives its total/in-progress/planned counts from `MODULE_CATALOG`; the separate zero-verified indicator reflects the current repository evidence. The 16 workstreams are groupings, not additional modules. Historical status prose in `docs/modules/README.md` is inconsistent in places; use the dated canonical catalog header and row-level entries as the status authority and reconcile stale summary paragraphs rather than mixing snapshots.
+
+### Frontend acceptance required for every module
+
+For each of the 91 module IDs, maintain a traceable route/workspace association and record: dedicated user journeys; role-specific visibility and actions; API contract and real persistence; loading/empty/error/offline states; form validation and concurrency handling; audit/approval behavior for privileged or consequential actions; tenant-switch/sign-out state cleanup; keyboard/screen-reader/responsive accessibility; unit/contract/browser tests; and backend replica-set/security acceptance. A generic workspace card or route placeholder must remain marked partial until these criteria pass. Any unimplemented route must fail visibly and safely, never simulate successful domain operations.
+
 ### Confirmed MAC persistence contract mismatch
 
 The existing MongoDB migration contract and the newer provider-policy contract are not yet directly compatible:
