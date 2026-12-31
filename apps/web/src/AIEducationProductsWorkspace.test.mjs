@@ -84,6 +84,9 @@ test("AI product discovery reports live provider configuration without claiming 
   assert.match(workspace, /request<unknown>\("\/agent\/status"\)/);
   assert.match(workspace, /isProviderStatus\(result\)/);
   assert.match(workspace, /AI provider configuration/);
+  assert.match(workspace, /consecutive failure/);
+  assert.match(workspace, /retry in/);
+  assert.match(workspace, /recovery probe available/);
   assert.match(workspace, /Checking server configuration/);
   assert.match(workspace, /Not configured · AI execution is unavailable/);
   assert.match(workspace, /Status unavailable:/);
