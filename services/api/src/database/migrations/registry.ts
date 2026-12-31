@@ -68,6 +68,7 @@ import { platformConfigurationJsonValueMigration } from "./0067-platform-configu
 import { financeFeeSchedulesMigration } from "./0068-finance-fee-schedules";
 import { financeStudentLedgersMigration } from "./0069-finance-student-ledgers";
 import { agentProductProfilesMigration } from "./0070-agent-product-profiles";
+import { agentApprovalExecutionMigration } from "./0071-agent-approval-execution";
 import { UlmsMigration } from "./migration.types";
 
 export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
@@ -86,5 +87,5 @@ export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
   agentApprovalsMigration, agentMessageCancellationMigration, agentOptInMemoryMigration, agentApprovalRequesterIndexMigration,
   admissionsIntakeTimelineIndexMigration, agentExecutionCheckpointsMigration, agentStreamingPartialResponseMigration,
   agentUsageMeteringMigration, platformHostingGrantPermissionMigration, tenantNotificationsMigration, academicTimetablesMigration, communicationPreferencesMigration, libraryCatalogMigration, tenantStudentProfilesMigration, tenantAnnouncementsMigration, tenantStaffProfilesMigration, platformConfigurationRegistryMigration, learningAttendanceMigration, learningAttendanceCorrectionLedgerMigration, macDeploymentOperationsMigration, platformHostingProviderRegistryMigration, platformHostingProviderDraftLifecycleMigration, tenantAudienceSegmentsMigration, libraryDigitalResourcesMigration,
-  academicGradebookScoreHistoryMigration, platformConfigurationJsonValueMigration, financeFeeSchedulesMigration, financeStudentLedgersMigration, agentProductProfilesMigration
+  academicGradebookScoreHistoryMigration, platformConfigurationJsonValueMigration, financeFeeSchedulesMigration, financeStudentLedgersMigration, agentProductProfilesMigration, agentApprovalExecutionMigration
 ];
