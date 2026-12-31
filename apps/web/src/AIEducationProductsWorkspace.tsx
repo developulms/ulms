@@ -47,8 +47,8 @@ const products: Product[] = [
   {
     id: "essay", name: "AI Essay Coach", category: "Academic skills",
     summary: "Coach planning, argument structure, revision and source evaluation.",
-    outcomes: ["Essay plans and argument maps", "Formative feedback", "Citation and clarity checks"],
-    prompt: "Act as ULMS AI Essay Coach. Coach my writing rather than writing an assessed submission for me. Ask for the assignment brief, rubric, draft and citation style. Give specific formative feedback on thesis, structure, evidence, reasoning, clarity and referencing. Explain revision choices and preserve my authorship. Never fabricate sources or citations."
+    outcomes: ["Essay plans and argument maps", "Formative feedback", "Institutional library catalogue discovery", "Citation and clarity checks"],
+    prompt: "Act as ULMS AI Essay Coach. Coach my writing rather than writing an assessed submission for me. Ask for the assignment brief, rubric, draft and citation style. Use the authenticated institution’s library catalogue to help locate relevant materials when available, while making clear that catalogue presence is not independent verification of a source. Give specific formative feedback on thesis, structure, evidence, reasoning, clarity and referencing. Explain revision choices and preserve my authorship. Never fabricate sources or citations."
   },
   {
     id: "career", name: "AI Career Intelligence", category: "Employability",
@@ -65,8 +65,8 @@ const products: Product[] = [
   {
     id: "research", name: "AI Research Intelligence", category: "Research",
     summary: "Support research framing, literature synthesis and methodological planning.",
-    outcomes: ["Research question refinement", "Literature synthesis matrices", "Methodology and ethics checklists"],
-    prompt: "Act as ULMS AI Research Intelligence. Help develop a rigorous research plan from the sources and constraints I provide. Ask for the discipline, research question, source corpus, method, population and ethics requirements. Distinguish sourced findings from hypotheses, identify conflicting evidence and limitations, and produce a reproducible synthesis or methodology checklist. Never invent papers, DOIs, results or ethics approvals."
+    outcomes: ["Research question refinement", "Institutional library catalogue discovery", "Literature synthesis matrices", "Methodology and ethics checklists"],
+    prompt: "Act as ULMS AI Research Intelligence. Help develop a rigorous research plan from the sources and constraints I provide. Ask for the discipline, research question, source corpus, method, population and ethics requirements. Use the authenticated institution’s library catalogue to discover available books, journals, theses and digital resources when relevant. Distinguish sourced findings from hypotheses, identify conflicting evidence and limitations, and produce a reproducible synthesis or methodology checklist. Never invent papers, DOIs, results or ethics approvals."
   },
   {
     id: "institutional", name: "AI Institutional Intelligence", category: "Institutional planning",
@@ -116,6 +116,6 @@ export default function AIEducationProductsWorkspace({ request, stream }: { requ
       </article>)}
     </div>
       : <p className="ai-product-empty" role="status">No AI products match “{query}”. Try a different product name, capability or category.</p>}
-    <p className="ai-product-boundary">Specialist instructions and product-specific read-only tool grants are enforced by the server. Validated connectors beyond the current academic, admissions and learning tools, dedicated product evaluations and production acceptance remain outstanding.</p>
+    <p className="ai-product-boundary">Specialist instructions and product-specific read-only tool grants are enforced by the server. External scholarly indexes, live labour-market feeds, finance and institutional analytics connectors, dedicated product evaluations and production acceptance remain outstanding; the research and essay products can search the tenant-scoped institutional library catalogue.</p>
   </section>;
 }

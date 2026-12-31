@@ -177,6 +177,22 @@ function fixture({ permissions = ["academic.course.read"], membership = true, ro
         };
       }
     },
+    library_catalog: {
+      find(filter, options) {
+        queries.push({ collection: "library_catalog", filter, options });
+        return {
+          sort(spec) { queries.push({ collection: "library_catalog.sort", spec }); return this; },
+          limit(value) { queries.push({ collection: "library_catalog.limit", value }); return this; },
+          async toArray() {
+            return [{ _id: "book-1", tenantId: filter.tenantId, accessionNumber: "ACC-001",
+              title: "Secure Distributed Systems", creators: ["A. Author"], materialType: "book",
+              isbn: "9780306406157", subjects: ["distributed systems"], publicationYear: 2024,
+              status: "active", createdBy: "librarian-secret", updatedBy: "librarian-secret",
+              createdAt: new Date("2026-12-01T00:00:00.000Z"), updatedAt: new Date("2026-12-02T00:00:00.000Z") }];
+          }
+        };
+      }
+    },
     academic_courses: {
       find(filter, options) {
         queries.push({ collection: "academic_courses", filter, options });
@@ -480,7 +496,8 @@ test("worker advertises the complete allowlisted read-only tool surface with str
     "academic.enrollments.mine.list",
     "learning.assignments.list",
     "learning.assignments.mine.list",
-    "learning.submissions.list"
+    "learning.submissions.list",
+    "library.catalog.search"
   ];
   const actualToolIds = definitions.map(item => item.function.name).sort();
   assert.deepEqual(actualToolIds, [...expectedToolIds].sort());
@@ -490,4 +507,32 @@ test("worker advertises the complete allowlisted read-only tool surface with str
     assert.equal(definition.function.parameters.type, "object");
     assert.equal(definition.function.parameters.additionalProperties, false);
   }
+});
+
+
+test("worker tool executor searches only active tenant library catalogue records with current permission and bounded fields", async () => {
+  const f = fixture({ permissions: ["academic.course.read", "library.catalog.read"] });
+  assert.ok(f.executor.definitions().some(item => item.function.name === "library.catalog.search"));
+  const result = await f.executor.execute("library.catalog.search", { query: "distributed", materialType: "book", limit: 7 }, "tenant-a", "user-a");
+  assert.equal(result.items[0].title, "Secure Distributed Systems");
+  assert.equal(result.items[0].isbn, "9780306406157");
+  assert.equal("tenantId" in result.items[0], false);
+  assert.equal("createdBy" in result.items[0], false);
+  const query = f.queries.find(item => item.collection === "library_catalog");
+  assert.deepEqual(query.filter, { tenantId: "tenant-a", status: "active", materialType: "book",
+    $or: [
+      { title: { $regex: "distributed", $options: "i" } },
+      { accessionNumber: { $regex: "distributed", $options: "i" } },
+      { creators: { $regex: "distributed", $options: "i" } },
+      { subjects: { $regex: "distributed", $options: "i" } }
+    ] });
+  assert.equal(query.options.maxTimeMS, 5000);
+  assert.deepEqual(f.audits.slice(-2).map(item => item[3]), ["started", "succeeded"]);
+  const denied = fixture({ permissions: ["academic.course.read"] });
+  await assert.rejects(denied.executor.execute("library.catalog.search", {}, "tenant-a", "user-a"), /lacks a required permission/);
+  assert.equal(denied.queries.some(item => item.collection === "library_catalog"), false);
+  await assert.rejects(f.executor.execute("library.catalog.search", { tenantId: "tenant-b" }, "tenant-a", "user-a"), /unsupported/);
+  await assert.rejects(f.executor.execute("library.catalog.search", { query: " " }, "tenant-a", "user-a"), /1–120 characters/);
+  await assert.rejects(f.executor.execute("library.catalog.search", { materialType: "archive" }, "tenant-a", "user-a"), /material type/);
+  await assert.rejects(f.executor.execute("library.catalog.search", { limit: 51 }, "tenant-a", "user-a"), /between 1 and 50/);
 });
