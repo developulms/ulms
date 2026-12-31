@@ -211,6 +211,22 @@ export class AgentToolRegistryService {
           limit: { type: "integer", minimum: 1, maximum: 50, default: 20 }
         }
       }
+    }, {
+      id: "learning.assignment.create_draft",
+      title: "Create a draft learning assignment",
+      description: "Create an unpublished draft assignment for an active course offering. This action always requires independent human approval and the requester must still hold learning.assignment.manage when it executes.",
+      sideEffect: true,
+      requiresApproval: true,
+      inputSchema: {
+        type: "object", additionalProperties: false,
+        required: ["courseOfferingId", "title", "instructions"],
+        properties: {
+          courseOfferingId: { type: "string", minLength: 1, maxLength: 128 },
+          title: { type: "string", minLength: 3, maxLength: 160 },
+          instructions: { type: "string", minLength: 1, maxLength: 10000 },
+          dueAt: { type: "string", format: "date-time" }
+        }
+      }
     }];
   }
 
