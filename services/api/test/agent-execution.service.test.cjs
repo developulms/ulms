@@ -693,3 +693,35 @@ test("every specialist AI product allowlist maps to a registered worker tool", (
     }
   }
 });
+
+
+test("AI product runtime denies a model-invented tool outside the selected specialist allowlist", async () => {
+  const requests = [];
+  let executions = 0;
+  const f = fixture({
+    productId: "lecturer",
+    generate: async request => {
+      requests.push(request);
+      if (requests.length === 1) {
+        return {
+          content: "",
+          model: "test-model",
+          toolCalls: [{ id: "call-out-of-scope", name: "admissions.intakes.list", arguments: "{}" }]
+        };
+      }
+      return { content: "I cannot access admissions data in the lecturer workspace.", model: "test-model" };
+    },
+    executeTool: async () => {
+      executions += 1;
+      return { items: [] };
+    }
+  });
+
+  await f.service.process(f.event);
+
+  assert.equal(requests.length, 2);
+  assert.ok(!requests[0].tools.some(tool => tool.function.name === "admissions.intakes.list"));
+  assert.match(requests[1].messages.find(message => message.role === "tool").content, /Tool execution was denied/);
+  assert.equal(executions, 0);
+  assert.equal(f.messages.rows.at(-1).status, "completed");
+});
