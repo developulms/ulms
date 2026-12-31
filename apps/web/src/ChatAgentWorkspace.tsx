@@ -63,6 +63,7 @@ type Approval = {
   decidedAt?: string;
   decisionReason?: string;
   executedResourceId?: string;
+  actionPreview?: { courseOfferingId: string; title: string; instructions: string };
 };
 
 function isConversation(value: unknown): value is Conversation {
@@ -96,7 +97,11 @@ function isMemory(value: unknown): value is AgentMemory {
   return typeof item.id === "string" && typeof item.content === "string" &&
     ["preference", "profile", "project", "other"].includes(String(item.category)) &&
     typeof item.createdAt === "string" && typeof item.expiresAt === "string" &&
-    (item.executedResourceId === undefined || typeof item.executedResourceId === "string");
+    (item.executedResourceId === undefined || typeof item.executedResourceId === "string") &&
+    (item.actionPreview === undefined || (!!item.actionPreview && typeof item.actionPreview === "object" &&
+      typeof (item.actionPreview as Record<string, unknown>).courseOfferingId === "string" &&
+      typeof (item.actionPreview as Record<string, unknown>).title === "string" &&
+      typeof (item.actionPreview as Record<string, unknown>).instructions === "string"));
 }
 function isMemoryState(value: unknown): value is { enabled: boolean; items: AgentMemory[] } {
   if (!value || typeof value !== "object") return false;
@@ -669,7 +674,7 @@ export default function ChatAgentWorkspace({ request, stream, product }: { reque
           {approvals.length === 0
             ? !approvalAccessError && <p className="muted">No pending approvals are assigned to your current review permissions.</p>
             : <div className="agent-approval-list">{approvals.map(approval => <article className="agent-approval-card" key={approval.id}>
-              <div><b>{approval.summary}</b><small>{approval.toolId} · Requested by {approval.requesterId}</small><small>Requested {new Date(approval.createdAt).toLocaleString()}</small><small>Expires {new Date(approval.expiresAt).toLocaleString()}</small></div>
+              <div><b>{approval.summary}</b><small>{approval.toolId} · Requested by {approval.requesterId}</small><small>Requested {new Date(approval.createdAt).toLocaleString()}</small><small>Expires {new Date(approval.expiresAt).toLocaleString()}</small>{approval.actionPreview && <div className="agent-action-preview"><small>Course offering: {approval.actionPreview.courseOfferingId}</small><small>Title: {approval.actionPreview.title}</small><p>{approval.actionPreview.instructions.slice(0, 1000)}{approval.actionPreview.instructions.length > 1000 ? "…" : ""}</p></div>}</div>
               <div className="agent-approval-actions">
                 <button type="button" className="btn primary" disabled={approvalBusyId !== null || approvalQueueStale} onClick={() => void decideApproval(approval, "APPROVED")}>{approvalBusyId === approval.id ? "Saving…" : "Approve"}</button>
                 <button type="button" className="btn" disabled={approvalBusyId !== null || approvalQueueStale} onClick={() => void decideApproval(approval, "REJECTED")}>Reject</button>
