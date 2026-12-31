@@ -126,7 +126,15 @@ export default function AIEducationProductsWorkspace({ request, stream }: { requ
   return <section className="ai-products-workspace" aria-label="ULMS AI education products">
     <header className="ai-products-header"><p className="eyebrow">ULMS AI EDUCATION ECOSYSTEM</p>
       <h2>AI product suite</h2>
-      <p>Ten focused education products, each with a defined workflow and human-governed boundaries, using the shared authenticated ULMS agent foundation.</p>\n      <div className="ai-provider-status" role="status" aria-live="polite" aria-label="AI provider configuration status">\n        <strong>AI provider configuration</strong>\n        {providerStatusLoading ? <span>Checking server configuration…</span>\n          : providerStatusError ? <span className="ai-provider-status-unknown">Status unavailable: {providerStatusError}</span>\n          : providerStatus?.configured ? <span className="ai-provider-status-configured">Configured · provider circuit {providerStatus.circuit.state}</span>\n          : <span className="ai-provider-status-unconfigured">Not configured · AI execution is unavailable</span>}\n        <small>This reports server-side provider configuration only; it does not verify provider reachability, worker health, product connectors or production readiness.</small>\n      </div>
+      <p>Ten focused education products, each with a defined workflow and human-governed boundaries, using the shared authenticated ULMS agent foundation.</p>
+      <div className="ai-provider-status" role="status" aria-live="polite" aria-label="AI provider configuration status">
+        <strong>AI provider configuration</strong>
+        {providerStatusLoading ? <span>Checking server configuration…</span>
+          : providerStatusError ? <span className="ai-provider-status-unknown">Status unavailable: {providerStatusError}</span>
+          : providerStatus?.configured ? <span className="ai-provider-status-configured">Configured · provider circuit {providerStatus.circuit.state}</span>
+          : <span className="ai-provider-status-unconfigured">Not configured · AI execution is unavailable</span>}
+        <small>This reports server-side provider configuration only; it does not verify provider reachability, worker health, product connectors or production readiness.</small>
+      </div>
     </header>
     <div className="ai-product-discovery">
       <label htmlFor="ai-product-search">Find an AI product</label>
