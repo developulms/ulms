@@ -52,9 +52,9 @@ test("AI product prompts preserve human governance and prohibit fabricated insti
   ]) assert.ok(workspace.includes(phrase), `missing governance boundary: ${phrase}`);
 });
 
-test("AI suite is explicit that specialist orchestration and validated data connectors remain separate acceptance work", () => {
-  assert.match(workspace, /Product-specific model orchestration, validated institutional data connectors and dedicated acceptance tests remain separate integration work/);
-  assert.match(workspace, /does not claim that all ten specialist backends are independently deployed/);
+test("AI suite discloses server-enforced specialist profiles and remaining connector acceptance work", () => {
+  assert.match(workspace, /Specialist instructions and product-specific read-only tool grants are enforced by the server/);
+  assert.match(workspace, /dedicated product evaluations and production acceptance remain outstanding/);
 });
 
 
