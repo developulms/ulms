@@ -204,3 +204,10 @@ ULMS AI is **not complete**. The ten product experiences and shared agent founda
 ### Cross-repository parity work — 31 December 2026
 
 The original `helloinnovators4/ulms` repository has a separate AI runtime and provider gateway; it is not yet a byte-for-byte or feature-for-feature mirror of `developulms/ulms`. A focused parity change is under review in [helloinnovators4/ulms PR #518](https://github.com/helloinnovators4/ulms/pull/518): a process-local provider circuit breaker with bounded failure/cooldown settings, a single half-open recovery probe, cancellation-aware accounting, status visibility, regression tests and operational documentation. At this checkpoint, its CI jobs were queued/in progress; do not treat it as merged or accepted until all checks pass. This parity change does not close the larger repository reconciliation, MAC integration or live acceptance gaps.
+
+
+## Operational provider status visibility — frontend slice (2026-12-31)
+
+The AI education products discovery workspace now reads the authenticated `GET /api/agent/status` projection and validates its response before rendering provider configuration state. It distinguishes loading, configured, not-configured and unavailable states, refreshes the projection every 15 seconds while mounted, and cancels polling on unmount. The projection is configuration/circuit metadata only; it does not expose credentials or assert provider reachability, worker health, external database-role provisioning, product connector coverage or production readiness.
+
+The frontend regression suite also checks that the ten product identifiers remain aligned with the backend's canonical product-profile registry. This is a visibility and contract-regression improvement, not completion of the ten AI product workflows. Persistent MAC-backed provider configuration, secret resolution, external worker provisioning, live provider connectivity and authenticated tenant end-to-end acceptance remain separate release requirements. The implementation is submitted in draft PR #1417 and is not considered merged until its review and merge lifecycle completes.
