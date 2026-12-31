@@ -289,6 +289,11 @@ export class AgentApprovalService {
       "agent.approval.request",
       { requiredPermissions: ["agent.approval.request"] }
     );
+    this.authorization.assertCurrentAllowed(
+      { type: "agent-approval", tenantId: context.tenantId },
+      "learning.assignment.manage",
+      { requiredPermissions: ["learning.assignment.manage"], requireMfa: true }
+    );
     if (typeof approvalId !== "string" || !UUID.test(approvalId)) {
       throw new BadRequestException("A valid approval identifier is required.");
     }
