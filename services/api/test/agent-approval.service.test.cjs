@@ -75,6 +75,12 @@ function fixture() {
   const authorization = new AuthorizationService(context);
   const registry = { isApprovalRequired(toolId) { return ["academic.course.update", "learning.assignment.create_draft"].includes(toolId); } };
   const learning = { async createAssignmentWithinTransaction(input, session) {
+    const current = context.require();
+    authorization.assertCurrentAllowed(
+      { type: "course-offering", id: input.courseOfferingId, tenantId: current.tenantId },
+      "learning.assignment.manage",
+      { requiredPermissions: ["learning.assignment.manage"] }
+    );
     return { _id: "assignment-created-1", courseOfferingId: input.courseOfferingId, title: input.title, status: "draft", sessionProvided: !!session };
   } };
   const service = new AgentApprovalService(context, collections, mongo, outbox, authorization, registry, learning);
