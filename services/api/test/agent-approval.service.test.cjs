@@ -156,7 +156,7 @@ test("approved draft assignment execution is requester-only and rechecks current
   );
   await assert.rejects(
     f.run("requester", ["agent.approval.request", "learning.assignment.manage"], false, () => f.service.execute(requested.id)),
-    /MFA verification is required/
+    /requires a verified MFA session/
   );
   await assert.rejects(
     f.run("requester", ["agent.approval.request"], true, () => f.service.execute(requested.id)),
