@@ -78,3 +78,28 @@ test("AI product discovery filters names, categories, summaries and outcomes wit
   assert.match(workspace, /aria-label="Clear AI product search"/);
   assert.ok(workspace.includes('onClick={() => setQuery("")}'));
 });
+
+
+test("AI product discovery reports live provider configuration without claiming runtime or production readiness", () => {
+  assert.match(workspace, /request<unknown>\("\/agent\/status"\)/);
+  assert.match(workspace, /isProviderStatus\(result\)/);
+  assert.match(workspace, /AI provider configuration/);
+  assert.match(workspace, /Checking server configuration/);
+  assert.match(workspace, /Not configured · AI execution is unavailable/);
+  assert.match(workspace, /Status unavailable:/);
+  assert.match(workspace, /does not verify provider reachability, worker health, product connectors or production readiness/);
+  assert.match(workspace, /window\.setInterval\(refresh, 15000\)/);
+  assert.match(workspace, /window\.clearInterval\(timer\)/);
+  assert.match(workspace, /return \(\) => \{ current = false; window\.clearInterval\(timer\); \}/);
+});
+
+
+test("frontend AI product IDs remain in parity with the server-enforced product profile registry", async () => {
+  const backend = await readFile(new URL("../../../services/api/src/agent/agent-product-profiles.ts", import.meta.url), "utf8");
+  for (const [id] of expectedProducts) {
+    assert.match(backend, new RegExp('id: "' + id + '"'));
+    assert.match(backend, new RegExp('"' + id + '"'));
+  }
+  assert.match(backend, /allowedToolIds: \[\.\.\.academicRead/);
+  assert.match(backend, /export function getAgentProductProfile/);
+});
