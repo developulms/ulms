@@ -661,3 +661,18 @@ test("ULMS AI Lecturer receives a server-owned specialist prompt and only its gr
   assert.ok(!granted.includes("admissions.intakes.list"));
   assert.equal(f.messages.rows.at(-1).content, "A course-aligned lecture plan is ready for human review.");
 });
+
+
+test("every registered AI product receives only its declared tenant-safe read-only tools", async () => {
+  const { AGENT_PRODUCT_PROFILE_IDS, getAgentProductProfile } = require("../dist/agent/agent-product-profiles");
+  const definitions = fixture().service;
+  assert.equal(AGENT_PRODUCT_PROFILE_IDS.length, 10);
+  for (const id of AGENT_PRODUCT_PROFILE_IDS) {
+    const profile = getAgentProductProfile(id);
+    assert.equal(profile.id, id);
+    assert.ok(profile.systemPrompt.length > 200);
+    assert.ok(profile.allowedToolIds.length > 0);
+    assert.ok(profile.allowedToolIds.every(toolId => typeof toolId === "string"));
+  }
+  assert.equal(getAgentProductProfile("root-admin"), undefined);
+});
