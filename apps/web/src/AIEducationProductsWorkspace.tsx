@@ -132,7 +132,7 @@ export default function AIEducationProductsWorkspace({ request, stream }: { requ
         <strong>AI provider configuration</strong>
         {providerStatusLoading ? <span>Checking server configuration…</span>
           : providerStatusError ? <span className="ai-provider-status-unknown">Status unavailable: {providerStatusError}</span>
-          : providerStatus?.configured ? <span className="ai-provider-status-configured">Configured · provider circuit {providerStatus.circuit.state}</span>
+          : providerStatus?.configured ? <span className="ai-provider-status-configured">Configured · provider circuit {providerStatus.circuit.state}{providerStatus.circuit.consecutiveFailures > 0 ? ` · ${providerStatus.circuit.consecutiveFailures} consecutive failure${providerStatus.circuit.consecutiveFailures === 1 ? "" : "s"}` : ""}{providerStatus.circuit.retryAfterMs > 0 ? ` · retry in ${Math.ceil(providerStatus.circuit.retryAfterMs / 1000)}s` : providerStatus.circuit.state === "half-open" ? " · recovery probe available" : ""}</span>
           : <span className="ai-provider-status-unconfigured">Not configured · AI execution is unavailable</span>}
         <small>This reports server-side provider configuration only; it does not verify provider reachability, worker health, product connectors or production readiness.</small>
       </div>
