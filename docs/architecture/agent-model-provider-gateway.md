@@ -57,3 +57,29 @@ Provider-reported input, output and total token usage is recorded once per model
 - Keep `ULMS_AGENT_ENABLED=false` until all deployment prerequisites, cross-tenant denial tests, failure/recovery tests and authenticated acceptance tests pass. Repository CI or an API image build is not evidence of a live provider or production deployment.
 
 See [autonomous-chat-agent-implementation-status.md](./autonomous-chat-agent-implementation-status.md) and [agent-worker-execution.md](./agent-worker-execution.md) for the complete implementation inventory, worker lifecycle, MongoDB role provisioning and outstanding operational work.
+
+
+## Mandatory MAC configuration authority
+
+The provider gateway is a consumer of configuration; it is not an environment-variable administration surface. The ULMS-wide rule is that **all environment-variable and secret-reference management is owned by MAC**. This applies to AI provider enablement, endpoint, model, timeout/output limits, circuit-breaker policy, provider routing, tenant budgets, rate cards and future provider credentials. AI modules must not expose independent configuration screens or allow tenant users to manage platform provider secrets.
+
+The target runtime flow is:
+
+1. MAC creates an immutable, versioned configuration for a named AI service and environment.
+2. MAC validates the provider adapter, endpoint, model allowlist, limits and secret reference.
+3. Production changes require an independent approver, recent MFA and an immutable audit record.
+4. A trusted server-side configuration resolver loads the approved version and resolves its secret reference through the configured vault. Secret material is held only in server memory for the provider request and is never returned to callers or persisted in configuration records.
+5. The gateway consumes a typed, validated configuration snapshot with a version identifier. It must not read `process.env` as its authoritative production configuration source.
+6. MAC can roll forward or roll back an approved configuration version. MAD receives read-only configuration-version, provider-readiness, usage, failure and deployment telemetry.
+
+The `ULMS_AGENT_*` environment names listed earlier describe legacy/bootstrap process settings and must not be interpreted as permission to manage production settings outside MAC. The current `AgentModelConfigurationService` reads process environment directly; the MAC-backed persistent configuration API, secret resolver, versioned cache/invalidation and service integration are not yet implemented. Until that work is complete and accepted, production provider activation must remain disabled. A process environment override must never silently supersede an approved MAC production configuration.
+
+## Required MAC integration acceptance
+
+- Configuration CRUD is tenant-independent platform scope, protected by a dedicated platform-admin grant, recent MFA and audit.
+- Config versions are immutable, concurrency-safe and bound to application, service, provider and environment.
+- Public values and secret references are separately classified; secret values cannot be read back through MAC APIs or UI.
+- Secret resolution is server-side, least-privilege, bounded, observable without leaking values, and fails closed.
+- AI provider settings are synchronized to each supported hosting target through the same MAC environment-control service used by the rest of ULMS; there is no AI-only Vercel integration.
+- Configuration changes trigger only the required controlled restart/redeploy, with preview verification before production promotion.
+- Tests prove stale versions, missing references, cross-environment references, unauthorized actors, same-person production approval, provider timeouts and secret leakage are rejected.
