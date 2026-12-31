@@ -51,7 +51,7 @@ test("requires independent approval for production configuration", () => {
 });
 
 test("rejects malformed secret references, limits and future timestamps", () => {
-  for (const secretReference of ["secret://../escape", "secret://platform/../key", "https://vault/key"]) {
+  for (const secretReference of ["secret://../escape", "secret://platform/../key", "secret://platform//key", "https://vault/key"]) {
     assert.throws(() => createAiProviderConfiguration({ ...valid, secretReference }, now));
   }
   assert.throws(() => createAiProviderConfiguration({ ...valid, timeoutMs: 999 }, now));
