@@ -206,7 +206,7 @@ export default function ChatAgentWorkspace({ request, stream, product }: { reque
       if (current) setError(reason instanceof Error ? reason.message : "Unable to load conversations.");
     }).finally(() => { if (current) setLoading(false); });
     return () => { current = false; };
-  }, [request]);
+  }, [request, product?.id]);
 
   useEffect(() => {
     let current = true;
