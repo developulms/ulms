@@ -3,9 +3,10 @@ import ChatAgentWorkspace from "./ChatAgentWorkspace";
 import "./AIEducationProductsWorkspace.css";
 
 type Request = <T>(path: string, init?: RequestInit) => Promise<T>;
+type AgentProductId = "lecturer" | "curriculum" | "assessment" | "admissions" | "matching" | "essay" | "career" | "support" | "research" | "institutional";
 type Stream = (path: string, signal: AbortSignal, onEvent: (id: string, data: unknown) => void) => Promise<void>;
 type Product = {
-  id: string;
+  id: AgentProductId;
   name: string;
   category: string;
   summary: string;
