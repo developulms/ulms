@@ -73,8 +73,11 @@ function fixture() {
   const mongo = { async withTransaction(operation) { return operation({}); } };
   const outbox = { async append(event) { events.push(event); } };
   const authorization = new AuthorizationService(context);
-  const registry = { isApprovalRequired(toolId) { return toolId === "academic.course.update"; } };
-  const service = new AgentApprovalService(context, collections, mongo, outbox, authorization, registry);
+  const registry = { isApprovalRequired(toolId) { return ["academic.course.update", "learning.assignment.create_draft"].includes(toolId); } };
+  const learning = { async createAssignmentWithinTransaction(input, session) {
+    return { _id: "assignment-created-1", courseOfferingId: input.courseOfferingId, title: input.title, status: "draft", sessionProvided: !!session };
+  } };
+  const service = new AgentApprovalService(context, collections, mongo, outbox, authorization, registry, learning);
   const run = (subjectId, permissions, mfaVerified, operation) => context.run({
     tenantId: "tenant-a",
     subjectId,
@@ -88,6 +91,64 @@ function fixture() {
   }, operation);
   return { service, approvals, events, run };
 }
+
+
+test("approved draft assignment executes once for its requester in the approved transaction", async () => {
+  const f = fixture();
+  const requested = await f.run("requester", ["agent.approval.request"], false, () =>
+    f.service.request({
+      conversationId: "22222222-2222-4222-8222-222222222222",
+      toolId: "learning.assignment.create_draft",
+      summary: "Create a draft assignment for course offering CS101",
+      arguments: {
+        courseOfferingId: "offering-1",
+        title: "Introduction to Algorithms",
+        instructions: "Prepare a short explanation of algorithmic complexity."
+      }
+    })
+  );
+  await f.run("reviewer", ["agent.approval.review"], true, () =>
+    f.service.decide(requested.id, "APPROVED", "Approved as an unpublished draft")
+  );
+  const result = await f.run("requester", ["agent.approval.request", "learning.assignment.manage"], false, () =>
+    f.service.execute(requested.id)
+  );
+  assert.equal(result.status, "EXECUTED");
+  assert.equal(result.executedResourceId, "assignment-created-1");
+  assert.equal(result.action.status, "draft");
+  assert.equal(result.action.sessionProvided, true);
+  assert.equal(f.approvals.rows[0].status, "EXECUTED");
+  assert.equal(f.events.at(-1).eventType, "agent.approval.executed");
+  assert.equal(f.events.at(-1).payload.reviewerId, "reviewer");
+  await assert.rejects(
+    f.run("requester", ["agent.approval.request", "learning.assignment.manage"], false, () =>
+      f.service.execute(requested.id)
+    ),
+    /unavailable, expired, or already executed/
+  );
+});
+
+test("approved draft assignment execution is requester-only and rechecks current permission", async () => {
+  const f = fixture();
+  const requested = await f.run("requester", ["agent.approval.request"], false, () =>
+    f.service.request({
+      conversationId: "22222222-2222-4222-8222-222222222222",
+      toolId: "learning.assignment.create_draft",
+      summary: "Create a draft assignment",
+      arguments: { courseOfferingId: "offering-1", title: "Assignment One", instructions: "Complete the task." }
+    })
+  );
+  await f.run("reviewer", ["agent.approval.review"], true, () => f.service.decide(requested.id, "APPROVED"));
+  await assert.rejects(
+    f.run("different-requester", ["agent.approval.request", "learning.assignment.manage"], false, () => f.service.execute(requested.id)),
+    /unavailable, expired, or already executed/
+  );
+  await assert.rejects(
+    f.run("requester", ["agent.approval.request"], false, () => f.service.execute(requested.id)),
+    /lacks a required permission/
+  );
+  assert.equal(f.approvals.rows[0].status, "APPROVED");
+});
 
 test("requesters can read only their own approval status and expired requests are finalized", async () => {
   const f = fixture();
