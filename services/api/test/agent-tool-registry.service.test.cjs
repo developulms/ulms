@@ -98,7 +98,8 @@ function fixture() {
       updatedAt: new Date("2026-12-15T00:00:00.000Z"), createdBy: "lecturer-secret"
     }] };
   } };
-  const library = { async list(input) { calls.push({ libraryInput: input }); return { limit: Number(input.limit), items: [{ _id: "library-record-1", tenantId: "tenant-a", accessionNumber: "LIB-001", title: "Research Methods", creators: ["A. Scholar"], materialType: "book", isbn: "9780306406157", subjects: ["methodology"], publicationYear: 2024, status: "active", updatedAt: new Date("2026-12-20T12:00:00.000Z"), createdBy: "librarian-secret" }] }; } };\n  const mongo = { async withTransaction(operation) { return operation({}); } };
+  const library = { async list(input) { calls.push({ libraryInput: input }); return { limit: Number(input.limit), items: [{ _id: "library-record-1", tenantId: "tenant-a", accessionNumber: "LIB-001", title: "Research Methods", creators: ["A. Scholar"], materialType: "book", isbn: "9780306406157", subjects: ["methodology"], publicationYear: 2024, status: "active", updatedAt: new Date("2026-12-20T12:00:00.000Z"), createdBy: "librarian-secret" }] }; } };
+  const mongo = { async withTransaction(operation) { return operation({}); } };
   const outbox = { async append(event) { events.push(event); } };
   return {
     service: new AgentToolRegistryService(courses, curricula, calendars, organizations, gradebook, admissions, enrollments, learning, library, tenantContext, mongo, outbox),
