@@ -665,7 +665,6 @@ test("ULMS AI Lecturer receives a server-owned specialist prompt and only its gr
 
 test("every registered AI product receives only its declared tenant-safe read-only tools", async () => {
   const { AGENT_PRODUCT_PROFILE_IDS, getAgentProductProfile } = require("../dist/agent/agent-product-profiles");
-  const definitions = fixture().service;
   assert.equal(AGENT_PRODUCT_PROFILE_IDS.length, 10);
   for (const id of AGENT_PRODUCT_PROFILE_IDS) {
     const profile = getAgentProductProfile(id);
