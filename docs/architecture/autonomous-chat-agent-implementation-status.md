@@ -199,3 +199,8 @@ This checkpoint supplements the earlier implementation inventory; it does not su
 ### Explicit completion status
 
 ULMS AI is **not complete**. The ten product experiences and shared agent foundation are substantial merged work, but production provider activation, MAC/MAD operations, multi-provider routing, tenant quotas and rate-card cost controls, durable multi-message plans, secure multimodal ingestion, broader governed domain actions, live database/worker/identity provisioning, cross-tenant security acceptance and authenticated production end-to-end acceptance remain open. Keep `ULMS_AGENT_ENABLED=false` until the documented prerequisites and acceptance invariants are satisfied. No live provider execution or production deployment is claimed by this repository checkpoint.
+
+
+### Cross-repository parity work — 31 December 2026
+
+The original `helloinnovators4/ulms` repository has a separate AI runtime and provider gateway; it is not yet a byte-for-byte or feature-for-feature mirror of `developulms/ulms`. A focused parity change is under review in [helloinnovators4/ulms PR #518](https://github.com/helloinnovators4/ulms/pull/518): a process-local provider circuit breaker with bounded failure/cooldown settings, a single half-open recovery probe, cancellation-aware accounting, status visibility, regression tests and operational documentation. At this checkpoint, its CI jobs were queued/in progress; do not treat it as merged or accepted until all checks pass. This parity change does not close the larger repository reconciliation, MAC integration or live acceptance gaps.
