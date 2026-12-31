@@ -121,7 +121,7 @@ test("approved draft assignment executes once for its requester in the approved 
   await f.run("reviewer", ["agent.approval.review"], true, () =>
     f.service.decide(requested.id, "APPROVED", "Approved as an unpublished draft")
   );
-  const result = await f.run("requester", ["agent.approval.request", "learning.assignment.manage"], false, () =>
+  const result = await f.run("requester", ["agent.approval.request", "learning.assignment.manage"], true, () =>
     f.service.execute(requested.id)
   );
   assert.equal(result.status, "EXECUTED");
@@ -155,7 +155,11 @@ test("approved draft assignment execution is requester-only and rechecks current
     /unavailable, expired, or already executed/
   );
   await assert.rejects(
-    f.run("requester", ["agent.approval.request"], false, () => f.service.execute(requested.id)),
+    f.run("requester", ["agent.approval.request", "learning.assignment.manage"], false, () => f.service.execute(requested.id)),
+    /MFA verification is required/
+  );
+  await assert.rejects(
+    f.run("requester", ["agent.approval.request"], true, () => f.service.execute(requested.id)),
     /lacks a required permission/
   );
   assert.equal(f.approvals.rows[0].status, "APPROVED");
