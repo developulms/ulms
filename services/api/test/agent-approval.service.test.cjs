@@ -107,6 +107,11 @@ test("approved draft assignment executes once for its requester in the approved 
       }
     })
   );
+  assert.deepEqual(requested.actionPreview, {
+    courseOfferingId: "offering-1",
+    title: "Introduction to Algorithms",
+    instructions: "Prepare a short explanation of algorithmic complexity."
+  });
   await f.run("reviewer", ["agent.approval.review"], true, () =>
     f.service.decide(requested.id, "APPROVED", "Approved as an unpublished draft")
   );
