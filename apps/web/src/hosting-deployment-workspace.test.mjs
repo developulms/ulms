@@ -36,7 +36,7 @@ test("MAC hosting workspace reads the provider registry and only registers draft
 });
 
 test("Namecheap and Bluehost profiles declare static-site only resources", () => {
-  for (const providerId of ["namecheap", "bluehost"]) {
+  for (const providerId of ["namecheap", "bluehost", "hostinger"]) {
     const start = source.indexOf('id:"' + providerId + '"');
     assert.ok(start >= 0, "missing " + providerId + " profile");
     const profile = source.slice(start, source.indexOf("},", start) + 2);
@@ -45,7 +45,7 @@ test("Namecheap and Bluehost profiles declare static-site only resources", () =>
 });
 
 test("MAC provider catalogue covers all supported provider families", () => {
-  for (const providerId of ["aws", "azure", "gcp", "cloudflare", "vercel", "netlify", "github-pages", "namecheap", "bluehost", "render", "railway", "digitalocean"]) {
+  for (const providerId of ["aws", "azure", "gcp", "cloudflare", "vercel", "netlify", "github-pages", "namecheap", "bluehost", "hostinger", "render", "railway", "digitalocean"]) {
     assert.ok(source.includes('id:"' + providerId + '"'), "missing provider profile: " + providerId);
   }
 });
