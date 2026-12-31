@@ -88,7 +88,8 @@ test("AI product discovery reports live provider configuration without claiming 
   assert.match(workspace, /Not configured · AI execution is unavailable/);
   assert.match(workspace, /Status unavailable:/);
   assert.match(workspace, /does not verify provider reachability, worker health, product connectors or production readiness/);
-  assert.match(workspace, /window\.setInterval\(refresh, 15000\)/);\n  assert.match(workspace, /window\.clearInterval\(timer\)/);\n  assert.match(workspace, /return \(\) => \{ current = false; window\.clearInterval\(timer\); \}/);
+  assert.match(workspace, /window\.setInterval\(refresh, 15000\)/);
+  assert.match(workspace, /window\.clearInterval\(timer\)/);\n  assert.match(workspace, /return \(\) => \{ current = false; window\.clearInterval\(timer\); \}/);
 });
 
 
