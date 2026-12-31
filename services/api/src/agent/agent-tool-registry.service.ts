@@ -211,10 +211,29 @@ export class AgentToolRegistryService {
           limit: { type: "integer", minimum: 1, maximum: 50, default: 20 }
         }
       }
+    }, {
+      id: "learning.assignment.create_draft",
+      title: "Create a draft learning assignment",
+      description: "Create an unpublished draft assignment for an active course offering. This action always requires independent human approval and the requester must still hold learning.assignment.manage when it executes.",
+      sideEffect: true,
+      requiresApproval: true,
+      inputSchema: {
+        type: "object", additionalProperties: false,
+        required: ["courseOfferingId", "title", "instructions"],
+        properties: {
+          courseOfferingId: { type: "string", minLength: 1, maxLength: 128 },
+          title: { type: "string", minLength: 3, maxLength: 160 },
+          instructions: { type: "string", minLength: 1, maxLength: 4096 },
+          dueAt: { type: "string", format: "date-time" }
+        }
+      }
     }];
   }
 
   async execute(toolId: string, rawInput: unknown) {
+    if (toolId === "learning.assignment.create_draft") {
+      throw new BadRequestException("This side-effecting action must be requested, independently approved and executed through the approval workflow.");
+    }
     if (toolId === LIBRARY_CATALOG_SEARCH_TOOL_ID) {
       const input = inputRecord(rawInput);
       if (Object.keys(input).some(key => !["query", "materialType", "limit"].includes(key))) {

@@ -3,7 +3,7 @@ import type { AgentProductProfileId } from "./agent-product-profiles";
 
 export type AgentConversationStatus = "active" | "archived";
 export type AgentMessageRole = "user" | "assistant" | "tool";
-export type AgentApprovalStatus = "PENDING" | "APPROVED" | "REJECTED" | "EXPIRED";
+export type AgentApprovalStatus = "PENDING" | "APPROVED" | "REJECTED" | "EXPIRED" | "EXECUTED";
 
 export interface AgentApproval extends TenantOwnedDocument {
   _id: string;
@@ -20,6 +20,8 @@ export interface AgentApproval extends TenantOwnedDocument {
   decidedBy?: string;
   decidedAt?: Date;
   decisionReason?: string;
+  executedAt?: Date;
+  executedResourceId?: string;
 }
 
 export interface AgentUsageRecord extends TenantOwnedDocument {

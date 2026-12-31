@@ -46,7 +46,10 @@ test("Chat Agent exposes a separately permission-gated human approval review pan
   assert.match(workspace, /"\/agent\/approvals\/"\s*\+\s*encodeURIComponent\(approval\.id\)\s*\+\s*"\/decision"/);
   assert.match(workspace, /window\.confirm\(confirmation\)/);
   assert.match(workspace, /MFA required/);
-  assert.match(workspace, /this decision does not itself execute the action/);
+  assert.match(workspace, /approval itself does not execute the action/);
+  assert.match(workspace, /encodeURIComponent\(approval\.id\)\s*\+\s*"\/execute"/);
+  assert.match(workspace, /learning\.assignment\.create_draft/);
+  assert.match(workspace, /actionPreview/);
   assert.match(workspace, /isApprovalList\(result\)/);
 });
 

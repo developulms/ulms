@@ -7,6 +7,10 @@ import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { AgentApproval, AgentConversation } from "./agent.types";
 import { AgentToolRegistryService } from "./agent-tool-registry.service";
+import { LearningService } from "../learning/learning.service";
+import type { CreateLearningAssignmentInput } from "../learning/learning.types";
+
+const CREATE_DRAFT_ASSIGNMENT_TOOL_ID = "learning.assignment.create_draft";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const TOOL_ID = /^[a-z][a-z0-9_.-]{1,127}$/;
@@ -114,7 +118,16 @@ function approvalView(value: AgentApproval) {
     expiresAt: value.expiresAt.toISOString(),
     ...(value.decidedBy ? { decidedBy: value.decidedBy } : {}),
     ...(value.decidedAt ? { decidedAt: value.decidedAt.toISOString() } : {}),
-    ...(value.decisionReason ? { decisionReason: value.decisionReason } : {})
+    ...(value.decisionReason ? { decisionReason: value.decisionReason } : {}),
+    ...(value.executedAt ? { executedAt: value.executedAt.toISOString() } : {}),
+    ...(value.executedResourceId ? { executedResourceId: value.executedResourceId } : {}),
+    ...(value.toolId === CREATE_DRAFT_ASSIGNMENT_TOOL_ID ? {
+      actionPreview: {
+        courseOfferingId: typeof value.actionPayload.courseOfferingId === "string" ? value.actionPayload.courseOfferingId : "",
+        title: typeof value.actionPayload.title === "string" ? value.actionPayload.title : "",
+        instructions: typeof value.actionPayload.instructions === "string" ? value.actionPayload.instructions : ""
+      }
+    } : {})
   };
 }
 
@@ -126,7 +139,8 @@ export class AgentApprovalService {
     private readonly mongo: MongoService,
     private readonly outbox: OutboxWriter,
     private readonly authorization: AuthorizationService,
-    private readonly toolRegistry: AgentToolRegistryService
+    private readonly toolRegistry: AgentToolRegistryService,
+    private readonly learning: LearningService
   ) {}
 
   private get approvals() {
@@ -266,6 +280,79 @@ export class AgentApprovalService {
     const rows = await this.approvals.find({ requesterId: context.subjectId })
       .sort({ createdAt: -1, _id: -1 }).limit(boundedLimit).toArray();
     return rows.map(approvalView);
+  }
+
+  async execute(approvalId: string) {
+    const context = this.tenantContext.require();
+    this.authorization.assertCurrentAllowed(
+      { type: "agent-approval", tenantId: context.tenantId },
+      "agent.approval.request",
+      { requiredPermissions: ["agent.approval.request"] }
+    );
+    this.authorization.assertCurrentAllowed(
+      { type: "agent-approval", tenantId: context.tenantId },
+      "learning.assignment.manage",
+      { requiredPermissions: ["learning.assignment.manage"], requireMfa: true }
+    );
+    if (typeof approvalId !== "string" || !UUID.test(approvalId)) {
+      throw new BadRequestException("A valid approval identifier is required.");
+    }
+    const now = new Date();
+    let executed: AgentApproval | null = null;
+    let action: unknown;
+    await this.mongo.withTransaction(async session => {
+      const existing = await this.approvals.findOne({
+        _id: approvalId,
+        requesterId: context.subjectId,
+        status: "APPROVED",
+        expiresAt: { $gt: now }
+      }, session);
+      if (!existing || !existing.decidedBy || existing.decidedBy === existing.requesterId) {
+        throw new ConflictException("The independently approved action is unavailable, expired, or already executed.");
+      }
+      if (existing.toolId !== CREATE_DRAFT_ASSIGNMENT_TOOL_ID) {
+        throw new ForbiddenException("This approved action has no enabled execution handler.");
+      }
+      const serialized = JSON.stringify(existing.actionPayload);
+      const digest = createHash("sha256").update(serialized, "utf8").digest("hex");
+      if (digest !== existing.payloadDigest) {
+        throw new ConflictException("The approved action payload failed integrity verification.");
+      }
+      // The assignment write, one-time approval transition and outbox events
+      // share one replica-set transaction. A failed write cannot burn approval.
+      action = await this.learning.createAssignmentWithinTransaction(
+        existing.actionPayload as unknown as CreateLearningAssignmentInput,
+        session
+      );
+      const resourceId = (action as { _id?: unknown })?._id;
+      if (typeof resourceId !== "string" || !resourceId) {
+        throw new ConflictException("The approved action did not return a valid institutional resource identifier.");
+      }
+      const result = await this.approvals.updateOne(
+        { _id: approvalId, requesterId: context.subjectId, status: "APPROVED", expiresAt: { $gt: now }, payloadDigest: digest },
+        { $set: { status: "EXECUTED", executedAt: now, executedResourceId: resourceId, updatedAt: now } },
+        session
+      );
+      if (result.matchedCount !== 1) throw new ConflictException("The approval changed concurrently; no action was committed.");
+      executed = { ...existing, status: "EXECUTED", executedAt: now, executedResourceId: resourceId, updatedAt: now };
+      await this.outbox.append({
+        eventType: "agent.approval.executed",
+        schemaVersion: 1,
+        aggregateType: "agent_approval",
+        aggregateId: approvalId,
+        payload: {
+          approvalId,
+          conversationId: existing.conversationId,
+          requesterId: existing.requesterId,
+          reviewerId: existing.decidedBy,
+          toolId: existing.toolId,
+          payloadDigest: digest,
+          resourceId
+        }
+      }, session);
+    });
+    if (!executed) throw new ConflictException("The approved action could not be committed.");
+    return { ...approvalView(executed), action };
   }
 
   async decide(approvalId: string, decision: "APPROVED" | "REJECTED", reason?: string) {

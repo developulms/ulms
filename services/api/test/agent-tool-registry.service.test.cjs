@@ -110,10 +110,28 @@ function fixture() {
 test("agent tool registry exposes explicitly registered read-only academic tools", () => {
   const f = fixture();
   const tools = f.service.listTools();
-  assert.equal(tools.length, 12);
+  assert.equal(tools.length, 13);
   assert.equal(tools[0].id, "academic.courses.list");
   assert.equal(tools[0].sideEffect, false);
   assert.equal(tools[0].inputSchema.additionalProperties, false);
+});
+
+test("agent tool registry exposes draft assignment creation only as an independently approved side effect", async () => {
+  const f = fixture();
+  const tool = f.service.listTools().find(candidate => candidate.id === "learning.assignment.create_draft");
+  assert.ok(tool);
+  assert.equal(tool.sideEffect, true);
+  assert.equal(tool.requiresApproval, true);
+  assert.deepEqual(tool.inputSchema.required, ["courseOfferingId", "title", "instructions"]);
+  assert.equal(f.service.isApprovalRequired("learning.assignment.create_draft"), true);
+  assert.equal(f.service.isApprovalRequired("learning.assignments.list"), false);
+  await assert.rejects(
+    f.service.execute("learning.assignment.create_draft", {
+      courseOfferingId: "offering-1", title: "Draft", instructions: "Instructions"
+    }),
+    /must be requested, independently approved and executed through the approval workflow/
+  );
+  assert.equal(f.events.length, 0);
 });
 
 test("academic course tool validates input and delegates to the domain authorization boundary", async () => {

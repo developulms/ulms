@@ -57,11 +57,13 @@ type Approval = {
   toolId: string;
   summary: string;
   requesterId: string;
-  status: "PENDING" | "APPROVED" | "REJECTED" | "EXPIRED";
+  status: "PENDING" | "APPROVED" | "REJECTED" | "EXPIRED" | "EXECUTED";
   createdAt: string;
   expiresAt: string;
   decidedAt?: string;
   decisionReason?: string;
+  executedResourceId?: string;
+  actionPreview?: { courseOfferingId: string; title: string; instructions: string };
 };
 
 function isConversation(value: unknown): value is Conversation {
@@ -135,8 +137,13 @@ function isApproval(value: unknown): value is Approval {
   return typeof item.id === "string" && typeof item.conversationId === "string" &&
     typeof item.toolId === "string" && typeof item.summary === "string" &&
     typeof item.requesterId === "string" &&
-    ["PENDING", "APPROVED", "REJECTED", "EXPIRED"].includes(String(item.status)) &&
-    typeof item.createdAt === "string" && typeof item.expiresAt === "string";
+    ["PENDING", "APPROVED", "REJECTED", "EXPIRED", "EXECUTED"].includes(String(item.status)) &&
+    typeof item.createdAt === "string" && typeof item.expiresAt === "string" &&
+    (item.executedResourceId === undefined || typeof item.executedResourceId === "string") &&
+    (item.actionPreview === undefined || (!!item.actionPreview && typeof item.actionPreview === "object" &&
+      typeof (item.actionPreview as Record<string, unknown>).courseOfferingId === "string" &&
+      typeof (item.actionPreview as Record<string, unknown>).title === "string" &&
+      typeof (item.actionPreview as Record<string, unknown>).instructions === "string"));
 }
 function isApprovalList(value: unknown): value is Approval[] {
   return Array.isArray(value) && value.every(isApproval);
@@ -161,6 +168,10 @@ export default function ChatAgentWorkspace({ request, stream, product }: { reque
   const [approvalQueueStale, setApprovalQueueStale] = useState(false);
   const [approvalBusyId, setApprovalBusyId] = useState<string | null>(null);
   const [approvalNotice, setApprovalNotice] = useState("");
+  const [assignmentOfferingId, setAssignmentOfferingId] = useState("");
+  const [assignmentTitle, setAssignmentTitle] = useState("");
+  const [assignmentInstructions, setAssignmentInstructions] = useState("");
+  const [assignmentBusy, setAssignmentBusy] = useState(false);
   const [memoryEnabled, setMemoryEnabled] = useState(false);
   const [memories, setMemories] = useState<AgentMemory[]>([]);
   const [memoryDraft, setMemoryDraft] = useState("");
@@ -479,7 +490,7 @@ export default function ChatAgentWorkspace({ request, stream, product }: { reque
 
   async function decideApproval(approval: Approval, decision: "APPROVED" | "REJECTED") {
     const confirmation = decision === "APPROVED"
-      ? "Approve this proposed action? Approval authorizes a registered worker to consume it once; this decision does not itself execute the action."
+      ? "Approve this proposed action? The original requester may execute it once after current authorization is checked again; approval itself does not execute the action."
       : "Reject this proposed action?";
     if (!window.confirm(confirmation)) return;
     setApprovalBusyId(approval.id);
@@ -498,6 +509,46 @@ export default function ChatAgentWorkspace({ request, stream, product }: { reque
     } finally {
       setApprovalBusyId(null);
     }
+  }
+
+  async function requestDraftAssignment(event: FormEvent) {
+    event.preventDefault();
+    if (!activeId || assignmentBusy || !assignmentOfferingId.trim() || !assignmentTitle.trim() || !assignmentInstructions.trim()) return;
+    setAssignmentBusy(true); setMyApprovalError(""); setApprovalNotice("");
+    try {
+      const result: unknown = await request<unknown>("/agent/approvals", {
+        method: "POST",
+        body: JSON.stringify({
+          conversationId: activeId,
+          toolId: "learning.assignment.create_draft",
+          summary: "Create draft assignment: " + assignmentTitle.trim(),
+          arguments: {
+            courseOfferingId: assignmentOfferingId.trim(),
+            title: assignmentTitle.trim(),
+            instructions: assignmentInstructions.trim()
+          }
+        })
+      });
+      if (!isApproval(result)) throw new Error("The approval request response failed integrity validation.");
+      setAssignmentTitle(""); setAssignmentInstructions("");
+      await loadMyApprovals();
+      setApprovalNotice("Draft assignment request submitted for independent MFA-protected review. No assignment has been created yet.");
+    } catch (reason) {
+      setMyApprovalError(reason instanceof Error ? reason.message : "Unable to request draft assignment approval.");
+    } finally { setAssignmentBusy(false); }
+  }
+
+  async function executeApprovedAssignment(approval: Approval) {
+    if (approval.status !== "APPROVED" || approval.toolId !== "learning.assignment.create_draft") return;
+    if (!window.confirm("Execute this approved action now? It will create an unpublished draft assignment, not publish it.")) return;
+    setApprovalBusyId(approval.id); setMyApprovalError(""); setApprovalNotice("");
+    try {
+      await request<unknown>("/agent/approvals/" + encodeURIComponent(approval.id) + "/execute", { method: "POST" });
+      await loadMyApprovals();
+      setApprovalNotice("Approved draft assignment created. It remains unpublished and requires normal institutional review before publication.");
+    } catch (reason) {
+      setMyApprovalError(reason instanceof Error ? reason.message : "Unable to execute the approved draft assignment.");
+    } finally { setApprovalBusyId(null); }
   }
 
   const activeConversation = conversations.find(item => item.id === activeId);
@@ -590,20 +641,32 @@ export default function ChatAgentWorkspace({ request, stream, product }: { reque
         </>}
       {usageError && <p className="muted" role="status">{usageError}</p>}
     </section>
-    <div className="agent-runtime-notice"><b>{messages.some(item => item.role === "assistant") ? "Runtime status: assistant response received." : "Runtime status: conversation storage active · agent execution depends on provider and worker configuration."}</b><p>Provider availability: {runtimeStatus ? !runtimeStatus.configured ? "not configured" : runtimeStatus.circuit.state === "open" ? "temporarily unavailable · retry in " + Math.ceil(runtimeStatus.circuit.retryAfterMs / 1000) + "s" : runtimeStatus.circuit.state === "half-open" ? "recovering · one recovery probe may proceed" : "available" : "checking"}.</p>{runtimeStatusError && <small>{runtimeStatusError}</small>}<p>Cancellation is cooperative: the worker checks before each model round, tool call and final commit. Provider token deltas are checkpointed and displayed while the worker is active; reconnect restores the latest saved partial response. Authenticated persisted-message replay is available; full multi-message plan orchestration remains a subsequent delivery gate. Persistent memory is opt-in, and sensitive writes remain disabled until approval consumption is connected to registered write adapters. The interface does not simulate an AI response.</p></div>
+    <div className="agent-runtime-notice"><b>{messages.some(item => item.role === "assistant") ? "Runtime status: assistant response received." : "Runtime status: conversation storage active · agent execution depends on provider and worker configuration."}</b><p>Provider availability: {runtimeStatus ? !runtimeStatus.configured ? "not configured" : runtimeStatus.circuit.state === "open" ? "temporarily unavailable · retry in " + Math.ceil(runtimeStatus.circuit.retryAfterMs / 1000) + "s" : runtimeStatus.circuit.state === "half-open" ? "recovering · one recovery probe may proceed" : "available" : "checking"}.</p>{runtimeStatusError && <small>{runtimeStatusError}</small>}<p>Cancellation is cooperative: the worker checks before each model round, tool call and final commit. Provider token deltas are checkpointed and displayed while the worker is active; reconnect restores the latest saved partial response. Authenticated persisted-message replay is available; full multi-message plan orchestration remains a subsequent delivery gate. Persistent memory is opt-in. The Lecturer workspace can request one narrowly scoped, independently approved draft-assignment operation; publication and other institutional writes remain disabled. The interface does not simulate an AI response.</p></div>
+    {product?.id === "lecturer" && <section className="agent-approval-review" aria-labelledby="agent-draft-assignment-heading">
+      <div className="agent-approval-heading"><div><h3 id="agent-draft-assignment-heading">Request a draft assignment</h3><p>Submits an unpublished assignment draft for separate MFA-protected review. Your assignment-management permission is checked again at execution.</p></div></div>
+      <form className="agent-memory-form" onSubmit={requestDraftAssignment}>
+        <label htmlFor="agent-assignment-offering">Course offering ID</label>
+        <input id="agent-assignment-offering" value={assignmentOfferingId} maxLength={128} onChange={event => setAssignmentOfferingId(event.target.value)} placeholder="Institutional course offering ID" required />
+        <label htmlFor="agent-assignment-title">Assignment title</label>
+        <input id="agent-assignment-title" value={assignmentTitle} maxLength={160} onChange={event => setAssignmentTitle(event.target.value)} placeholder="Draft assignment title" required />
+        <label htmlFor="agent-assignment-instructions">Instructions</label>
+        <textarea id="agent-assignment-instructions" value={assignmentInstructions} maxLength={4096} rows={3} onChange={event => setAssignmentInstructions(event.target.value)} placeholder="Draft instructions for learners" required />
+        <button className="btn primary" type="submit" disabled={assignmentBusy || !activeId || !assignmentOfferingId.trim() || assignmentTitle.trim().length < 3 || !assignmentInstructions.trim()}>{assignmentBusy ? "Submitting…" : "Request independent approval"}</button>
+      </form>
+    </section>}
     <section className="agent-approval-review" aria-labelledby="agent-my-approval-heading">
-      <div className="agent-approval-heading"><div><h3 id="agent-my-approval-heading">My action requests</h3><p>Request status refreshes automatically. Approval authorizes a future registered worker action; it does not confirm execution.</p></div></div>
+      <div className="agent-approval-heading"><div><h3 id="agent-my-approval-heading">My action requests</h3><p>Request status refreshes automatically. Approved actions can be executed only by their original requester; execution is recorded separately from approval.</p></div></div>
       {myApprovalLoading
         ? <p className="muted" role="status">Loading your approval requests…</p>
         : myApprovalError && <p className="muted" role="status">{myApprovalError}{myApprovals.length > 0 ? " Previously loaded results are retained." : ""}</p>}
       {!myApprovalLoading && myApprovals.length === 0 && !myApprovalError
         ? <p className="muted">You have no recent approval requests.</p>
         : !myApprovalLoading && myApprovals.length > 0 && <div className="agent-approval-list">{myApprovals.map(item => <article className="agent-approval-card" key={item.id}>
-            <div><b>{item.summary}</b><small>{item.toolId} · Requested {new Date(item.createdAt).toLocaleString()}</small><small>Status: <strong>{item.status}</strong>{item.decidedAt ? " · Decided " + new Date(item.decidedAt).toLocaleString() : ""}</small>{item.decisionReason && <small>Reviewer note: {item.decisionReason}</small>}</div>
+            <div><b>{item.summary}</b><small>{item.toolId} · Requested {new Date(item.createdAt).toLocaleString()}</small><small>Status: <strong>{item.status}</strong>{item.decidedAt ? " · Decided " + new Date(item.decidedAt).toLocaleString() : ""}</small>{item.decisionReason && <small>Reviewer note: {item.decisionReason}</small>}{item.executedResourceId && <small>Created resource: {item.executedResourceId}</small>}</div>{item.status === "APPROVED" && item.toolId === "learning.assignment.create_draft" && <button type="button" className="btn primary" disabled={approvalBusyId !== null} onClick={() => void executeApprovedAssignment(item)}>{approvalBusyId === item.id ? "Executing…" : "Execute approved draft"}</button>}
           </article>)}</div>}
     </section>
     <section className="agent-approval-review" aria-labelledby="agent-approval-heading">
-      <div className="agent-approval-heading"><div><h3 id="agent-approval-heading">Pending action approvals</h3><p>Independent review is required before approved actions can be consumed by a worker.</p></div><span className="pill">MFA required</span></div>
+      <div className="agent-approval-heading"><div><h3 id="agent-approval-heading">Pending action approvals</h3><p>Independent review is required before the original requester can execute an action.</p></div><span className="pill">MFA required</span></div>
       {approvalQueueLoading
         ? <p className="muted" role="status">Loading pending approvals…</p>
         : <>
@@ -611,7 +674,7 @@ export default function ChatAgentWorkspace({ request, stream, product }: { reque
           {approvals.length === 0
             ? !approvalAccessError && <p className="muted">No pending approvals are assigned to your current review permissions.</p>
             : <div className="agent-approval-list">{approvals.map(approval => <article className="agent-approval-card" key={approval.id}>
-              <div><b>{approval.summary}</b><small>{approval.toolId} · Requested by {approval.requesterId}</small><small>Requested {new Date(approval.createdAt).toLocaleString()}</small><small>Expires {new Date(approval.expiresAt).toLocaleString()}</small></div>
+              <div><b>{approval.summary}</b><small>{approval.toolId} · Requested by {approval.requesterId}</small><small>Requested {new Date(approval.createdAt).toLocaleString()}</small><small>Expires {new Date(approval.expiresAt).toLocaleString()}</small>{approval.actionPreview && <div className="agent-action-preview"><small>Course offering: {approval.actionPreview.courseOfferingId}</small><small>Title: {approval.actionPreview.title}</small><p>{approval.actionPreview.instructions.slice(0, 1000)}{approval.actionPreview.instructions.length > 1000 ? "…" : ""}</p></div>}</div>
               <div className="agent-approval-actions">
                 <button type="button" className="btn primary" disabled={approvalBusyId !== null || approvalQueueStale} onClick={() => void decideApproval(approval, "APPROVED")}>{approvalBusyId === approval.id ? "Saving…" : "Approve"}</button>
                 <button type="button" className="btn" disabled={approvalBusyId !== null || approvalQueueStale} onClick={() => void decideApproval(approval, "REJECTED")}>Reject</button>

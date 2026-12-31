@@ -123,24 +123,29 @@ export class LearningService {
     return {items:items.map(x=>this.assignmentProjection(x)),limit:100};
   }
   async createAssignment(input:CreateLearningAssignmentInput){
+    return this.mongo.withTransaction(async session =>
+      this.createAssignmentWithinTransaction(input, session)
+    );
+  }
+  /** Create a draft assignment inside an existing approval transaction. The caller must
+   * persist the approval execution state in the same MongoDB transaction. */
+  async createAssignmentWithinTransaction(input:CreateLearningAssignmentInput,session:ClientSession){
     if(!input||typeof input!=="object"||Object.keys(input).some(k=>!["courseOfferingId","title","instructions","dueAt"].includes(k))||
       typeof input.title!=="string"||input.title.trim().length<3||input.title.trim().length>160||
       typeof input.instructions!=="string"||input.instructions.trim().length<1||input.instructions.trim().length>10000||
       (input.dueAt!==undefined&&(typeof input.dueAt!=="string"||!Number.isFinite(Date.parse(input.dueAt)))))throw new BadRequestException("Provide a course offering, title, instructions and a valid optional due date.");
     this.assertId(input.courseOfferingId,"course offering identifier");const c=this.tenant.require();
-    return this.mongo.withTransaction(async s=>{
-      const offering=await this.resources.findOne({resourceType:"course_offering",resourceId:input.courseOfferingId,status:"active"},s);
-      if(!offering)throw new NotFoundException("An active course offering in this tenant is required.");
-      this.auth.assertCurrentAllowed(
-        {type:"course-offering",id:offering.resourceId,tenantId:c.tenantId,attributes:{status:offering.status}},
-        "learning.assignment.manage",
-        {requiredPermissions:["learning.assignment.manage"],conditions:[{path:"resource.attributes.status",operator:"equals",value:"active"}]}
-      );
-      const now=new Date();const doc:LearningAssignmentDocument={_id:randomUUID(),tenantId:c.tenantId,courseOfferingId:input.courseOfferingId,title:input.title.trim(),instructions:input.instructions.trim(),...(input.dueAt?{dueAt:new Date(input.dueAt)}:{}),status:"draft",createdBy:c.subjectId,createdAt:now,updatedAt:now};
-      await this.assignments.insertOne(doc,s);
-      await this.outbox.append({eventType:"learning.assignment.created",schemaVersion:1,aggregateType:"learning-assignment",aggregateId:doc._id,payload:{courseOfferingId:doc.courseOfferingId,actorSubjectId:c.subjectId}},s);
-      return this.assignmentProjection(doc);
-    });
+    const offering=await this.resources.findOne({resourceType:"course_offering",resourceId:input.courseOfferingId,status:"active"},session);
+    if(!offering)throw new NotFoundException("An active course offering in this tenant is required.");
+    this.auth.assertCurrentAllowed(
+      {type:"course-offering",id:offering.resourceId,tenantId:c.tenantId,attributes:{status:offering.status}},
+      "learning.assignment.manage",
+      {requiredPermissions:["learning.assignment.manage"],conditions:[{path:"resource.attributes.status",operator:"equals",value:"active"}]}
+    );
+    const now=new Date();const doc:LearningAssignmentDocument={_id:randomUUID(),tenantId:c.tenantId,courseOfferingId:input.courseOfferingId,title:input.title.trim(),instructions:input.instructions.trim(),...(input.dueAt?{dueAt:new Date(input.dueAt)}:{}),status:"draft",createdBy:c.subjectId,createdAt:now,updatedAt:now};
+    await this.assignments.insertOne(doc,session);
+    await this.outbox.append({eventType:"learning.assignment.created",schemaVersion:1,aggregateType:"learning-assignment",aggregateId:doc._id,payload:{courseOfferingId:doc.courseOfferingId,actorSubjectId:c.subjectId}},session);
+    return this.assignmentProjection(doc);
   }
   async publishAssignment(id:string){
     this.assertId(id,"assignment identifier");const c=this.tenant.require();
