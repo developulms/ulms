@@ -115,7 +115,7 @@ test("the frontend exposes exactly the same specialist product IDs as the server
     assert.equal(frontend.split(`id: "${id}"`).length - 1, 1,
       "the frontend must expose exactly one workspace for server product " + id);
   }
-  const frontendProductIds = [...frontend.matchAll(/\\n    id: "([a-z]+)", name:/g)].map(match => match[1]);
+  const frontendProductIds = [...frontend.matchAll(/\bid: "([a-z]+)", name:/g)].map(match => match[1]);
   assert.deepEqual(frontendProductIds, registeredIds,
     "frontend and backend specialist product registries must remain in the same order");
 });
