@@ -23,6 +23,8 @@ test("Chat Agent does not fabricate assistant output while provider execution is
   assert.match(workspace, /agent execution depends on provider and worker configuration/);
   assert.match(workspace, /does not simulate an AI response/);
   assert.match(workspace, /Waiting for the configured agent worker to process it/);
+  assert.match(workspace, /Your message is saved\. Waiting for the configured agent worker to process it\./);
+  assert.doesNotMatch(workspace, /Your message is saved and the configured ULMS AI provider has processed the request\./);
 });
 
 test("Chat Agent ignores stale message loads after conversation changes or polling cleanup", () => {
