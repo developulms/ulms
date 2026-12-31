@@ -8,7 +8,7 @@ export class AgentModelStatusController {
   constructor(private readonly gateway: AgentModelGateway) {}
 
   @Get()
-  @ApiOperation({ summary: "Read the authenticated agent provider availability and circuit status" })
+  @ApiOperation({ summary: "Read the authenticated agent provider configuration and circuit-breaker state" })
   status() {
     return {
       configured: this.gateway.isConfigured,

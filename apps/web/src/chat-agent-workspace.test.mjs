@@ -96,12 +96,14 @@ test("Chat Agent shows only authenticated personal provider token usage and does
 });
 
 
-test("Chat Agent displays authenticated provider circuit availability and recovery status", () => {
+test("Chat Agent reports provider configuration and circuit state without claiming live reachability", () => {
   assert.match(workspace, /request<unknown>\("\/agent\/status"\)/);
   assert.match(workspace, /isAgentRuntimeStatus\(result\)/);
   assert.match(workspace, /runtimeStatus\.circuit\.state === "open"/);
   assert.match(workspace, /runtimeStatus\.circuit\.state === "half-open"/);
-  assert.match(workspace, /Provider availability:/);
+  assert.match(workspace, /Provider configuration:/);
+  assert.match(workspace, /provider reachability not verified/);
+  assert.doesNotMatch(workspace, /Provider availability:.*"available"/);
 });
 
 
