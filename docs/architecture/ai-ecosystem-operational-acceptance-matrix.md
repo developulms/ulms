@@ -84,6 +84,17 @@ A workstream may be marked complete only when its code, tests, documentation, op
 6. Complete authenticated frontend journeys for all ten products and expose truthful capability, permission, provider and worker states.
 7. Provision deployment identities/secrets and migrations, then execute live end-to-end, cross-tenant denial, failure/recovery and rollback acceptance.
 
+
+### Confirmed MAC persistence contract mismatch
+
+The existing MongoDB migration contract and the newer provider-policy contract are not yet directly compatible:
+
+- Migrations `0058` and `0067` define `platform_configurations` as one record per `configKey` and revision, with `scope`, `tenantId`, `value`, `isCurrent`, `createdBy`, `changeReason` and `createdAt`.
+- The provider policy in PR #1393 validates a configuration-set envelope containing `configSetId`, `revisionId`, `revision`, environment, Vercel references, actor/approver metadata and a bounded `values[]` collection of public values or secret references.
+- The policy's envelope is not the persisted document shape in migrations `0058`/`0067`. A controller must not simply write the policy object into `platform_configurations`; doing so would conflict with the strict MongoDB validator and leave current-revision semantics ambiguous.
+
+Before implementing the API, choose and document one canonical aggregate model: either a versioned configuration-set collection with atomic child/value records, or a deterministic mapping from each policy envelope into the existing per-key revision schema. In either case, define uniqueness, optimistic concurrency, atomic promotion of current revisions, environment/scope constraints, secret-reference storage, and migration/backfill behavior. Add migration tests against both a clean database and a database containing existing configuration records. This is a real integration blocker, not a cosmetic documentation difference.
+
 ## Verification record
 
 - Primary repository PR #1417: five exact-head workflows passed on commit `fb405d393c61cf8dc75c3453d76e09d6946f1206`; PR remains draft.
