@@ -675,3 +675,20 @@ test("every registered AI product receives only its declared tenant-safe read-on
   }
   assert.equal(getAgentProductProfile("root-admin"), undefined);
 });
+
+
+test("every specialist AI product allowlist maps to a registered worker tool", () => {
+  const { AGENT_PRODUCT_PROFILE_IDS, getAgentProductProfile } = require("../dist/agent/agent-product-profiles");
+  const { AgentWorkerToolExecutorService } = require("../dist/agent/agent-worker-tool-executor.service");
+  const executor = new AgentWorkerToolExecutorService({}, {}, {}, {}, {}, {});
+  const registered = new Set(executor.definitions().map(item => item.function.name));
+  assert.equal(AGENT_PRODUCT_PROFILE_IDS.length, 10);
+  for (const productId of AGENT_PRODUCT_PROFILE_IDS) {
+    const profile = getAgentProductProfile(productId);
+    assert.ok(profile, `missing AI product profile: ${productId}`);
+    assert.ok(profile.allowedToolIds.length > 0, `empty tool allowlist: ${productId}`);
+    for (const toolId of profile.allowedToolIds) {
+      assert.ok(registered.has(toolId), `${productId} references unregistered worker tool: ${toolId}`);
+    }
+  }
+});
