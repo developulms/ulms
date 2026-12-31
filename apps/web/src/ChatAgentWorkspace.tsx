@@ -490,7 +490,7 @@ export default function ChatAgentWorkspace({ request, stream, product }: { reque
 
   async function decideApproval(approval: Approval, decision: "APPROVED" | "REJECTED") {
     const confirmation = decision === "APPROVED"
-      ? "Approve this proposed action? Approval authorizes a registered worker to consume it once; this decision does not itself execute the action."
+      ? "Approve this proposed action? The original requester may execute it once after current authorization is checked again; approval itself does not execute the action."
       : "Reject this proposed action?";
     if (!window.confirm(confirmation)) return;
     setApprovalBusyId(approval.id);
@@ -650,7 +650,7 @@ export default function ChatAgentWorkspace({ request, stream, product }: { reque
         <label htmlFor="agent-assignment-title">Assignment title</label>
         <input id="agent-assignment-title" value={assignmentTitle} maxLength={160} onChange={event => setAssignmentTitle(event.target.value)} placeholder="Draft assignment title" required />
         <label htmlFor="agent-assignment-instructions">Instructions</label>
-        <textarea id="agent-assignment-instructions" value={assignmentInstructions} maxLength={10000} rows={3} onChange={event => setAssignmentInstructions(event.target.value)} placeholder="Draft instructions for learners" required />
+        <textarea id="agent-assignment-instructions" value={assignmentInstructions} maxLength={4096} rows={3} onChange={event => setAssignmentInstructions(event.target.value)} placeholder="Draft instructions for learners" required />
         <button className="btn primary" type="submit" disabled={assignmentBusy || !activeId || !assignmentOfferingId.trim() || assignmentTitle.trim().length < 3 || !assignmentInstructions.trim()}>{assignmentBusy ? "Submitting…" : "Request independent approval"}</button>
       </form>
     </section>}
@@ -666,7 +666,7 @@ export default function ChatAgentWorkspace({ request, stream, product }: { reque
           </article>)}</div>}
     </section>
     <section className="agent-approval-review" aria-labelledby="agent-approval-heading">
-      <div className="agent-approval-heading"><div><h3 id="agent-approval-heading">Pending action approvals</h3><p>Independent review is required before approved actions can be consumed by a worker.</p></div><span className="pill">MFA required</span></div>
+      <div className="agent-approval-heading"><div><h3 id="agent-approval-heading">Pending action approvals</h3><p>Independent review is required before the original requester can execute an action.</p></div><span className="pill">MFA required</span></div>
       {approvalQueueLoading
         ? <p className="muted" role="status">Loading pending approvals…</p>
         : <>
