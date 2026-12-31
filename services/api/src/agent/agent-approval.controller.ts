@@ -45,6 +45,12 @@ export class AgentApprovalController {
     });
   }
 
+  @Post(":approvalId/execute")
+  @ApiOperation({ summary: "Execute the requester's independently approved draft assignment with current authorization" })
+  execute(@Param("approvalId") approvalId: string) {
+    return this.approvals.execute(approvalId);
+  }
+
   @Post(":approvalId/decision")
   @ApiOperation({ summary: "Approve or reject a pending agent action with MFA and separation of duties" })
   decide(@Param("approvalId") approvalId: string, @Body() body: unknown) {
