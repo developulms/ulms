@@ -1,5 +1,5 @@
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
-const SECRET_REFERENCE = /^secret:\/\/[A-Za-z0-9][A-Za-z0-9._/-]*$/;
+const SECRET_REFERENCE = /^secret:\/\/[A-Za-z0-9][A-Za-z0-9._/-]*$/;\n\nfunction validSecretReference(value: unknown): value is string {\n  if (typeof value !== "string" || value.length > 512 || !SECRET_REFERENCE.test(value)) return false;\n  const path = value.slice("secret://".length).split("/");\n  return path.length >= 2 && path.every(segment => segment.length > 0 && segment !== "." && segment !== "..");\n}
 const ENVIRONMENTS = new Set(["development", "preview", "production"]);
 const FIELDS = new Set([
   "environment", "provider", "baseUrl", "secretReference", "model",
@@ -46,7 +46,7 @@ export function createAiProviderConfiguration(input: unknown, now: Date = new Da
   if (endpoint.protocol !== "https:" || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) {
     throw new TypeError("AI provider endpoint must use HTTPS without embedded credentials, query or fragment.");
   }
-  if (typeof value.secretReference !== "string" || !SECRET_REFERENCE.test(value.secretReference) || value.secretReference.includes("..")) {
+  if (!validSecretReference(value.secretReference)) {
     throw new TypeError("AI provider credentials must use a valid secret-manager reference.");
   }
   if (typeof value.model !== "string" || value.model.trim() !== value.model || value.model.length < 1 || value.model.length > 128 ||
