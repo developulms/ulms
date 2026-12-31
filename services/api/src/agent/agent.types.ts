@@ -1,4 +1,5 @@
 import { TenantOwnedDocument } from "../tenancy/tenant-mongo-collection";
+import type { AgentProductProfileId } from "./agent-product-profiles";
 
 export type AgentConversationStatus = "active" | "archived";
 export type AgentMessageRole = "user" | "assistant" | "tool";
@@ -41,6 +42,7 @@ export interface AgentConversation extends TenantOwnedDocument {
   _id: string;
   ownerId: string;
   title: string;
+  productId?: AgentProductProfileId;
   status: AgentConversationStatus;
   messageCount: number;
   createdAt: Date;
@@ -85,6 +87,7 @@ export interface AgentMessage extends TenantOwnedDocument {
 export interface AgentConversationSummary {
   id: string;
   title: string;
+  productId?: AgentProductProfileId;
   status: AgentConversationStatus;
   messageCount: number;
   createdAt: string;
@@ -105,6 +108,7 @@ export function conversationSummary(value: AgentConversation): AgentConversation
   return {
     id: value._id,
     title: value.title,
+    ...(value.productId ? { productId: value.productId } : {}),
     status: value.status,
     messageCount: value.messageCount,
     createdAt: value.createdAt.toISOString(),
