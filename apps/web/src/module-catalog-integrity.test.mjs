@@ -72,7 +72,7 @@ test("the frontend traceability matrix mirrors every canonical module and regist
     assert.equal(name, canonical[2], id + " name");
     assert.equal(workstream, canonical[1], id + " workstream");
     assert.equal(status, canonical[4], id + " status");
-    assert.equal(route.replaceAll(String.fromCharCode(96), ""), getModuleWorkspaceRoute(workstream), id + " route");
+    assert.equal(route.replaceAll(String.fromCharCode(96), ""), getModuleWorkspaceRoute(workstream, id), id + " route");
     const matrixDependencies = dependencyText === "—" || !dependencyText
       ? []
       : dependencyText.split(",").map(value => value.trim()).sort();
@@ -125,6 +125,7 @@ test("the live-acceptance register mirrors canonical identity, workstream, depen
     const canonicalDependencies = canonical[3] === "—" || !canonical[3] ? [] : canonical[3].split(",").map(value => value.trim()).sort();
     assert.deepEqual(dependencies, canonicalDependencies, id + " dependencies");
     assert.ok(route, id + " must identify its workspace route");
+    assert.equal(route, getModuleWorkspaceRoute(workstream, id), id + " live acceptance route");
     assert.ok(acceptance.startsWith("Not verified"), id + " must remain evidence-gated");
   }
   assert.equal(liveAcceptanceRows.filter(row => row[5] === "In progress").length, 91);
