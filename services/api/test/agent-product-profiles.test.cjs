@@ -88,3 +88,18 @@ test("learner-facing products cannot read other students' submissions or staff g
   }
   assert.ok(getAgentProductProfile("support").allowedToolIds.includes("learning.assignments.mine.list"));
 });
+
+
+test("every specialist product grant resolves to a registered worker-executable tool", () => {
+  const { AgentWorkerToolExecutorService } = require("../dist/agent/agent-worker-tool-executor.service");
+  // definitions() is intentionally pure; no database, identity or worker service
+  // is needed to verify that the product registry and execution registry agree.
+  const executor = new AgentWorkerToolExecutorService();
+  const executableIds = new Set(executor.definitions().map(item => item.function.name));
+  for (const profile of listAgentProductProfiles()) {
+    for (const toolId of profile.allowedToolIds) {
+      assert.ok(executableIds.has(toolId),
+        profile.id + " grants " + toolId + " but the worker executor does not register it");
+    }
+  }
+});
