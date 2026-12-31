@@ -67,6 +67,7 @@ import { academicGradebookScoreHistoryMigration } from "./0066-gradebook-score-h
 import { platformConfigurationJsonValueMigration } from "./0067-platform-configuration-json-values";
 import { financeFeeSchedulesMigration } from "./0068-finance-fee-schedules";
 import { financeStudentLedgersMigration } from "./0069-finance-student-ledgers";
+import { agentProductProfilesMigration } from "./0070-agent-product-profiles";
 import { UlmsMigration } from "./migration.types";
 
 export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
