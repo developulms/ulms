@@ -132,7 +132,7 @@ test("approved draft assignment executes once for its requester in the approved 
   assert.equal(f.events.at(-1).eventType, "agent.approval.executed");
   assert.equal(f.events.at(-1).payload.reviewerId, "reviewer");
   await assert.rejects(
-    f.run("requester", ["agent.approval.request", "learning.assignment.manage"], false, () =>
+    f.run("requester", ["agent.approval.request", "learning.assignment.manage"], true, () =>
       f.service.execute(requested.id)
     ),
     /unavailable, expired, or already executed/
@@ -151,7 +151,7 @@ test("approved draft assignment execution is requester-only and rechecks current
   );
   await f.run("reviewer", ["agent.approval.review"], true, () => f.service.decide(requested.id, "APPROVED"));
   await assert.rejects(
-    f.run("different-requester", ["agent.approval.request", "learning.assignment.manage"], false, () => f.service.execute(requested.id)),
+    f.run("different-requester", ["agent.approval.request", "learning.assignment.manage"], true, () => f.service.execute(requested.id)),
     /unavailable, expired, or already executed/
   );
   await assert.rejects(
