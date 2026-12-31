@@ -17,6 +17,8 @@ const MY_ENROLLMENTS_TOOL_ID = "academic.enrollments.mine.list";
 const MY_ASSIGNMENTS_TOOL_ID = "learning.assignments.mine.list";
 const LEARNING_SUBMISSIONS_TOOL_ID = "learning.submissions.list";
 const LEARNING_ASSIGNMENT_TOOL_ID = "learning.assignments.list";
+const LIBRARY_CATALOG_SEARCH_TOOL_ID = "library.catalog.search";
+const LIBRARY_MATERIAL_TYPES = ["book", "journal", "thesis", "media", "digital"] as const;
 const OFFERING_STATUSES = ["draft", "active", "closed", "completed", "cancelled"] as const;
 const STATUSES = ["draft", "active", "archived"] as const;
 
@@ -188,10 +190,98 @@ export class AgentWorkerToolExecutorService {
           properties: { assignmentId: { type: "string", minLength: 1, maxLength: 128 } }
         }
       }
+    }, {
+      type: "function" as const,
+      function: {
+        name: LIBRARY_CATALOG_SEARCH_TOOL_ID,
+        description: "Search active library catalogue records in the authenticated institution. Requires library.catalog.read. Results are institutional catalogue metadata, not independently verified scholarly citations.",
+        parameters: {
+          type: "object", additionalProperties: false,
+          properties: {
+            query: { type: "string", minLength: 1, maxLength: 120 },
+            materialType: { type: "string", enum: [...LIBRARY_MATERIAL_TYPES] },
+            limit: { type: "integer", minimum: 1, maximum: 50 }
+          }
+        }
+      }
     }];
   }
 
   async execute(toolId: string, rawArguments: unknown, tenantId: string, subjectId: string) {
+    if (toolId === LIBRARY_CATALOG_SEARCH_TOOL_ID) {
+      if (!rawArguments || typeof rawArguments !== "object" || Array.isArray(rawArguments) ||
+          (Object.getPrototypeOf(rawArguments) !== Object.prototype && Object.getPrototypeOf(rawArguments) !== null)) {
+        throw new BadRequestException("Tool arguments must be a JSON object.");
+      }
+      const input = rawArguments as Record<string, unknown>;
+      if (Object.keys(input).some(key => !["query", "materialType", "limit"].includes(key))) {
+        throw new BadRequestException("Library catalogue search received unsupported input properties.");
+      }
+      const query = input.query;
+      const materialType = input.materialType;
+      const limit = input.limit === undefined ? 20 : input.limit;
+      if (query !== undefined && (typeof query !== "string" || query.trim().length < 1 || query.length > 120)) {
+        throw new BadRequestException("Library search query must contain 1–120 characters.");
+      }
+      if (materialType !== undefined && (typeof materialType !== "string" ||
+          !LIBRARY_MATERIAL_TYPES.includes(materialType as typeof LIBRARY_MATERIAL_TYPES[number]))) {
+        throw new BadRequestException("Unsupported library material type filter.");
+      }
+      if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 50) {
+        throw new BadRequestException("The library search result limit must be between 1 and 50.");
+      }
+      const principal = await this.identities.resolve(subjectId, tenantId);
+      if (!principal) throw new ForbiddenException("The user's current tenant membership could not be verified.");
+      return this.tenantContext.run({ tenantId, subjectId, principal }, async () => {
+        this.authorization.assertCurrentAllowed(
+          { type: "library-catalog-list", tenantId },
+          "library.catalog.read",
+          { requiredPermissions: ["library.catalog.read"] }
+        );
+        this.workerContext.require();
+        this.workerContext.assertPermission("agent.execute");
+        this.workerContext.assertPermission("audit.write");
+        await this.audit.append("agent.tool.execute", "library-catalog", LIBRARY_CATALOG_SEARCH_TOOL_ID, "started");
+        try {
+          const filter: Record<string, unknown> = { tenantId, status: "active" };
+          if (materialType !== undefined) filter.materialType = materialType;
+          if (typeof query === "string") {
+            const escaped = query.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\  async execute(toolId: string, rawArguments: unknown, tenantId: string, subjectId: string) {
+    if (toolId === LEARNING_SUBMISSIONS_TOOL_ID) {
+");
+            filter.$or = [
+              { title: { $regex: escaped, $options: "i" } },
+              { accessionNumber: { $regex: escaped, $options: "i" } },
+              { creators: { $regex: escaped, $options: "i" } },
+              { subjects: { $regex: escaped, $options: "i" } }
+            ];
+          }
+          const rows = await this.mongo.db.collection("library_catalog").find(filter, {
+            projection: { _id: 1, accessionNumber: 1, title: 1, creators: 1, materialType: 1,
+              isbn: 1, subjects: 1, publicationYear: 1, createdAt: 1, updatedAt: 1 },
+            maxTimeMS: 5000
+          }).sort({ title: 1, _id: 1 }).limit(limit).toArray();
+          const clip = (value: unknown, max: number) => typeof value === "string" ? value.slice(0, max) : "";
+          const items = rows.map((row: Record<string, any>) => ({
+            id: String(row._id),
+            accessionNumber: clip(row.accessionNumber, 64),
+            title: clip(row.title, 240),
+            creators: Array.isArray(row.creators) ? row.creators.slice(0, 20).map(value => clip(value, 160)) : [],
+            materialType: row.materialType,
+            ...(typeof row.isbn === "string" ? { isbn: clip(row.isbn, 13) } : {}),
+            subjects: Array.isArray(row.subjects) ? row.subjects.slice(0, 30).map(value => clip(value, 80)) : [],
+            ...(Number.isInteger(row.publicationYear) ? { publicationYear: row.publicationYear } : {}),
+            createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : null,
+            updatedAt: row.updatedAt instanceof Date ? row.updatedAt.toISOString() : null
+          }));
+          await this.audit.append("agent.tool.execute", "library-catalog", LIBRARY_CATALOG_SEARCH_TOOL_ID, "succeeded");
+          return { toolId: LIBRARY_CATALOG_SEARCH_TOOL_ID, items, limit };
+        } catch (error) {
+          await this.audit.append("agent.tool.execute", "library-catalog", LIBRARY_CATALOG_SEARCH_TOOL_ID, "failed");
+          throw error;
+        }
+      });
+    }
     if (toolId === LEARNING_SUBMISSIONS_TOOL_ID) {
       if (!rawArguments || typeof rawArguments !== "object" || Array.isArray(rawArguments) ||
           (Object.getPrototypeOf(rawArguments) !== Object.prototype && Object.getPrototypeOf(rawArguments) !== null)) {
