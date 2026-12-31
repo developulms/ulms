@@ -10,6 +10,7 @@ import { GradebookService } from "../academic/gradebook.service";
 import { AdmissionsService } from "../admissions/admissions.service";
 import { InstitutionalResourceService } from "../academic/institutional-resource.service";
 import { LearningService } from "../learning/learning.service";
+import { LibraryService } from "../library/library.service";
 
 const TOOL_ID = "academic.courses.list";
 const CALENDAR_TOOL_ID = "academic.calendars.list";
@@ -22,6 +23,7 @@ const MY_ENROLLMENTS_TOOL_ID = "academic.enrollments.mine.list";
 const LEARNING_ASSIGNMENT_TOOL_ID = "learning.assignments.list";
 const MY_ASSIGNMENTS_TOOL_ID = "learning.assignments.mine.list";
 const LEARNING_SUBMISSIONS_TOOL_ID = "learning.submissions.list";
+const LIBRARY_CATALOG_SEARCH_TOOL_ID = "library.catalog.search";
 const OFFERING_STATUSES = ["draft", "active", "closed", "completed", "cancelled"] as const;
 const COURSE_STATUSES = ["draft", "active", "archived"] as const;
 
@@ -49,6 +51,7 @@ export class AgentToolRegistryService {
     private readonly admissions: AdmissionsService,
     private readonly enrollments: InstitutionalResourceService,
     private readonly learning: LearningService,
+    private readonly library: LibraryService,
     private readonly tenantContext: TenantContextService,
     private readonly mongo: MongoService,
     private readonly outbox: OutboxWriter
@@ -194,10 +197,67 @@ export class AgentToolRegistryService {
         required: ["assignmentId"],
         properties: { assignmentId: { type: "string", minLength: 1, maxLength: 128 } }
       }
+    }, {
+      id: LIBRARY_CATALOG_SEARCH_TOOL_ID,
+      title: "Search the institutional library catalogue",
+      description: "Search active library catalogue records in the authenticated institution. Requires library.catalog.read.",
+      sideEffect: false,
+      requiresApproval: false,
+      inputSchema: {
+        type: "object", additionalProperties: false,
+        properties: {
+          query: { type: "string", minLength: 1, maxLength: 120 },
+          materialType: { type: "string", enum: ["book", "journal", "thesis", "media", "digital"] },
+          limit: { type: "integer", minimum: 1, maximum: 50, default: 20 }
+        }
+      }
     }];
   }
 
   async execute(toolId: string, rawInput: unknown) {
+    if (toolId === LIBRARY_CATALOG_SEARCH_TOOL_ID) {
+      const input = inputRecord(rawInput);
+      if (Object.keys(input).some(key => !["query", "materialType", "limit"].includes(key))) {
+        throw new BadRequestException("The library catalogue search tool received unsupported input properties.");
+      }
+      const query = input.query;
+      const materialType = input.materialType;
+      const limit = input.limit === undefined ? 20 : input.limit;
+      if (query !== undefined && (typeof query !== "string" || query.trim().length < 1 || query.trim().length > 120)) {
+        throw new BadRequestException("The library catalogue search query must contain 1–120 characters.");
+      }
+      if (materialType !== undefined && !["book", "journal", "thesis", "media", "digital"].includes(String(materialType))) {
+        throw new BadRequestException("The library catalogue material type filter is invalid.");
+      }
+      if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 50) {
+        throw new BadRequestException("The library catalogue result limit must be between 1 and 50.");
+      }
+      const result = await this.library.list({
+        ...(query === undefined ? {} : { query: query.trim() }),
+        ...(materialType === undefined ? {} : { materialType: String(materialType) }),
+        limit: String(limit)
+      });
+      const context = this.tenantContext.require();
+      await this.mongo.withTransaction(async session => {
+        await this.outbox.append({
+          eventType: "agent.tool.executed", schemaVersion: 1, aggregateType: "agent_tool",
+          aggregateId: LIBRARY_CATALOG_SEARCH_TOOL_ID,
+          payload: { toolId: LIBRARY_CATALOG_SEARCH_TOOL_ID, tenantId: context.tenantId, actorSubjectId: context.subjectId, resultCount: result.items.length, sideEffect: false }
+        }, session);
+      });
+      return {
+        toolId: LIBRARY_CATALOG_SEARCH_TOOL_ID,
+        items: result.items.slice(0, limit).map(item => ({
+          id: item._id, accessionNumber: item.accessionNumber, title: item.title,
+          creators: item.creators, materialType: item.materialType,
+          ...(item.isbn ? { isbn: item.isbn } : {}),
+          subjects: item.subjects,
+          ...(item.publicationYear !== undefined ? { publicationYear: item.publicationYear } : {}),
+          status: item.status, updatedAt: item.updatedAt.toISOString()
+        })),
+        limit
+      };
+    }
     if (toolId === LEARNING_SUBMISSIONS_TOOL_ID) {
       const input = inputRecord(rawInput);
       if (Object.keys(input).some(key => key !== "assignmentId")) {
