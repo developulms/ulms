@@ -9,6 +9,7 @@ import type { Filter } from "mongodb";
 import { Observable, from, switchMap } from "rxjs";
 import type { MessageEvent } from "@nestjs/common";
 import { AgentConversation, AgentMessage, AgentUsageRecord, conversationSummary, messageView } from "./agent.types";
+import { isAgentProductProfileId, type AgentProductProfileId } from "./agent-product-profiles";
 
 const MAX_MESSAGE_LENGTH = 16_000;
 const MAX_TITLE_LENGTH = 120;
@@ -36,8 +37,11 @@ export class AgentConversationService {
     return this.collections.forCollection<AgentUsageRecord>("agent_usage_records");
   }
 
-  async createConversation(title?: string) {
+  async createConversation(title?: string, productId?: AgentProductProfileId) {
     const context = this.tenantContext.require();
+    if (productId !== undefined && !isAgentProductProfileId(productId)) {
+      throw new BadRequestException("The selected ULMS AI product is not registered.");
+    }
     const normalizedTitle = (title ?? "New conversation").trim();
     if (!normalizedTitle || normalizedTitle.length > MAX_TITLE_LENGTH) {
       throw new BadRequestException(`Conversation title must contain 1–${MAX_TITLE_LENGTH} characters.`);
@@ -48,6 +52,7 @@ export class AgentConversationService {
       tenantId: context.tenantId,
       ownerId: context.subjectId,
       title: normalizedTitle,
+      ...(productId ? { productId } : {}),
       status: "active",
       messageCount: 0,
       createdAt: now,
