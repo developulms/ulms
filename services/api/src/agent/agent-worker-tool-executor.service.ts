@@ -246,9 +246,7 @@ export class AgentWorkerToolExecutorService {
           const filter: Record<string, unknown> = { tenantId, status: "active" };
           if (materialType !== undefined) filter.materialType = materialType;
           if (typeof query === "string") {
-            const escaped = query.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\  async execute(toolId: string, rawArguments: unknown, tenantId: string, subjectId: string) {
-    if (toolId === LEARNING_SUBMISSIONS_TOOL_ID) {
-");
+            const escaped = query.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
             filter.$or = [
               { title: { $regex: escaped, $options: "i" } },
               { accessionNumber: { $regex: escaped, $options: "i" } },
