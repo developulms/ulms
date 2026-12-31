@@ -101,7 +101,9 @@ test("Chat Agent reports provider configuration and circuit state without claimi
   assert.match(workspace, /isAgentRuntimeStatus\(result\)/);
   assert.match(workspace, /runtimeStatus\.circuit\.state === "open"/);
   assert.match(workspace, /runtimeStatus\.circuit\.state === "half-open"/);
-  assert.match(workspace, /Provider configuration:/);\n  assert.match(workspace, /provider reachability not verified/);\n  assert.doesNotMatch(workspace, /Provider availability:.*"available"/);
+  assert.match(workspace, /Provider configuration:/);
+  assert.match(workspace, /provider reachability not verified/);
+  assert.doesNotMatch(workspace, /Provider availability:.*"available"/);
 });
 
 
