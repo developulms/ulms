@@ -72,13 +72,13 @@ export class AgentConversationService {
     return conversationSummary(conversation);
   }
 
-  async listConversations(limit = DEFAULT_PAGE_SIZE) {
+  async listConversations(limit = DEFAULT_PAGE_SIZE, productId?: AgentProductProfileId | "general") {
     const boundedLimit = this.pageSize(limit);
     const context = this.tenantContext.require();
-    const rows = await this.conversations.find({
-      ownerId: context.subjectId,
-      status: "active"
-    }).sort({ updatedAt: -1, _id: -1 }).limit(boundedLimit).toArray();
+    const filter: Record<string, unknown> = { ownerId: context.subjectId, status: "active" };
+    if (productId === "general") filter.productId = { $exists: false };
+    else if (productId) filter.productId = productId;
+    const rows = await this.conversations.find(filter).sort({ updatedAt: -1, _id: -1 }).limit(boundedLimit).toArray();
     return rows.map(conversationSummary);
   }
 
