@@ -223,7 +223,7 @@ export class AgentToolRegistryService {
         properties: {
           courseOfferingId: { type: "string", minLength: 1, maxLength: 128 },
           title: { type: "string", minLength: 3, maxLength: 160 },
-          instructions: { type: "string", minLength: 1, maxLength: 10000 },
+          instructions: { type: "string", minLength: 1, maxLength: 4096 },
           dueAt: { type: "string", format: "date-time" }
         }
       }
