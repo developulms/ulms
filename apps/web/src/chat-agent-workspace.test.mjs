@@ -123,3 +123,10 @@ test("Chat Agent preserves the last verified administrator approval queue after 
   assert.doesNotMatch(workspace, /setApprovals\(\[\]\);\s*setApprovalAccessError/);
   assert.match(workspace, /!approvalAccessError && <p className="muted">No pending approvals/);
 });
+
+
+test("Chat Agent composer exposes a live character count for the message limit", () => {
+  assert.match(workspace, /id="agent-message-count" aria-live="polite"/);
+  assert.match(workspace, /draft\.length\.toLocaleString\(\) \} \/ 16,000 characters/);
+  assert.match(workspace, /maxLength=\{16000\}/);
+});
