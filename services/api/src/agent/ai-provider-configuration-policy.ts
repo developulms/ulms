@@ -1,5 +1,11 @@
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
-const SECRET_REFERENCE = /^secret:\/\/[A-Za-z0-9][A-Za-z0-9._/-]*$/;\n\nfunction validSecretReference(value: unknown): value is string {\n  if (typeof value !== "string" || value.length > 512 || !SECRET_REFERENCE.test(value)) return false;\n  const path = value.slice("secret://".length).split("/");\n  return path.length >= 2 && path.every(segment => segment.length > 0 && segment !== "." && segment !== "..");\n}
+const SECRET_REFERENCE = /^secret:\/\/[A-Za-z0-9][A-Za-z0-9._/-]*$/;
+
+function validSecretReference(value: unknown): value is string {
+  if (typeof value !== "string" || value.length > 512 || !SECRET_REFERENCE.test(value)) return false;
+  const path = value.slice("secret://".length).split("/");
+  return path.length >= 2 && path.every(segment => segment.length > 0 && segment !== "." && segment !== "..");
+}
 const ENVIRONMENTS = new Set(["development", "preview", "production"]);
 const FIELDS = new Set([
   "environment", "provider", "baseUrl", "secretReference", "model",
