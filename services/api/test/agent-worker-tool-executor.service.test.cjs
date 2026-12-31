@@ -496,7 +496,8 @@ test("worker advertises the complete allowlisted read-only tool surface with str
     "academic.enrollments.mine.list",
     "learning.assignments.list",
     "learning.assignments.mine.list",
-    "learning.submissions.list"
+    "learning.submissions.list",
+    "library.catalog.search"
   ];
   const actualToolIds = definitions.map(item => item.function.name).sort();
   assert.deepEqual(actualToolIds, [...expectedToolIds].sort());
