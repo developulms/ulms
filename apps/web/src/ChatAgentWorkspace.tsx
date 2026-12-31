@@ -96,12 +96,7 @@ function isMemory(value: unknown): value is AgentMemory {
   const item = value as Record<string, unknown>;
   return typeof item.id === "string" && typeof item.content === "string" &&
     ["preference", "profile", "project", "other"].includes(String(item.category)) &&
-    typeof item.createdAt === "string" && typeof item.expiresAt === "string" &&
-    (item.executedResourceId === undefined || typeof item.executedResourceId === "string") &&
-    (item.actionPreview === undefined || (!!item.actionPreview && typeof item.actionPreview === "object" &&
-      typeof (item.actionPreview as Record<string, unknown>).courseOfferingId === "string" &&
-      typeof (item.actionPreview as Record<string, unknown>).title === "string" &&
-      typeof (item.actionPreview as Record<string, unknown>).instructions === "string"));
+    typeof item.createdAt === "string" && typeof item.expiresAt === "string";
 }
 function isMemoryState(value: unknown): value is { enabled: boolean; items: AgentMemory[] } {
   if (!value || typeof value !== "object") return false;
@@ -143,7 +138,12 @@ function isApproval(value: unknown): value is Approval {
     typeof item.toolId === "string" && typeof item.summary === "string" &&
     typeof item.requesterId === "string" &&
     ["PENDING", "APPROVED", "REJECTED", "EXPIRED", "EXECUTED"].includes(String(item.status)) &&
-    typeof item.createdAt === "string" && typeof item.expiresAt === "string";
+    typeof item.createdAt === "string" && typeof item.expiresAt === "string" &&
+    (item.executedResourceId === undefined || typeof item.executedResourceId === "string") &&
+    (item.actionPreview === undefined || (!!item.actionPreview && typeof item.actionPreview === "object" &&
+      typeof (item.actionPreview as Record<string, unknown>).courseOfferingId === "string" &&
+      typeof (item.actionPreview as Record<string, unknown>).title === "string" &&
+      typeof (item.actionPreview as Record<string, unknown>).instructions === "string"));
 }
 function isApprovalList(value: unknown): value is Approval[] {
   return Array.isArray(value) && value.every(isApproval);
@@ -643,7 +643,7 @@ export default function ChatAgentWorkspace({ request, stream, product }: { reque
     </section>
     <div className="agent-runtime-notice"><b>{messages.some(item => item.role === "assistant") ? "Runtime status: assistant response received." : "Runtime status: conversation storage active · agent execution depends on provider and worker configuration."}</b><p>Provider availability: {runtimeStatus ? !runtimeStatus.configured ? "not configured" : runtimeStatus.circuit.state === "open" ? "temporarily unavailable · retry in " + Math.ceil(runtimeStatus.circuit.retryAfterMs / 1000) + "s" : runtimeStatus.circuit.state === "half-open" ? "recovering · one recovery probe may proceed" : "available" : "checking"}.</p>{runtimeStatusError && <small>{runtimeStatusError}</small>}<p>Cancellation is cooperative: the worker checks before each model round, tool call and final commit. Provider token deltas are checkpointed and displayed while the worker is active; reconnect restores the latest saved partial response. Authenticated persisted-message replay is available; full multi-message plan orchestration remains a subsequent delivery gate. Persistent memory is opt-in. The Lecturer workspace can request one narrowly scoped, independently approved draft-assignment operation; publication and other institutional writes remain disabled. The interface does not simulate an AI response.</p></div>
     {product?.id === "lecturer" && <section className="agent-approval-review" aria-labelledby="agent-draft-assignment-heading">
-      <div className="agent-approval-heading"><div><h3 id="agent-draft-assignment-heading">Request an AI-assisted draft assignment</h3><p>Creates an unpublished assignment only after a separate reviewer approves it with MFA. Your assignment-management permission is checked again at execution.</p></div></div>
+      <div className="agent-approval-heading"><div><h3 id="agent-draft-assignment-heading">Request a draft assignment</h3><p>Submits an unpublished assignment draft for separate MFA-protected review. Your assignment-management permission is checked again at execution.</p></div></div>
       <form className="agent-memory-form" onSubmit={requestDraftAssignment}>
         <label htmlFor="agent-assignment-offering">Course offering ID</label>
         <input id="agent-assignment-offering" value={assignmentOfferingId} maxLength={128} onChange={event => setAssignmentOfferingId(event.target.value)} placeholder="Institutional course offering ID" required />
