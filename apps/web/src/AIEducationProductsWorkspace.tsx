@@ -108,7 +108,7 @@ export default function AIEducationProductsWorkspace({ request, stream }: { requ
     </div>
     {visibleProducts.length > 0
       ? <div className="ai-products-grid">
-      {visibleProducts.map(product => <article className="ai-product-card" key={product.id}>
+      {visibleProducts.map((product, index) => <article className="ai-product-card" key={product.id}>
         <div className="ai-product-card-top"><span className="ai-product-number">{String(index + 1).padStart(2, "0")}</span><span className="ai-product-category">{product.category}</span></div>
         <h3>{product.name}</h3><p>{product.summary}</p>
         <ul>{product.outcomes.map(outcome => <li key={outcome}>{outcome}</li>)}</ul>
