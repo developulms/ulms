@@ -3,6 +3,7 @@ import type { MessageEvent } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { AgentConversationService } from "./agent-conversation.service";
 import { isAgentProductProfileId } from "./agent-product-profiles";
+import type { AgentProductProfileId } from "./agent-product-profiles";
 
 function recordBody(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value) ||
