@@ -65,3 +65,14 @@ test("AI education products are reachable from the main application navigation a
   assert.match(app, /view==="aiEducation"[^\n]*<AIEducationProductsWorkspace/);
   assert.match(app, /request=\{request\} stream=\{streamAgentEvents\}/);
 });
+
+
+test("AI product discovery filters names, categories, summaries and outcomes with an accessible empty state", () => {
+  assert.match(workspace, /id="ai-product-search"/);
+  assert.match(workspace, /type="search"/);
+  assert.match(workspace, /value=\{query\} onChange=\{event => setQuery\(event\.target\.value\)\}/);
+  assert.match(workspace, /\[product\.name, product\.category, product\.summary, \.\.\.product\.outcomes\]/);
+  assert.match(workspace, /Showing \{visibleProducts\.length\} of \{products\.length\} AI products/);
+  assert.match(workspace, /No AI products match/);
+  assert.match(workspace, /role="status"/);
+});
