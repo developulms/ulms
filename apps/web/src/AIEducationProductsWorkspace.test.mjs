@@ -90,3 +90,14 @@ test("AI product discovery reports live provider configuration without claiming 
   assert.match(workspace, /does not verify provider reachability, worker health, product connectors or production readiness/);
   assert.match(workspace, /return \(\) => \{ current = false; \}/);
 });
+
+
+test("frontend AI product IDs remain in parity with the server-enforced product profile registry", async () => {
+  const backend = await readFile(new URL("../../../services/api/src/agent/agent-product-profiles.ts", import.meta.url), "utf8");
+  for (const [id] of expectedProducts) {
+    assert.match(backend, new RegExp('id: "' + id + '"'));
+    assert.match(backend, new RegExp('"' + id + '"'));
+  }
+  assert.match(backend, /allowedToolIds: \[\.\.\.academicRead/);
+  assert.match(backend, /export function getAgentProductProfile/);
+});
