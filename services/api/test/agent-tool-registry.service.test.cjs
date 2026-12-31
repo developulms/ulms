@@ -98,10 +98,10 @@ function fixture() {
       updatedAt: new Date("2026-12-15T00:00:00.000Z"), createdBy: "lecturer-secret"
     }] };
   } };
-  const mongo = { async withTransaction(operation) { return operation({}); } };
+  const library = { async list(input) { calls.push({ libraryInput: input }); return { limit: Number(input.limit), items: [{ _id: "library-record-1", tenantId: "tenant-a", accessionNumber: "LIB-001", title: "Research Methods", creators: ["A. Scholar"], materialType: "book", isbn: "9780306406157", subjects: ["methodology"], publicationYear: 2024, status: "active", updatedAt: new Date("2026-12-20T12:00:00.000Z"), createdBy: "librarian-secret" }] }; } };\n  const mongo = { async withTransaction(operation) { return operation({}); } };
   const outbox = { async append(event) { events.push(event); } };
   return {
-    service: new AgentToolRegistryService(courses, curricula, calendars, organizations, gradebook, admissions, enrollments, learning, tenantContext, mongo, outbox),
+    service: new AgentToolRegistryService(courses, curricula, calendars, organizations, gradebook, admissions, enrollments, learning, library, tenantContext, mongo, outbox),
     tenantContext, calls, events
   };
 }
@@ -109,7 +109,7 @@ function fixture() {
 test("agent tool registry exposes explicitly registered read-only academic tools", () => {
   const f = fixture();
   const tools = f.service.listTools();
-  assert.equal(tools.length, 11);
+  assert.equal(tools.length, 12);
   assert.equal(tools[0].id, "academic.courses.list");
   assert.equal(tools[0].sideEffect, false);
   assert.equal(tools[0].inputSchema.additionalProperties, false);
@@ -382,4 +382,32 @@ test("academic curriculum tool delegates to the domain service and returns bound
   await assert.rejects(f.service.execute("academic.curricula.list", { programId: "../tenant-b" }), /programme identifier/);
   await assert.rejects(f.service.execute("academic.curricula.list", { programId: "program-1", limit: 51 }), /between 1 and 50/);
   await assert.rejects(f.service.execute("academic.curricula.list", { programId: "program-1", tenantId: "tenant-b" }), /unsupported/);
+});
+
+
+test("agent tool registry exposes tenant-authorized, field-minimized institutional library discovery", async () => {
+  const f = fixture();
+  const tool = f.service.listTools().find(candidate => candidate.id === "library.catalog.search");
+  assert.ok(tool);
+  assert.equal(tool.sideEffect, false);
+  assert.equal(tool.requiresApproval, false);
+  assert.equal(tool.inputSchema.additionalProperties, false);
+  const result = await f.tenantContext.run({ tenantId: "tenant-a", subjectId: "researcher-a" }, () =>
+    f.service.execute("library.catalog.search", { query: "research methods", materialType: "book", limit: 10 })
+  );
+  assert.deepEqual(f.calls.at(-1), { libraryInput: { query: "research methods", materialType: "book", limit: "10" } });
+  assert.deepEqual(result.items[0], {
+    id: "library-record-1", accessionNumber: "LIB-001", title: "Research Methods",
+    creators: ["A. Scholar"], materialType: "book", isbn: "9780306406157",
+    subjects: ["methodology"], publicationYear: 2024, status: "active",
+    updatedAt: "2026-12-20T12:00:00.000Z"
+  });
+  assert.equal("tenantId" in result.items[0], false);
+  assert.equal("createdBy" in result.items[0], false);
+  assert.equal(f.events.at(-1).payload.toolId, "library.catalog.search");
+  assert.equal(f.events.at(-1).payload.tenantId, "tenant-a");
+  await assert.rejects(f.service.execute("library.catalog.search", { query: " " }), /search query/);
+  await assert.rejects(f.service.execute("library.catalog.search", { materialType: "unknown" }), /material type/);
+  await assert.rejects(f.service.execute("library.catalog.search", { limit: 51 }), /between 1 and 50/);
+  await assert.rejects(f.service.execute("library.catalog.search", { tenantId: "tenant-b" }), /unsupported/);
 });
