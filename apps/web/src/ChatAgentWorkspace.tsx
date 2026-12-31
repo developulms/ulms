@@ -192,7 +192,7 @@ export default function ChatAgentWorkspace({ request, stream, product }: { reque
     let current = true;
     setLoading(true);
     setError("");
-    void request<unknown>("/agent/conversations?limit=50").then(result => {
+    void request<unknown>("/agent/conversations?limit=50&productId=" + encodeURIComponent(product?.id ?? "general")).then(result => {
       if (!current) return;
       if (!isConversationList(result)) throw new Error("The conversation response failed integrity validation.");
       const scoped = result.filter(item => product ? item.productId === product.id : item.productId === undefined);
