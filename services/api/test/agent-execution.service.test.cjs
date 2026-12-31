@@ -107,7 +107,8 @@ function fixture({ configured = true, generate, generateStream, executeTool, mem
   const tools = {
     definitions() { return [
       { type: "function", function: { name: "academic.courses.list", description: "List courses", parameters: { type: "object" } } },
-      { type: "function", function: { name: "admissions.intakes.list", description: "List admissions intakes", parameters: { type: "object" } } }
+      { type: "function", function: { name: "admissions.intakes.list", description: "List admissions intakes", parameters: { type: "object" } } },
+      { type: "function", function: { name: "library.catalog.search", description: "Search active tenant library catalogue", parameters: { type: "object" } } }
     ]; },
     async execute(...args) { return executeTool ? executeTool(...args) : { items: [] }; }
   };
