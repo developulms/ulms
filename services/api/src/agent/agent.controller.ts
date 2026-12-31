@@ -24,6 +24,13 @@ function optionalProductId(body: Record<string, unknown>) {
   return body.productId;
 }
 
+function productFilter(value?: string): AgentProductProfileId | "general" | undefined {
+  if (value === undefined) return undefined;
+  if (value === "general") return "general";
+  if (!isAgentProductProfileId(value)) throw new BadRequestException("The selected ULMS AI product is not registered.");
+  return value;
+}
+
 function requiredContent(body: Record<string, unknown>): string {
   if (typeof body.content !== "string") throw new BadRequestException("Message content must be text.");
   return body.content;
@@ -42,8 +49,8 @@ export class AgentController {
 
   @Get()
   @ApiOperation({ summary: "List the authenticated subject's tenant-scoped agent conversations" })
-  list(@Query("limit") limit?: string) {
-    return this.conversations.listConversations(pageSize(limit));
+  list(@Query("limit") limit?: string, @Query("productId") productId?: string) {
+    return this.conversations.listConversations(pageSize(limit), productFilter(productId));
   }
 
   @Post()
