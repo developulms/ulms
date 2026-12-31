@@ -312,3 +312,19 @@ test("agent usage reads are limited to the authenticated owner and current tenan
   assert.equal("conversationId" in result.items[0], false);
   assert.equal("messageId" in result.items[0], false);
 });
+
+
+test("AI product conversations persist their server-registered product profile", async () => {
+  const f = fixture();
+  const result = await f.tenantContext.run({ tenantId: "tenant-a", subjectId: "user-a" }, () =>
+    f.service.createConversation("Lecturer workspace", "lecturer")
+  );
+  assert.equal(result.productId, "lecturer");
+  assert.equal(f.conversations.rows[0].productId, "lecturer");
+  await assert.rejects(
+    f.tenantContext.run({ tenantId: "tenant-a", subjectId: "user-a" }, () =>
+      f.service.createConversation("Unknown product", "root-admin")
+    ),
+    /product is not registered/
+  );
+});
