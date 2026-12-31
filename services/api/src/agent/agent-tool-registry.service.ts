@@ -231,6 +231,9 @@ export class AgentToolRegistryService {
   }
 
   async execute(toolId: string, rawInput: unknown) {
+    if (toolId === "learning.assignment.create_draft") {
+      throw new BadRequestException("This side-effecting action must be requested, independently approved and executed through the approval workflow.");
+    }
     if (toolId === LIBRARY_CATALOG_SEARCH_TOOL_ID) {
       const input = inputRecord(rawInput);
       if (Object.keys(input).some(key => !["query", "materialType", "limit"].includes(key))) {
