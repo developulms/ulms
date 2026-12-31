@@ -655,7 +655,7 @@ test("ULMS AI Lecturer receives a server-owned specialist prompt and only its gr
   await f.service.process(f.event);
   const system = requests[0].messages.find(message => message.role === "system");
   assert.ok(system.content.includes("Autonomous ULMS Lecturer"));
-  assert.ok(system.content.includes("Never publish course content"));
+  assert.ok(system.content.includes("Never publish or modify curriculum"));
   const granted = requests[0].tools.map(tool => tool.function.name);
   assert.ok(granted.includes("academic.courses.list"));
   assert.ok(!granted.includes("admissions.intakes.list"));
