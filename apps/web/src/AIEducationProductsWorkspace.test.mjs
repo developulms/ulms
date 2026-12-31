@@ -23,7 +23,7 @@ test("all ten approved AI education products are present exactly once with disti
     assert.equal(workspace.split(`name: "${name}"`).length - 1, 1, `expected one product label for ${name}`);
   }
   assert.match(workspace, /const products: Product\[\] = \[/);
-  assert.match(workspace, /products\.map\(\(product, index\)/);
+  assert.match(workspace, /visibleProducts\.map\(\(product, index\)/);
 });
 
 test("each AI product has a bounded workflow prompt and defined learning or service outcomes", () => {
