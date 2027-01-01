@@ -234,7 +234,11 @@ export default function ChatAgentWorkspace({ request, stream, product }: { reque
       setRuntimeStatus(result);
       setRuntimeStatusError("");
     }).catch(reason => {
-      if (current) setRuntimeStatusError(reason instanceof Error ? reason.message : "Unable to load agent provider status.");
+      if (current) {
+        // Do not present an old successful poll as the current runtime state.
+        setRuntimeStatus(null);
+        setRuntimeStatusError(reason instanceof Error ? reason.message : "Unable to load agent provider status.");
+      }
     });
     refresh();
     const timer = window.setInterval(refresh, 15000);
