@@ -10,9 +10,22 @@ export class AgentModelStatusController {
   @Get()
   @ApiOperation({ summary: "Read the authenticated agent provider configuration and circuit-breaker state" })
   status() {
-    return {
-      configured: this.gateway.isConfigured,
-      circuit: this.gateway.circuitStatus
-    };
+    const circuit = this.gateway.circuitStatus;
+    try {
+      const configured = this.gateway.isConfigured;
+      return {
+        configured,
+        configurationState: configured ? "configured" as const : "unconfigured" as const,
+        circuit
+      };
+    } catch {
+      // Invalid process or MAC configuration is a runtime state, not a reason
+      // for the status endpoint to fail or expose configuration/secret details.
+      return {
+        configured: false,
+        configurationState: "invalid" as const,
+        circuit
+      };
+    }
   }
 }
