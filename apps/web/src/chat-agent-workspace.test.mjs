@@ -105,6 +105,9 @@ test("Chat Agent reports provider configuration and circuit state without claimi
   assert.match(workspace, /provider reachability not verified/);
   assert.match(workspace, /consecutive failures/);
   assert.match(workspace, /runtimeStatusError \? "unavailable" : "checking"/);
+  assert.match(workspace, /configurationState: "configured" \| "unconfigured" \| "invalid"/);
+  assert.match(workspace, /runtimeStatus\.configurationState === "invalid"/);
+  assert.match(workspace, /invalid · check MAC or server runtime configuration/);
   assert.match(workspace, /Configuration status does not verify provider reachability, model-request success or worker health/);
   assert.doesNotMatch(workspace, /Provider availability:.*"available"/);
 });
