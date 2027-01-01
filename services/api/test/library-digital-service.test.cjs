@@ -129,7 +129,7 @@ test("available resources enforce role, licence expiry and active parent catalog
     catalogRows: [active, withdrawn],
     resourceRows: [
       resource("open-1", active._id, "open", [], null),
-      resource("role-1", active._id, "roles", ["student"], new Date("2027-01-01T00:00:00.000Z")),
+      resource("role-1", active._id, "roles", ["student"], new Date("2027-01-02T00:00:00.000Z")),
       resource("role-2", active._id, "roles", ["lecturer"], null),
       resource("expired-1", active._id, "institutional", [], new Date("2026-01-01T00:00:00.000Z")),
       resource("withdrawn-parent", withdrawn._id, "open", [], null)
