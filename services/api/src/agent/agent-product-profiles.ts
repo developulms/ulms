@@ -12,7 +12,7 @@ export interface AgentProductProfile {
   allowedToolIds: readonly string[];
 }
 
-const academicRead = ["academic.courses.list", "academic.calendars.list", "academic.curricula.list", "academic.course-offerings.list", "academic.organizations.list"] as const;
+const academicRead = ["academic.courses.list", "academic.calendars.list", "academic.curricula.list", "academic.course-offerings.list", "academic.organizations.list", "academic.programmes.list"] as const;
 const learnerRead = ["academic.enrollments.mine.list", "learning.assignments.mine.list"] as const;
 const teachingRead = ["academic.gradebook.assessments.list", "learning.assignments.list", "learning.submissions.list"] as const;
 const admissionsRead = ["admissions.intakes.list"] as const;
