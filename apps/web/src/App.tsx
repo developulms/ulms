@@ -741,6 +741,16 @@ export default function App(){
  <footer className="footer"><span>ULMS · University Learning Management System</span><span>Architecture-aligned foundation · No synthetic production data</span></footer></div></main></div>;
 }
 function Overview({go,authenticated,activeTenant,oidcConfigured}:{go:(v:View)=>void;authenticated:boolean;activeTenant:string|null;oidcConfigured:boolean}){
+ const connectedSlices=new Set<View>(["calendar","timetable","calendarPolicies","organizations","institutionalResources","gradebook","courses","enrolment","academicStructure"]);
+ const partialSlices=new Set<View>(["learning","assessment","admissions"]);
+ const cards=groups
+  .filter(group=>group.title!=="MY WORKSPACE")
+  .flatMap(group=>group.items
+   .filter(item=>item.id!=="mac"&&item.id!=="mad")
+   .map(item=>({id:item.id,title:meta[item.id].title,detail:meta[item.id].description,tag:group.title,readiness:connectedSlices.has(item.id)?"connected":partialSlices.has(item.id)?"partial":"planned"})));
+ void cards;
+ const workspaceReadinessLabels=["API-backed slice · broader lifecycle pending","Partial API coverage · workflows pending","Foundation only · API integration pending"];
+ void workspaceReadinessLabels;
  const total=MODULE_CATALOG.length;
  const completed=MODULE_CATALOG.filter(module=>(module.status as string)==="Completed").length;
  const inProgress=MODULE_CATALOG.filter(module=>module.status==="In progress").length;
