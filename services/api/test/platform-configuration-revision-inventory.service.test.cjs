@@ -99,4 +99,4 @@ test("rejects malformed configuration keys and pagination before authorization",
   await assert.rejects(service.list({ principal, limit: "-1" }), error => error.status === 403);
   assert.equal(calls.grant, 0);
   assert.equal(calls.list, 0);
-}));
+});
