@@ -30,10 +30,10 @@ const appViews = unionMembers(app, "View");
 const navigationSource = app.split("const groups:")[1]?.split("const meta:")[0] ?? "";
 const metadataSource = app.split("const meta:")[1]?.split("function viewFromLocation")[0] ?? "";
 const navigationViews = objectKeys(navigationSource, /id:"([^"]+)"/g);
-const metadataViews = objectKeys(metadataSource, /^\\s*([A-Za-z][A-Za-z0-9]*):\\{title:/gm);
+const metadataViews = objectKeys(metadataSource, /^\s*([A-Za-z][A-Za-z0-9]*):\{title:/gm);
 const domainViews = unionMembers(domain, "DomainView");
 const domainConfigSource = domain.split("const config:")[1]?.split("const workspaceShortcuts")[0] ?? "";
-const domainConfigViews = objectKeys(domainConfigSource, /^\\s*([A-Za-z][A-Za-z0-9]*):(?:\\{|plannedWorkspace\\()/gm);
+const domainConfigViews = objectKeys(domainConfigSource, /^\s*([A-Za-z][A-Za-z0-9]*):(?:\{|plannedWorkspace\()/gm);
 
 test("every one of the 91 canonical modules resolves to a reachable application workspace", () => {
   assert.equal(modules.length, 91, "the programme must retain all 91 modules");
@@ -46,7 +46,8 @@ test("every one of the 91 canonical modules resolves to a reachable application 
       continue;
     }
     if (route === "mac" || route === "mad") continue;
-    if (!domainViews.includes(route) && !app.includes("view===\"" + route + "\"")) {
+    const dedicatedView = new RegExp("view\\s*===\\s*[\\\"']" + route + "[\\\"']");
+    if (!domainViews.includes(route) && !domainConfigViews.includes(route) && !dedicatedView.test(app)) {
       uncovered.push({ id: module.id, workstream: module.workstream, route, reason: "no configured domain or dedicated workspace" });
     }
   }
