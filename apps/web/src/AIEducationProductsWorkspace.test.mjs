@@ -171,3 +171,11 @@ test("each AI product displays the exact server-authorized read-only tool allowl
   assert.match(workspace, /Tools not listed here are not available to this product/);
   assert.match(workspace, /TOOL_LABELS/);
 });
+
+test("AI product tool grants are loaded from the server and unavailable capability data is never replaced with a hardcoded display", () => {
+  assert.match(workspace, /request<unknown>\("\/agent\/products"\)/);
+  assert.match(workspace, /isProductCapabilities\(result\)/);
+  assert.match(workspace, /setServerCapabilities\(null\)/);
+  assert.match(workspace, /No cached or hardcoded tool list is presented as current/);
+  assert.match(workspace, /serverCapabilities\[selected\.id\]/);
+});

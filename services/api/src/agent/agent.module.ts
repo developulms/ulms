@@ -9,6 +9,7 @@ import { LibraryModule } from "../library/library.module";
 import { AcademicOrganizationModule } from "../academic/academic-organization.module";
 import { AgentModelModule } from "./agent-model.module";
 import { AgentController } from "./agent.controller";
+import { AgentProductsController } from "./agent-products.controller";
 import { AgentToolController } from "./agent-tool.controller";
 import { AgentConversationService } from "./agent-conversation.service";
 import { AgentToolRegistryService } from "./agent-tool-registry.service";
@@ -21,7 +22,7 @@ import { AgentModelStatusController } from "./agent-model-status.controller";
 
 @Module({
   imports: [MongoModule, TenantContextModule, OutboxModule, AgentModelModule, AcademicModule, AcademicOrganizationModule, AdmissionsModule, LearningModule, LibraryModule],
-  controllers: [AgentController, AgentToolController, AgentApprovalController, AgentMemoryController, AgentUsageController, AgentModelStatusController],
+  controllers: [AgentController, AgentProductsController, AgentToolController, AgentApprovalController, AgentMemoryController, AgentUsageController, AgentModelStatusController],
   providers: [AgentConversationService, AgentToolRegistryService, AgentApprovalService, AgentMemoryService],
   exports: [AgentConversationService, AgentToolRegistryService, AgentApprovalService, AgentMemoryService]
 })

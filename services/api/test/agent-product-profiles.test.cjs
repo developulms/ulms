@@ -4,7 +4,8 @@ const {
   AGENT_PRODUCT_PROFILE_IDS,
   getAgentProductProfile,
   isAgentProductProfileId,
-  listAgentProductProfiles
+  listAgentProductProfiles,
+  listAgentProductCapabilities
 } = require("../dist/agent/agent-product-profiles");
 
 const EXPECTED = {
@@ -133,4 +134,17 @@ test("the frontend exposes exactly the same specialist product IDs as the server
   const frontendProductIds = [...frontend.matchAll(/\bid: "([a-z]+)", name:/g)].map(match => match[1]);
   assert.deepEqual(frontendProductIds, registeredIds,
     "frontend and backend specialist product registries must remain in the same order");
+});
+
+test("product capability discovery exposes only product identity and server-authorized tool IDs", () => {
+  const capabilities = listAgentProductCapabilities();
+  assert.equal(capabilities.length, 10);
+  for (const item of capabilities) {
+    assert.ok(AGENT_PRODUCT_PROFILE_IDS.includes(item.id));
+    assert.equal(typeof item.title, "string");
+    assert.ok(item.allowedToolIds.length > 0);
+    assert.equal(new Set(item.allowedToolIds).size, item.allowedToolIds.length);
+    assert.deepEqual(Object.keys(item).sort(), ["allowedToolIds", "id", "title"]);
+    assert.ok(item.allowedToolIds.every(toolId => READ_ONLY_TOOL_IDS.has(toolId)));
+  }
 });

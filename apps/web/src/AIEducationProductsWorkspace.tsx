@@ -116,11 +116,29 @@ const TOOL_LABELS: Readonly<Record<string, string>> = {
   "library.catalog.search": "Tenant-scoped institutional library catalogue"
 };
 
+
+function isProductCapabilities(value: unknown): value is Array<{ id: AgentProductId; title: string; allowedToolIds: string[] }> {
+  if (!Array.isArray(value) || value.length !== products.length) return false;
+  const seen = new Set<string>();
+  return value.every(entry => {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) return false;
+    const item = entry as Record<string, unknown>;
+    const product = products.find(candidate => candidate.id === item.id);
+    if (!product || seen.has(product.id) || item.title !== product.name || !Array.isArray(item.allowedToolIds)) return false;
+    if (!item.allowedToolIds.every(toolId => typeof toolId === "string" && Object.prototype.hasOwnProperty.call(TOOL_LABELS, toolId))) return false;
+    if (new Set(item.allowedToolIds).size !== item.allowedToolIds.length) return false;
+    seen.add(product.id);
+    return true;
+  }) && seen.size === products.length;
+}
 export default function AIEducationProductsWorkspace({ request, stream }: { request: Request; stream?: Stream }) {
   const [selected, setSelected] = useState<Product | null>(null);
   const [providerStatus, setProviderStatus] = useState<ProviderStatus | null>(null);
   const [providerStatusError, setProviderStatusError] = useState("");
   const [providerStatusLoading, setProviderStatusLoading] = useState(true);
+  const [serverCapabilities, setServerCapabilities] = useState<Record<string, string[]> | null>(null);
+  const [capabilitiesError, setCapabilitiesError] = useState("");
+  const [capabilitiesLoading, setCapabilitiesLoading] = useState(true);
   const [query, setQuery] = useState("");
   useEffect(() => {
     let current = true;
@@ -146,6 +164,21 @@ export default function AIEducationProductsWorkspace({ request, stream }: { requ
     const timer = window.setInterval(refresh, 15000);
     return () => { current = false; window.clearInterval(timer); };
   }, [request]);
+
+  useEffect(() => {
+    let current = true;
+    void request<unknown>("/agent/products").then(result => {
+      if (!current) return;
+      if (!isProductCapabilities(result)) throw new Error("The server product-capability response failed integrity validation.");
+      setServerCapabilities(Object.fromEntries(result.map(item => [item.id, item.allowedToolIds])));
+      setCapabilitiesError("");
+    }).catch(reason => {
+      if (!current) return;
+      setServerCapabilities(null);
+      setCapabilitiesError(reason instanceof Error ? reason.message : "Server product capabilities are unavailable.");
+    }).finally(() => { if (current) setCapabilitiesLoading(false); });
+    return () => { current = false; };
+  }, [request]);
   const normalizedQuery = query.trim().toLocaleLowerCase();
   const visibleProducts = normalizedQuery
     ? products.filter(product => [product.name, product.category, product.summary, ...product.outcomes]
@@ -159,9 +192,8 @@ export default function AIEducationProductsWorkspace({ request, stream }: { requ
       <ul className="ai-outcomes">{selected.outcomes.map(outcome => <li key={outcome}>{outcome}</li>)}</ul>
       <section className="ai-product-tool-scope" aria-labelledby="ai-product-tool-scope-title">
         <div><h3 id="ai-product-tool-scope-title">Connected ULMS data tools</h3>
-          <p>These are the exact read-only tools authorized for this product by the server. Access remains subject to your active tenant, identity and permissions.</p></div>
-        <ul>{selected.toolIds.map(toolId => <li key={toolId}><span>{TOOL_LABELS[toolId] ?? toolId}</span><code>{toolId}</code></li>)}</ul>
-        <small>Tools not listed here are not available to this product. A listed tool can still return no records or deny access; it does not grant access to another person's or institution's data.</small>
+          <p>These are the exact read-only tools authorized for this product by the server. Access remains subject to your active tenant, identity and permissions. Tools not listed here are not available to this product.</p></div>
+        {capabilitiesLoading ? <p role="status">Verifying live server-authorized tool grants…</p> : serverCapabilities ? <><ul>{(serverCapabilities[selected.id] ?? []).map(toolId => <li key={toolId}><span>{TOOL_LABELS[toolId]}</span><code>{toolId}</code></li>)}</ul><small>These grants are read from the server at runtime. A listed tool can still return no records or deny access; it does not grant access to another person's or institution's data.</small></> : <p role="alert">Live tool grants could not be verified. No cached or hardcoded tool list is presented as current. {capabilitiesError}</p>}
       </section>
       <p className="ai-product-boundary">This product uses the authenticated, tenant-scoped ULMS agent runtime. Review the starter prompt before sending it. Outputs are assistance, not institutional decisions or published records.</p>
     </div>
