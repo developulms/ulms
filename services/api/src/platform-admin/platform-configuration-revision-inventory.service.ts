@@ -1,5 +1,6 @@
 import { ForbiddenException, Injectable, ServiceUnavailableException } from "@nestjs/common";
 import { createHash, randomUUID } from "node:crypto";
+import { MongoService } from "../database/mongo.service";
 import { PlatformConfigurationRevisionInventoryRepository } from "./platform-configuration-revision-inventory.repository";
 import { UlmsAuthenticatedPrincipal } from "../tenancy/tenant.types";
 import { evaluatePlatformAdminStepUp } from "./platform-admin-step-up";
@@ -25,6 +26,7 @@ function boundedNumber(value: unknown, fallback: number, maximum: number): numbe
 @Injectable()
 export class PlatformConfigurationRevisionInventoryService {
   constructor(
+    private readonly mongo: MongoService,
     private readonly revisions: PlatformConfigurationRevisionInventoryRepository,
     private readonly audit: PlatformAuditReadRepository
   ) {}
