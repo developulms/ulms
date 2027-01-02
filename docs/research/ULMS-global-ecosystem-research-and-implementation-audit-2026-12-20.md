@@ -2,7 +2,7 @@
 
 **Research and audit date:** 2026-12-21  
 **Repository audited:** `developulms/ulms`, default branch `main`  
-**Main tree commit:** `598d1c4d089117738a3ec466473f852ba545d093`  
+**Main tree commit:** `562790ed204d89c3876ae88c7211a2f5f514ad84`  
 **Companion repository audited:** `helloinnovators4/ulms`, default branch `main`  
 **Companion tree commit:** `6f76a2c41564bff5e755f0b0fb1cdced1a372f9b`
 
@@ -717,7 +717,7 @@ The following is a domain-level interpretation of the current catalogue and repo
 **Status of this supplement:** research and programme register only. It does not itself implement the listed modules, certify any standard, or mark any capability production-ready.
 
 
-## Current authoritative checkpoint — 2026-12-21 after MAC-002 merge
+## Historical checkpoint — 2026-12-21 after MAC-002 merge (superseded by the MAC-004 checkpoint below)
 
 This checkpoint supersedes earlier catalogue counts and repository path totals above. Earlier snapshots are retained for audit history.
 
@@ -744,3 +744,132 @@ This note updates PR references without rewriting the historical catalogue/tree 
 - ACA-008 PR #843 was closed as superseded. The refreshed delivery is draft PR #846, based on the latest main and includes the dedicated timetable workspace, API, strict migration 0052, conflict engine, frontend contracts/tests, and direct MAC-003 navigation to the Authorization Policy workspace. Its exact-head CI is still running; ACA-008 remains Planned.
 - MAC-003 PR #844 remains draft. Its API, strict migration 0053 file, repository-boundary exception, and service/migration tests now pass CodeQL, typecheck, workspace build, all tests, API image build, dependency review and governance checks at the current PR head. Migration 0053 remains intentionally unregistered until migration 0052 lands; replica-set HTTP acceptance, runtime policy-evaluator integration, platform event delivery and full frontend accessibility/E2E remain open. MAC-003 remains Planned.
 - PR #845 merged the 40 In progress / 51 Planned programme refresh and two-repository path inventory checkpoint. No module status was promoted to complete.
+
+
+## Current authoritative checkpoint — 2026-12-21 after MAC-004 foundation merge
+
+This is the newest mainline checkpoint and supersedes the earlier 40/51 count above. The earlier section remains as a historical record of the state before MAC-004 was started.
+
+- **Development main:** `562790ed204d89c3876ae88c7211a2f5f514ad84` (PR #849 merged).
+- **Recovered repository main:** `8742782506cc53a8f9790db5608d60594a119759` (PR #307 is still a separate draft branch, not mainline).
+- **Development canonical programme:** 91 unique modules / 16 workstreams; **41 In progress, 50 Planned, 0 whole modules fully implemented and verified**.
+- The canonical module catalogue, `docs/modules/catalog.md`, `apps/web/src/module-catalog-data.ts`, frontend traceability matrix and catalogue integrity tests agree on the 41/50 split.
+- **New In-progress module: MAC-004 — Integration and infrastructure administration.** PR #849 adds immutable metadata-only provider registration policy, adapter ID/version and category validation, HTTPS endpoint restrictions, secret-reference-only configuration, explicit platform/tenant scope, bounded capabilities and independently approved lifecycle transitions. It includes focused tests and module acceptance documentation.
+- **MAC-004 remaining acceptance:** authenticated MAC workspace/API, dedicated permission provisioning, durable MongoDB provider registry/revisions, strict schema migration, runtime adapter registry and concrete connectors, credential rotation, egress/DNS protections, infrastructure/hosting orchestration, transactional audit/outbox, circuit breakers/quotas, MAD health projections, real replica-set/cross-tenant HTTP tests and browser/accessibility acceptance. The development PR is a policy foundation, not a production provider control plane.
+- **IAM-001** is In progress and remains a partial OIDC/session lifecycle foundation. Refresh-token rotation, idle/absolute expiry, account-wide invalidation, recovery and production IdP provisioning remain open.
+- Current In-progress IDs: PLT-001–PLT-006; IAM-001–IAM-008; ACA-001–ACA-007; LRN-005, LRN-007, LRN-008; REC-004; PPL-001; FIN-005, FIN-007; COM-003; MAC-002, MAC-004; MAD-002; INT-001–INT-003; DEV-001; OFF-002; OPS-002–OPS-004; ANA-002.
+- Current Planned IDs: ACA-008; LRN-001–LRN-004, LRN-006; REC-001–REC-003, REC-005; PPL-002–PPL-005; FIN-001–FIN-004, FIN-006; LIB-001–LIB-005; COM-001, COM-002, COM-004, COM-005; MAC-001, MAC-003, MAC-005; MAD-001, MAD-003–MAD-005; INT-004, INT-005; DEV-002–DEV-004; OFF-001, OFF-003–OFF-005; OPS-001, OPS-005, OPS-006; ANA-001, ANA-003, ANA-004.
+- The recovered repository has its own MAC-004 port in draft PR #307. That branch adds dedicated integration/infrastructure permissions, operation-to-target validation, high-impact approval requirements and an additive strict MongoDB schema migration. Its catalogue and frontend mirror are updated to 13 In progress / 78 Planned on the branch only; do not report those counts as recovered-main status until PR #307 passes CI and merges.
+- Both repositories retain independent code histories. Do not equate parallel module status or documentation synchronization with code parity.
+
+**Acceptance rule unchanged:** a module is not complete because a policy helper, API route, UI shell, migration file, documentation entry or green CI exists. End-to-end user journey, authorization, tenant isolation, durable persistence, audit/outbox, integration, recovery, accessibility, operational monitoring and documentation evidence must all pass.
+
+
+---
+
+## Latest evidence checkpoint — after MAC-004 PR #851 merge
+
+**Checkpoint date:** 2026-12-21  
+**Development main commit:** `a2af489d216d505604c6beb141e31cdd01509a81`  
+**Catalogue:** 91 modules, 41 In progress, 50 Planned, 0 whole modules verified complete.  
+**Work completed in PR #851:** MAC-004 policy foundation, canonical module row and frontend mirror; exact-head API typecheck/build/tests, three-member MongoDB replica-set test environment, repository governance, dependency review, CodeQL and container workflow all passed. PR #851 was merged. The module remains partial, not operationally complete.
+
+**Important catalogue integrity issue:** the canonical row count is 41/50, but the prose "In-progress modules" list still says 40 and omits the new MAC-004 ID. This is a known documentation defect to be corrected in the next catalogue update. The 91 row records remain the source of truth.
+
+### Global ecosystem research — primary-source refresh
+
+The following research is mapped to concrete ULMS architecture and implementation decisions. This is a prioritized source register, not a claim that every external standard is already implemented or certified.
+
+#### 1. Higher-education and learning-platform benchmarks
+
+- **Moodle:** its architecture uses a core plus typed plugin system, with consistent permission, configuration and upgrade handling. ULMS should preserve its own modular domain architecture while requiring every extension to have a stable contract, permission model, lifecycle, migration strategy and compatibility policy.
+  - https://docs.moodle.org/dev/Moodle_architecture
+- **Open edX:** documents stable APIs between core and independently deployed applications, and React micro-frontends for learner-facing functions. This validates ULMS's specialist workspace direction, but does not justify changing the approved React/Vite + NestJS/Fastify + MongoDB-native stack.
+  - https://docs.openedx.org/en/latest/developers/references/developer_guide/architecture.html
+  - https://docs.openedx.org/en/latest/developers/concepts/platform_overview.html
+- **Canvas and D2L Brightspace:** remain relevant institutional workflow and integration benchmarks. Benchmark course/assignment/gradebook, role-based workspaces, LTI launch, APIs, accessibility and administrator controls rather than copying their UI or architecture.
+
+#### 2. Interoperability and portability
+
+- **1EdTech Edu-API v1.0** is listed as Final and targets standardized exchange between higher-education administrative systems and teaching/learning systems. Prioritize a versioned adapter for institution/person/course/enrollment/outcome exchange, with ULMS canonical identifiers and strict tenant authority.
+  - https://standards.1edtech.org/edu-api/
+  - https://www.1edtech.org/standards/edu-api
+- **LTI 1.3 Core** is listed as Final. Use its secure tool-launch and service-integration model for external learning tools. Add LTI Advantage services (Deep Linking, Assignment and Grade Services, Names and Role Provisioning) only where workflows require them.
+  - https://standards.1edtech.org/lti/
+- **QTI 3.0** supports portable assessment items/tests and results workflows. Build controlled import/export, validation, accessibility and version mapping for assessment modules.
+  - https://www.1edtech.org/standards/qti
+  - https://www.imsglobal.org/spec/qti/v3p0/impl/
+- **Caliper Analytics 1.0** supplies a common event vocabulary for learning activity measurement. Map ULMS learning events through an event adapter; do not make analytics depend on vendor-specific payloads.
+  - https://www.imsglobal.org/caliper/caliperv1p0/ims-caliper-analytics-implementation-guide
+- **Common Cartridge, Open Badges and Comprehensive Learner Record** should inform course portability and verifiable learner achievements. Certification/conformance must be tested separately; merely supporting a data format does not establish certification.
+
+#### 3. Multi-tenant security and identity
+
+OWASP identifies cross-tenant leakage, tenant impersonation, tenant-context injection, cache/storage/queue isolation and noisy-neighbour resource exhaustion as key multi-tenant risks. ULMS must derive tenant authority from verified identities and server-side membership, and enforce it consistently across HTTP, WebSockets, background jobs, event consumers, caches, object storage, integration providers and offline sync. Client-supplied tenant identifiers are selectors, never authorization proof.
+- https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html
+
+Security acceptance should include negative cross-tenant tests for every data path, tenant-aware rate/concurrency limits, explicit cross-tenant service identities, scoped object storage, and audit evidence for privileged cross-tenant operations.
+
+#### 4. MongoDB-native architecture and operational reliability
+
+MongoDB Atlas documents two common approaches: separate databases for smaller numbers of tenants with varied/strict isolation requirements, or shared collections for large and structurally uniform tenant populations. In the shared-collection model, tenant segmentation is logical and must be enforced by the application tier. ULMS should preserve its explicit tenant-scoped repository conventions and validate them with real replica-set integration tests rather than treating a tenant field as a security boundary.
+- https://www.mongodb.com/docs/atlas/build-multi-tenant-arch/
+
+MongoDB multi-document transactions are available on replica sets and sharded clusters. Use them where a workflow needs atomicity across documents (for example state transition + audit + outbox); avoid transactions as a substitute for sound document design.
+- https://www.mongodb.com/docs/manual/core/transactions/
+- https://www.mongodb.com/docs/manual/core/transactions-production-consideration/
+
+#### 5. Accessibility, offline and device continuity
+
+- **WCAG 2.2** is a W3C Recommendation. Make it the default acceptance target across every ULMS workspace, dashboard, modal, data table, form, chart and PWA state. Include keyboard operation, visible focus, contrast, accessible names, error announcements and non-pointer operation.
+  - https://www.w3.org/TR/wcag/
+- **Background Sync** can defer service-worker work until connectivity returns, but MDN marks the API as limited availability. ULMS offline synchronization must therefore retain a foreground retry/reconciliation path and must not depend on Background Sync being present.
+  - https://developer.mozilla.org/en-US/docs/Web/API/Background_Synchronization_API
+
+#### 6. Privacy and AI governance
+
+For EU deployments and processing of EU residents' data, the GDPR principles include lawfulness, fairness and transparency, purpose limitation, data minimisation and storage limitation. Convert these into institutional data classification, lawful-purpose records, retention schedules, data-subject workflows, processor inventories and audit evidence.
+- https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/principles-gdpr_en
+
+AI Act classification depends on intended purpose and context. Certain education use cases—including determining access/admission, evaluating learning outcomes, assessing education level and monitoring prohibited behaviour during tests—are listed as high-risk categories. ULMS must classify each AI feature individually; advisory information chatbots and tools that do not determine or materially influence access/outcomes may be treated differently. Require human oversight, traceability, risk controls and legal review where applicable; do not claim blanket compliance.
+- https://ai-act-service-desk.ec.europa.eu/en/education-and-vocational-training
+- https://ai-act-service-desk.ec.europa.eu/en/ai-act/annex-3
+- https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai
+
+#### 7. Operational metrics and service reliability
+
+The new MAD-003 policy foundation defines bounded SLI/SLO evaluation for availability, error rate and p95 latency. It deliberately reports stale or low-sample telemetry as unknown. Next implementation stages are source instrumentation, durable rollups, versioned SLO registry, MAD charts, alert routing, incident workflow, and replica-set/load/browser acceptance. Never represent a policy evaluator as measured production uptime.
+
+### Global research-to-workstream map
+
+| Research domain | ULMS implementation targets |
+|---|---|
+| LMS / course delivery | LRN-001–LRN-008, ACA-004–ACA-006 |
+| Assessment portability | ACA-008, LRN assessment, REC results |
+| Higher-ed enterprise exchange | INT-001, DEV APIs, ACA/REC/PPL |
+| Identity and tenant security | IAM-001–IAM-008, PLT-001, MAC |
+| Finance and payments | FIN-001–FIN-007, INT-004 |
+| Libraries and resources | LIB-001–LIB-005 |
+| Communications | COM-001–COM-005 |
+| Developer/extension ecosystem | DEV-001–DEV-004 |
+| PWA and device continuity | OFF-001–OFF-004 |
+| Platform administration | MAC-001–MAC-005, MAD-001–MAD-005 |
+| Reliability and disaster recovery | OPS-001–OPS-006, MAD-003–MAD-004 |
+| Privacy and governed AI | IAM, REC, ACA, analytics and platform governance |
+
+No source above proves a ULMS feature is implemented. Product comparisons guide requirements; repository code, tests, security evidence and accepted end-to-end workflows determine implementation status.
+
+
+## Latest mainline checkpoint — after MAD-003 PR #852 merge
+
+**Checkpoint:** 2026-12-21  
+**Development main commit:** `5bfe25faaca9922be37383a897348445e7b72d90`  
+**Canonical catalogue:** 91 atomic modules across 16 workstreams; **42 In progress, 49 Planned, 0 whole modules verified complete**. The canonical documentation catalogue and frontend module catalogue both independently count 42/49.
+
+- **PR #851 — MAC-004:** merged. Added governed provider registration metadata policy, tenant/platform scope, secret-reference-only configuration, capability and lifecycle validation, and independent approval before activation.
+- **PR #852 — MAD-003:** merged. Added deterministic SLI/SLO evaluation for bounded request counts, availability, error rate and p95 latency; stale and low-sample telemetry returns unknown rather than healthy. Catalogue and frontend mirror are synchronized.
+- PR #852 exact-head checks: ULMS CI, API container image, repository governance, dependency review and CodeQL all passed. Its first test run exposed an invalid stale-window fixture; the fixture was corrected, the exact-head suite reran successfully, and only then was the PR merged.
+- Both modules remain partial. MAC-004 still lacks durable provider registry, runtime connectors, hosting orchestration, audit/outbox integration and MAD health. MAD-003 still lacks telemetry ingestion, durable rollups, versioned SLO registry, charts, alert routing and production measurement.
+- The previous prose list of in-progress IDs is now reconciled to 42 and includes MAC-004 and MAD-003. The old 40/51 and 41/50 figures remain dated historical checkpoints, not current mainline totals.
+
+This is a catalogue progress count, not a completion percentage: **zero of the 91 whole modules has yet been marked fully implemented and accepted**.
