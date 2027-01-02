@@ -11,7 +11,7 @@ const CONFIG_KEY = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
 
 function boundedNumber(value: unknown, fallback: number, maximum: number): number {
   if (value === undefined) return fallback;
-  if (typeof value !== "string" || !/^(0|[1-9]\\d{0,5})$/.test(value)) {
+  if (typeof value !== "string" || !/^(0|[1-9]\d{0,5})$/.test(value)) {
     throw new ForbiddenException("Invalid platform configuration pagination.");
   }
   const parsed = Number(value);
