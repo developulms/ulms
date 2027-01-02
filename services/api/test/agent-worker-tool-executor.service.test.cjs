@@ -513,6 +513,7 @@ test("worker advertises the complete allowlisted read-only tool surface with str
     "academic.curricula.list",
     "academic.course-offerings.list",
     "academic.organizations.list",
+    "academic.programmes.list",
     "academic.gradebook.assessments.list",
     "admissions.intakes.list",
     "academic.enrollments.mine.list",
