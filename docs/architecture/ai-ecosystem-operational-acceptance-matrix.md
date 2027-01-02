@@ -1,6 +1,6 @@
 # ULMS AI ecosystem operational acceptance matrix
 
-Last verified: 31 December 2026
+Last verified: 2 January 2027
 
 This document is an evidence ledger for the AI frontend and backend. A merged code path, a passing CI run, a configured provider, and a live accepted deployment are different states. No row is considered operationally complete until its stated acceptance evidence exists.
 
@@ -8,13 +8,13 @@ This document is an evidence ledger for the AI frontend and backend. A merged co
 
 | Capability | Current evidence | Status | Acceptance still required |
 |---|---|---|---|
-| Ten AI education product experiences | Merged product suite in PR #1355; specialist-profile and governance tests in #1391 | Implemented foundation | End-to-end acceptance of each product's real domain workflows and authorization |
+| Ten AI education product experiences | Product suite and specialist-profile governance tests merged (#1355, #1391); product starter prompts wired to tenant tools (#1437); all ten server-owned specialist prompts now require tool-first tenant retrieval (#1438) | Implemented prompt/tool-use foundation | End-to-end acceptance of each product's real domain workflows, tool authorization, source citations and failure states |
 | Shared authenticated Chat Agent | Conversation lifecycle, workspace, provider-neutral gateway, durable worker, cancellation, approvals, memory and streaming are merged (see implementation-status document) | Implemented foundation | Live provisioning, failure/recovery, cross-tenant denial and production acceptance |
-| Read-only agent tools | Eleven bounded domain tools are documented and contract-tested | Partial | Expand adapters, verify each against live tenant-scoped data and policy |
+| Read-only agent tools | Twelve bounded read-only tools are registered and contract-tested across academic, admissions, learning, enrolment and library domains | Partial | Expand domain adapters, verify each against live tenant-scoped data and policy, and prove cross-tenant denial in replica-set acceptance |
 | Governed write actions | PR #1392 implements one unpublished learning-assignment draft workflow behind independent approval | Narrow capability only | Add individual reviewed adapters, execution-time authorization, audit and idempotency; no broad write authority |
-| AI frontend provider status | PR #1417 exposes authenticated status in the AI product workspace, validates response shape, refreshes periodically and explains status limitations; five exact-head workflows passed | Implemented on draft branch | Merge after review; verify live authenticated API and operational monitoring |
-| Process environment configuration authority | PR #1395 introduces explicit `ULMS_AGENT_*` process configuration authority; it remains draft | Implemented on draft branch | Merge after review; preserve fail-closed startup and verify production deployment configuration |
-| MAC provider configuration policy | PR #1393 defines bounded configuration and secret-reference policy; five exact-head workflows passed | Policy foundation only | Authenticated MAC controller/service, revision persistence, approval, audit/outbox, secret resolution and provider runtime binding |
+| AI frontend provider status | PR #1417 merged; authenticated status is exposed in the AI product workspace, response shape is validated, status refreshes periodically and reachability limitations are explained | Implemented on main | Verify live authenticated API behavior and operational monitoring; configuration status is not a provider health probe |
+| Process environment configuration authority | PR #1395 merged; supported `ULMS_AGENT_*` process settings are authoritative when present, partial/invalid configuration fails closed, and MAC is used only when no process setting exists | Implemented on main | Verify production deployment configuration and retain fail-closed startup behavior |
+| MAC provider configuration policy | PR #1393 merged; bounded configuration and secret-reference policy is available | Policy foundation only | Resolve the documented persistence-shape mismatch; implement authenticated MAC controller/service, revision persistence, approval, audit/outbox, secret resolution and provider runtime binding |
 | Secret management | Secret-reference metadata policy exists | Metadata only | Real secret-manager adapter, consumer authorization, rotation/revocation, no plaintext persistence or API exposure |
 | Provider operations | OpenAI-compatible HTTPS adapter, bounded streaming, circuit breaker, status and token metering exist | Partial | Provider routing/allowlists, health checks, durable circuit state, rate cards, quotas, fallback and live provider tests |
 | Multi-step agent orchestration | Per-message checkpoints and retry/resume exist | Partial | Durable multi-message plans, step timeline, run status, cross-device reconnect and acceptance |
@@ -117,6 +117,22 @@ Before implementing the API, choose and document one canonical aggregate model: 
 - Original repository PR #522: process-variable authority work remains draft; it does not complete MAC integration.
 - These checks validate proposed repository changes. They do not prove a merge, live deployment, provider connectivity or production acceptance.
 
+
+
+### Current verification record (2 January 2027)
+
+This record supersedes the older draft-state observations above where the same PR has since merged.
+
+- Primary PR #1395 merged as `030666424bc72a1744d72f43fd0f618ad17ad191`: authoritative `ULMS_AGENT_*` process configuration is implemented in the primary runtime. This does not complete MAC secret orchestration.
+- Primary PR #1417 merged as `b499967336d250dbe3e63e92780140998e18d96f`: authenticated provider configuration status is visible in the AI product workspace. Status is not a live reachability probe.
+- Primary PR #1393 merged as `8609571328065ae3fe691c3b164a20698d68e443`: bounded MAC provider configuration policy exists. The persisted configuration aggregate mismatch described above remains an integration blocker.
+- Primary PR #1419 merged as `ebecc50f713d6be89b22045f447aefd1c0d7f6e9`: provider configuration is not misrepresented as provider reachability.
+- Primary PR #1437 merged as `7de3a5626eacf79cd78bb45271fe017b75c58c67`: product starter prompts are grounded in the approved tenant tools.
+- Primary PR #1438 merged as `37470772923a449e0c93c7f7ef2544ba825c8af5`: all ten server-owned specialist prompts require relevant allowlisted tenant-scoped tool retrieval before asking users to supply institutional context; they require accurate citations, explicit unavailable-record disclosure and untrusted-data handling. All six exact-head checks passed. Post-merge mainline build/typecheck and CodeQL workflows were still running at the latest observation.
+- Companion repository PR #535 is open with a separate safe increment: it discloses which records the companion runtime actually retrieves and prevents requests for confidential institutional records. Its exact-head CI and replica-set workflows were still running. It does not add the missing domain retrieval adapters.
+- Companion repository PR #524 remains open; it is not counted as merged parity evidence.
+
+These merges improve configuration authority, status truthfulness and tenant-tool grounding. They do **not** establish provider connectivity, live deployment, production AI execution, complete domain-specific data coverage, or operational acceptance of all ten products. The whole AI ecosystem remains **not accepted** until every product-specific frontend/API workflow, authorization and tenant-denial tests, replica-set checks, browser acceptance, operations and deployment evidence pass.
 
 ### Runtime status truthfulness parity correction (31 Dec 2026)
 
