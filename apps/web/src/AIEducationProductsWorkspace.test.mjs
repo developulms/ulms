@@ -127,3 +127,46 @@ test("frontend AI product IDs remain in parity with the server-enforced product 
   assert.match(backend, /allowedToolIds: \[\.\.\.academicRead/);
   assert.match(backend, /export function getAgentProductProfile/);
 });
+
+test("each AI product displays the exact server-authorized read-only tool allowlist", async () => {
+  const backend = await readFile(new URL("../../../services/api/src/agent/agent-product-profiles.ts", import.meta.url), "utf8");
+  const shared = {
+    academicRead: ["academic.courses.list", "academic.calendars.list", "academic.curricula.list", "academic.course-offerings.list", "academic.organizations.list"],
+    learnerRead: ["academic.enrollments.mine.list", "learning.assignments.mine.list"],
+    teachingRead: ["academic.gradebook.assessments.list", "learning.assignments.list", "learning.submissions.list"],
+    admissionsRead: ["admissions.intakes.list"],
+    libraryRead: ["library.catalog.search"]
+  };
+  const expected = {
+    lecturer: [...shared.academicRead, ...shared.teachingRead],
+    curriculum: [...shared.academicRead],
+    assessment: ["academic.courses.list", "academic.course-offerings.list", "academic.gradebook.assessments.list"],
+    admissions: [...shared.academicRead, ...shared.admissionsRead],
+    matching: [...shared.academicRead, ...shared.learnerRead],
+    essay: ["academic.courses.list", "academic.curricula.list", "learning.assignments.mine.list", "library.catalog.search"],
+    career: [...shared.academicRead, ...shared.learnerRead],
+    support: ["academic.courses.list", "academic.calendars.list", ...shared.learnerRead],
+    research: ["academic.courses.list", "academic.curricula.list", "academic.calendars.list", "academic.organizations.list", "library.catalog.search"],
+    institutional: [...shared.academicRead, ...shared.admissionsRead]
+  };
+  const frontendBlocks = workspace.split(/\\n  \\{\\n    id: "/).slice(1);
+  assert.equal(frontendBlocks.length, 10);
+  for (const block of frontendBlocks) {
+    const id = block.match(/^([^"]+)/)?.[1];
+    assert.ok(id && expected[id], "unknown frontend AI product");
+    const match = block.match(/toolIds: \\[([^\\]]*)\\]/);
+    assert.ok(match, "missing visible tool scope for " + id);
+    assert.deepEqual(JSON.parse("[" + match[1] + "]"), expected[id], "frontend tool scope mismatch for " + id);
+    const profile = backend.match(new RegExp(id + ": \\{\\s*id: \"" + id + "\"[\\s\\S]*?allowedToolIds: \\[([^\\]]*)\\]"));
+    assert.ok(profile, "missing server tool profile for " + id);
+    const serverIds = profile[1].split(",").map(value => value.trim()).filter(Boolean).flatMap(value => {
+      const key = value.replace(/^\\.\\.\\./, "");
+      if (shared[key]) return shared[key];
+      return [JSON.parse(value)];
+    });
+    assert.deepEqual(JSON.parse("[" + match[1] + "]"), serverIds, "frontend/server allowlist drift for " + id);
+  }
+  assert.match(workspace, /These are the exact read-only tools authorized for this product by the server/);
+  assert.match(workspace, /Tools not listed here are not available to this product/);
+  assert.match(workspace, /TOOL_LABELS/);
+});
