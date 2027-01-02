@@ -2,6 +2,8 @@ import { Module } from "@nestjs/common";
 import { MongoModule } from "../database/mongo.module";
 import { PlatformAdminGrantInventoryController } from "./platform-admin-grant-inventory.controller";
 import { PlatformMacAccessController } from "./platform-mac-access.controller";
+import { PlatformConfigurationRevisionInventoryController } from "./platform-configuration-revision-inventory.controller";
+import { PlatformConfigurationRevisionInventoryService } from "./platform-configuration-revision-inventory.service";
 import { PlatformMacAccessService } from "./platform-mac-access.service";
 import { PlatformHostingProviderController } from "./platform-hosting-provider.controller";
 import { PlatformHostingProviderRepository } from "./platform-hosting-provider.repository";
@@ -31,6 +33,7 @@ import { TenantRegistryLifecycleRepository } from "./tenant-registry-lifecycle.r
   controllers: [
     PlatformAdminGrantInventoryController,
     PlatformMacAccessController,
+    PlatformConfigurationRevisionInventoryController,
     PlatformHostingProviderController,
     PlatformAuditReadController,
     PlatformDemoDataInventoryController,
@@ -43,6 +46,7 @@ import { TenantRegistryLifecycleRepository } from "./tenant-registry-lifecycle.r
     PlatformAdminGrantInventoryRepository,
     PlatformAdminGrantInventoryService,
     PlatformMacAccessService,
+    PlatformConfigurationRevisionInventoryService,
     PlatformHostingProviderRepository,
     PlatformHostingProviderService,
     PlatformAuditReadRepository,
