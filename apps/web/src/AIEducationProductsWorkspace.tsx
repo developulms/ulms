@@ -139,6 +139,7 @@ export default function AIEducationProductsWorkspace({ request, stream }: { requ
   const [serverCapabilities, setServerCapabilities] = useState<Record<string, string[]> | null>(null);
   const [capabilitiesError, setCapabilitiesError] = useState("");
   const [capabilitiesLoading, setCapabilitiesLoading] = useState(true);
+  const [capabilitiesRevision, setCapabilitiesRevision] = useState(0);
   const [query, setQuery] = useState("");
   useEffect(() => {
     let current = true;
@@ -167,18 +168,39 @@ export default function AIEducationProductsWorkspace({ request, stream }: { requ
 
   useEffect(() => {
     let current = true;
-    void request<unknown>("/agent/products").then(result => {
-      if (!current) return;
-      if (!isProductCapabilities(result)) throw new Error("The server product-capability response failed integrity validation.");
-      setServerCapabilities(Object.fromEntries(result.map(item => [item.id, item.allowedToolIds])));
-      setCapabilitiesError("");
-    }).catch(reason => {
-      if (!current) return;
+    let latestRequest = 0;
+    const refresh = () => {
+      const requestId = ++latestRequest;
+      setCapabilitiesLoading(true);
+      // Do not display stale grants as current while a new authorization snapshot is loading.
       setServerCapabilities(null);
-      setCapabilitiesError(reason instanceof Error ? reason.message : "Server product capabilities are unavailable.");
-    }).finally(() => { if (current) setCapabilitiesLoading(false); });
-    return () => { current = false; };
-  }, [request]);
+      void request<unknown>("/agent/products").then(result => {
+        if (!current || requestId !== latestRequest) return;
+        if (!isProductCapabilities(result)) throw new Error("The server product-capability response failed integrity validation.");
+        setServerCapabilities(Object.fromEntries(result.map(item => [item.id, item.allowedToolIds])));
+        setCapabilitiesError("");
+      }).catch(reason => {
+        if (!current || requestId !== latestRequest) return;
+        setServerCapabilities(null);
+        setCapabilitiesError(reason instanceof Error ? reason.message : "Server product capabilities are unavailable.");
+      }).finally(() => {
+        if (current && requestId === latestRequest) setCapabilitiesLoading(false);
+      });
+    };
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 30000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      current = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [request, capabilitiesRevision]);
   const normalizedQuery = query.trim().toLocaleLowerCase();
   const visibleProducts = normalizedQuery
     ? products.filter(product => [product.name, product.category, product.summary, ...product.outcomes]
@@ -193,6 +215,11 @@ export default function AIEducationProductsWorkspace({ request, stream }: { requ
       <section className="ai-product-tool-scope" aria-labelledby="ai-product-tool-scope-title">
         <div><h3 id="ai-product-tool-scope-title">Connected ULMS data tools</h3>
           <p>These are the exact read-only tools authorized for this product by the server. Access remains subject to your active tenant, identity and permissions. Tools not listed here are not available to this product.</p></div>
+        <div className="ai-product-tool-scope-actions">
+          <button className="btn secondary" type="button" onClick={() => setCapabilitiesRevision(value => value + 1)}
+            disabled={capabilitiesLoading}>{capabilitiesLoading ? "Refreshing grants…" : "Refresh live grants"}</button>
+          <small>Authorization display refreshes every 30 seconds and when this window regains focus. The server still rechecks every tool call.</small>
+        </div>
         {capabilitiesLoading ? <p role="status">Verifying live server-authorized tool grants…</p> : serverCapabilities ? <><ul>{(serverCapabilities[selected.id] ?? []).map(toolId => <li key={toolId}><span>{TOOL_LABELS[toolId]}</span><code>{toolId}</code></li>)}</ul><small>These grants are read from the server at runtime. A listed tool can still return no records or deny access; it does not grant access to another person's or institution's data.</small></> : <p role="alert">Live tool grants could not be verified. No cached or hardcoded tool list is presented as current. {capabilitiesError}</p>}
       </section>
       <p className="ai-product-boundary">This product uses the authenticated, tenant-scoped ULMS agent runtime. Review the starter prompt before sending it. Outputs are assistance, not institutional decisions or published records.</p>
