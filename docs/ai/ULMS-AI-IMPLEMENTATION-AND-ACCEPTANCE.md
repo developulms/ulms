@@ -14,7 +14,7 @@ This programme adds an AI-specific acceptance layer. It does not replace or sile
 
 | Domain | Required operational capability | Required ULMS integration |
 |---|---|---|
-| AI Lecturer | Context-aware tutoring, lesson explanation, practice generation, feedback and escalation to staff | Course spaces, curriculum, learning content, learner progress and staff permissions |
+| Autonomous ULMS Lecturer | Context-aware tutoring, lesson explanation, practice generation, feedback and escalation to staff | Course spaces, curriculum, learning content, learner progress and staff permissions |
 | AI Curriculum & Discovery | Curriculum mapping, outcome/competency alignment, course and resource discovery | Programme versions, course catalogue, CASE-compatible outcomes and content metadata |
 | AI Exams & Assessment | Assessment drafting, item-bank assistance, rubric-aligned feedback, moderation support and integrity escalation | Assessment policy, QTI-compatible exchange, gradebook, moderation and human publication |
 | AI Admissions | Applicant guidance, document checklist assistance, policy-grounded eligibility support and case summarisation | Applicant records, admissions policy, reviewer queues and audited decisions |
