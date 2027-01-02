@@ -42,6 +42,21 @@ test("the server registers exactly the ten approved ULMS AI product profiles", (
   assert.equal(isAgentProductProfileId({ id: "lecturer" }), false);
 });
 
+test("every specialist prompt retrieves authorized tenant context before requesting pasted institutional records", () => {
+  for (const profile of listAgentProductProfiles()) {
+    for (const phrase of [
+      "first call the relevant available tools",
+      "authorized tenant-scoped context",
+      "Ask only for information those tools cannot supply",
+      "Cite tool-returned records accurately",
+      "explicitly disclose unavailable tools or records"
+    ]) {
+      assert.ok(profile.systemPrompt.toLowerCase().includes(phrase.toLowerCase()),
+        profile.id + " is missing server-side tool-first instruction: " + phrase);
+    }
+  }
+});
+
 test("each product has a distinct specialist prompt and explicit read-only tool allowlist", () => {
   const profiles = listAgentProductProfiles();
   const prompts = new Set();
