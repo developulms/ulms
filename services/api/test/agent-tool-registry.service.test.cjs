@@ -149,7 +149,7 @@ test("academic programme discovery reads only active tenant programme registrati
   await assert.rejects(f.service.execute("academic.programmes.list", { limit: 101 }), /between 1 and 100/);
 });
 
-testAnchor
+test("academic course tool validates input and delegates to the domain authorization boundary", async () => {
   const f = fixture();
   const result = await f.tenantContext.run({ tenantId: "tenant-a", subjectId: "staff-a" }, () =>
     f.service.execute("academic.courses.list", { status: "active", limit: 25 })
