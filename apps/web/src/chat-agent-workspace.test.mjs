@@ -106,6 +106,10 @@ test("Chat Agent reports provider configuration and circuit state without claimi
   assert.match(workspace, /consecutive failures/);
   assert.match(workspace, /runtimeStatusError \? "unavailable" : "checking"/);
   assert.match(workspace, /Do not present an old successful poll as the current runtime state/);
+  assert.match(workspace, /let latestRequest = 0/);
+  assert.match(workspace, /const requestId = \\+\\+latestRequest/);
+  assert.match(workspace, /requestId !== latestRequest/);
+  assert.match(workspace, /requestId === latestRequest/);
   assert.match(workspace, /setRuntimeStatus\(null\);\s*setRuntimeStatusError\(/);
   assert.match(workspace, /configurationState: "configured" \| "unconfigured" \| "invalid"/);
   assert.match(workspace, /runtimeStatus\.configurationState === "invalid"/);
