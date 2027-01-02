@@ -192,7 +192,7 @@ export default function AIEducationProductsWorkspace({ request, stream }: { requ
       <ul className="ai-outcomes">{selected.outcomes.map(outcome => <li key={outcome}>{outcome}</li>)}</ul>
       <section className="ai-product-tool-scope" aria-labelledby="ai-product-tool-scope-title">
         <div><h3 id="ai-product-tool-scope-title">Connected ULMS data tools</h3>
-          <p>These are the exact read-only tools authorized for this product by the server. Access remains subject to your active tenant, identity and permissions.</p></div>
+          <p>These are the exact read-only tools authorized for this product by the server. Access remains subject to your active tenant, identity and permissions. Tools not listed here are not available to this product.</p></div>
         {capabilitiesLoading ? <p role="status">Verifying live server-authorized tool grants…</p> : serverCapabilities ? <><ul>{(serverCapabilities[selected.id] ?? []).map(toolId => <li key={toolId}><span>{TOOL_LABELS[toolId]}</span><code>{toolId}</code></li>)}</ul><small>These grants are read from the server at runtime. A listed tool can still return no records or deny access; it does not grant access to another person's or institution's data.</small></> : <p role="alert">Live tool grants could not be verified. No cached or hardcoded tool list is presented as current. {capabilitiesError}</p>}
       </section>
       <p className="ai-product-boundary">This product uses the authenticated, tenant-scoped ULMS agent runtime. Review the starter prompt before sending it. Outputs are assistance, not institutional decisions or published records.</p>
