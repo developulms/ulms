@@ -146,7 +146,7 @@ test("each AI product displays the exact server-authorized read-only tool allowl
     essay: ["academic.courses.list", "academic.curricula.list", "learning.assignments.mine.list", "library.catalog.search"],
     career: [...shared.academicRead, ...shared.learnerRead],
     support: ["academic.courses.list", "academic.calendars.list", ...shared.learnerRead],
-    research: ["academic.courses.list", "academic.curricula.list", "academic.calendars.list", "academic.organizations.list", "library.catalog.search"],
+    research: ["academic.courses.list", "academic.curricula.list", "academic.calendars.list", "academic.organizations.list", "academic.programmes.list", "library.catalog.search"],
     institutional: [...shared.academicRead, ...shared.admissionsRead]
   };
   const frontendBlocks = workspace.split(/\n  \{\n    id: "/).slice(1);
