@@ -131,7 +131,7 @@ test("frontend AI product IDs remain in parity with the server-enforced product 
 test("each AI product displays the exact server-authorized read-only tool allowlist", async () => {
   const backend = await readFile(new URL("../../../services/api/src/agent/agent-product-profiles.ts", import.meta.url), "utf8");
   const shared = {
-    academicRead: ["academic.courses.list", "academic.calendars.list", "academic.curricula.list", "academic.course-offerings.list", "academic.organizations.list"],
+    academicRead: ["academic.courses.list", "academic.calendars.list", "academic.curricula.list", "academic.course-offerings.list", "academic.organizations.list", "academic.programmes.list"],
     learnerRead: ["academic.enrollments.mine.list", "learning.assignments.mine.list"],
     teachingRead: ["academic.gradebook.assessments.list", "learning.assignments.list", "learning.submissions.list"],
     admissionsRead: ["admissions.intakes.list"],
