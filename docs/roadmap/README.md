@@ -471,3 +471,8 @@ The full current research and implementation audit is published in [ULMS global 
 ## PPL-001 merged vertical slice — 2026-12-23
 
 PR #1012 merged as `c4052927e234fe981e7568a44bdf0e10ff88030`. The exact PR head passed ULMS CI, CodeQL, Dependency Review, API container build and repository governance. It includes the tenant-scoped student-profile API, PeopleModule registration, migration 0055, optimistic/idempotent writes with transactional outbox events, student portal workspace, and service/migration/HTTP/frontend tests. PPL-001 remains partial; permission provisioning, field-level privacy/consent/legal basis, broader record lifecycle and browser E2E remain open. No module acceptance count changes: 0 fully accepted, 0 verified.
+
+
+## Additional cross-cutting growth workstream
+
+The [ULMS Marketing & Advertising Growth Workstream](workstream-marketing-advertising-growth.md) defines provider-neutral campaign management for ULMS and authorized institutional tenants, plus external promotion through optional advertising channels. It is a separately proposed cross-cutting workstream and does not change the canonical 91-module product-domain count. See the [Marketing, Advertising & Growth Architecture](../marketing/ULMS-MARKETING-ADVERTISING-GROWTH-ARCHITECTURE.md) and [ChatGPT Ads integration strategy](../marketing/ULMS-CHATGPT-ADS-INTEGRATION-STRATEGY.md).
