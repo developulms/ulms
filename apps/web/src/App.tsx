@@ -749,7 +749,7 @@ function Overview({go,authenticated,activeTenant,oidcConfigured}:{go:(v:View)=>v
    .filter(item=>item.id!=="mac"&&item.id!=="mad")
    .map(item=>({id:item.id,title:meta[item.id].title,detail:meta[item.id].description,tag:group.title,readiness:connectedSlices.has(item.id)?"connected":partialSlices.has(item.id)?"partial":"planned"})));
  const workspaceReadinessLabels=["API-backed slice · broader lifecycle pending","Partial API coverage · workflows pending","Foundation only · API integration pending"];
- const readinessLabel=(state:"connected"|"partial"|"planned")=>state==="connected"?workspaceReadinessLabels[0]:state==="partial"?workspaceReadinessLabels[1]:workspaceReadinessLabels[2];
+ const readinessLabel=(state:string)=>state==="connected"?workspaceReadinessLabels[0]:state==="partial"?workspaceReadinessLabels[1]:workspaceReadinessLabels[2];
  const total=MODULE_CATALOG.length;
  const completed=MODULE_CATALOG.filter(module=>(module.status as string)==="Completed").length;
  const inProgress=MODULE_CATALOG.filter(module=>module.status==="In progress").length;
