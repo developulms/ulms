@@ -1,7 +1,6 @@
 import { ForbiddenException, Injectable, ServiceUnavailableException } from "@nestjs/common";
 import { createHash, randomUUID } from "node:crypto";
-import { Document } from "mongodb";
-import { MongoService } from "../database/mongo.service";
+import { PlatformConfigurationRevisionInventoryRepository } from "./platform-configuration-revision-inventory.repository";
 import { UlmsAuthenticatedPrincipal } from "../tenancy/tenant.types";
 import { evaluatePlatformAdminStepUp } from "./platform-admin-step-up";
 import { PlatformAuditReadRepository } from "./platform-audit-read.repository";
@@ -10,15 +9,6 @@ const MAX_PAGE_SIZE = 100;
 const MAX_OFFSET = 10000;
 const CONFIG_KEY = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
 
-interface PlatformConfigurationRevisionRecord extends Document {
-  readonly _id: string;
-  readonly configKey: string;
-  readonly revision: number;
-  readonly isCurrent: boolean;
-  readonly createdBy: string;
-  readonly changeReason: string;
-  readonly createdAt: Date;
-}
 
 function boundedNumber(value: unknown, fallback: number, maximum: number): number {
   if (value === undefined) return fallback;
@@ -35,7 +25,7 @@ function boundedNumber(value: unknown, fallback: number, maximum: number): numbe
 @Injectable()
 export class PlatformConfigurationRevisionInventoryService {
   constructor(
-    private readonly mongo: MongoService,
+    private readonly revisions: PlatformConfigurationRevisionInventoryRepository,
     private readonly audit: PlatformAuditReadRepository
   ) {}
 
@@ -68,14 +58,9 @@ export class PlatformConfigurationRevisionInventoryService {
     try {
       result = await this.mongo.withTransaction(async (session) => {
         const authorized = stepUp.allowed && await this.audit.hasGrant(actorId, "platform.configuration.manage", now, session);
-        const items = authorized ? await this.mongo.db.collection<PlatformConfigurationRevisionRecord>("platform_configurations").find({
-          scope: "platform",
-          tenantId: null,
-          ...(input.configKey ? { configKey: input.configKey } : {})
-        }, {
-          session,
-          projection: { _id: 1, configKey: 1, revision: 1, isCurrent: 1, createdBy: 1, changeReason: 1, createdAt: 1 }
-        }).sort({ createdAt: -1, _id: -1 }).skip(offset).limit(limit).toArray() : [];
+        const items = authorized ? await this.revisions.list({
+          configKey: input.configKey as string | undefined, offset, limit, session
+        }) : [];
         const requestId = typeof input.requestId === "string" && input.requestId.length > 0 &&
           input.requestId.length <= 128 && input.requestId === input.requestId.trim() ? input.requestId : undefined;
         const payload = {
