@@ -41,7 +41,7 @@ function setup({ grant = true, auditFails = false } = {}) {
       if (auditFails) throw new Error("audit unavailable");
     }
   };
-  return { service: new PlatformConfigurationRevisionInventoryService(revisions, audit, mongo), calls, session };
+  return { service: new PlatformConfigurationRevisionInventoryService(mongo, revisions, audit), calls, session };
 }
 
 function withStepUp(run) {
