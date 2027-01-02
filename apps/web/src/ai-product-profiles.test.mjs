@@ -7,6 +7,7 @@ const workspace = await readFile(new URL("./AIEducationProductsWorkspace.tsx", i
 test("all ten ULMS AI product screens bind to stable server-registered product ids", () => {
   const expected = ["lecturer", "curriculum", "assessment", "admissions", "matching", "essay", "career", "support", "research", "institutional"];
   for (const id of expected) assert.ok(workspace.includes(`id: "${id}"`), `missing product ${id}`);
+  assert.ok(workspace.includes('id: "lecturer", name: "Autonomous ULMS Lecturer"'), "the first AI product must use the approved Autonomous ULMS Lecturer name");
   assert.match(workspace, /id: selected\.id, title: selected\.name/);
 });
 
