@@ -38,6 +38,18 @@ test("each AI product has a bounded workflow prompt and defined learning or serv
   assert.match(workspace, /Outputs are assistance, not institutional decisions or published records/);
 });
 
+test("all ten product starter prompts request relevant tenant-scoped ULMS evidence before asking users to paste institutional data", () => {
+  for (const phrase of [
+    "available authenticated, tenant-scoped read-only ULMS tools",
+    "cite retrieved institutional records",
+    "state clearly when a relevant tool or record is unavailable",
+    "current learner's own enrolment context where authorized",
+    "institutional library catalogue"
+  ]) assert.ok(workspace.includes(phrase), "missing tool-grounding instruction: " + phrase);
+  assert.ok(workspace.includes("Act as the Autonomous ULMS Lecturer."));
+  assert.ok(!workspace.includes("using only the source material I provide"));
+});
+
 test("AI product prompts preserve human governance and prohibit fabricated institutional evidence", () => {
   for (const phrase of [
     "leave approval and curriculum publication to authorized academic reviewers",
