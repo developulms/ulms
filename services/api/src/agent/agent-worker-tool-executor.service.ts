@@ -10,6 +10,7 @@ const TOOL_ID = "academic.courses.list";
 const CALENDAR_TOOL_ID = "academic.calendars.list";
 const OFFERING_TOOL_ID = "academic.course-offerings.list";
 const ORGANIZATION_TOOL_ID = "academic.organizations.list";
+const PROGRAMMES_TOOL_ID = "academic.programmes.list";
 const ASSESSMENT_TOOL_ID = "academic.gradebook.assessments.list";
 const ADMISSIONS_INTAKE_TOOL_ID = "admissions.intakes.list";
 const CURRICULUM_TOOL_ID = "academic.curricula.list";
@@ -108,6 +109,13 @@ export class AgentWorkerToolExecutorService {
             limit: { type: "integer", minimum: 1, maximum: 100 }
           }
         }
+      }
+    }, {
+      type: "function" as const,
+      function: {
+        name: PROGRAMMES_TOOL_ID,
+        description: "List active academic programme registrations in the authenticated institution. Requires academic.resource.read.",
+        parameters: { type: "object", additionalProperties: false, properties: { limit: { type: "integer", minimum: 1, maximum: 100 } } }
       }
     }, {
       type: "function" as const,
@@ -556,6 +564,44 @@ export class AgentWorkerToolExecutorService {
           return { toolId: MY_ENROLLMENTS_TOOL_ID, items, limit: 100 };
         } catch (error) {
           await this.audit.append("agent.tool.execute", "student-enrollment", MY_ENROLLMENTS_TOOL_ID, "failed");
+          throw error;
+        }
+      });
+    }
+    if (toolId === PROGRAMMES_TOOL_ID) {
+      if (!rawArguments || typeof rawArguments !== "object" || Array.isArray(rawArguments) ||
+          (Object.getPrototypeOf(rawArguments) !== Object.prototype && Object.getPrototypeOf(rawArguments) !== null)) throw new BadRequestException("Tool arguments must be a JSON object.");
+      const input = rawArguments as Record<string, unknown>;
+      if (Object.keys(input).some(key => key !== "limit")) throw new BadRequestException("Tool arguments contain unsupported properties.");
+      const limit = input.limit === undefined ? 50 : input.limit;
+      if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 100) throw new BadRequestException("The academic programme result limit must be between 1 and 100.");
+      const principal = await this.identities.resolve(subjectId, tenantId);
+      if (!principal) throw new ForbiddenException("The user's current tenant membership could not be verified.");
+      return this.tenantContext.run({ tenantId, subjectId, principal }, async () => {
+        this.authorization.assertCurrentAllowed({ type: "institutional-resource-registry", tenantId }, "academic.resource.read", { requiredPermissions: ["academic.resource.read"] });
+        this.workerContext.require();
+        this.workerContext.assertPermission("agent.execute");
+        this.workerContext.assertPermission("audit.write");
+        await this.audit.append("agent.tool.execute", "academic-programme", PROGRAMMES_TOOL_ID, "started");
+        try {
+          const rows = await this.mongo.db.collection("tenant_resource_registry").find(
+            { tenantId, resourceType: "academic_program", status: "active" },
+            { projection: { _id: 0, tenantId: 1, resourceId: 1, displayName: 1, status: 1, updatedAt: 1 }, maxTimeMS: 5000 }
+          ).sort({ displayName: 1, resourceId: 1 }).limit(limit).toArray();
+          const items = rows.map(programme => {
+            if (programme.tenantId !== tenantId || typeof programme.resourceId !== "string" ||
+                !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(programme.resourceId) ||
+                typeof programme.displayName !== "string" || programme.displayName.length < 1 ||
+                programme.displayName.length > 200 || programme.status !== "active" ||
+                !(programme.updatedAt instanceof Date) || !Number.isFinite(programme.updatedAt.getTime())) {
+              throw new ForbiddenException("An academic programme record is invalid or outside the verified tenant.");
+            }
+            return { id: programme.resourceId, name: programme.displayName, status: programme.status, updatedAt: programme.updatedAt.toISOString() };
+          });
+          await this.audit.append("agent.tool.execute", "academic-programme", PROGRAMMES_TOOL_ID, "succeeded");
+          return { toolId: PROGRAMMES_TOOL_ID, items, limit };
+        } catch (error) {
+          await this.audit.append("agent.tool.execute", "academic-programme", PROGRAMMES_TOOL_ID, "failed");
           throw error;
         }
       });
