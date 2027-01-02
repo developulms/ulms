@@ -742,7 +742,7 @@ export default function App(){
 }
 function Overview({go,authenticated,activeTenant,oidcConfigured}:{go:(v:View)=>void;authenticated:boolean;activeTenant:string|null;oidcConfigured:boolean}){
  const total=MODULE_CATALOG.length;
- const completed=MODULE_CATALOG.filter(module=>module.status==="Completed").length;
+ const completed=MODULE_CATALOG.filter(module=>(module.status as string)==="Completed").length;
  const inProgress=MODULE_CATALOG.filter(module=>module.status==="In progress").length;
  const planned=MODULE_CATALOG.filter(module=>module.status==="Planned").length;
  const completion=total?Math.round(completed/total*100):0;
