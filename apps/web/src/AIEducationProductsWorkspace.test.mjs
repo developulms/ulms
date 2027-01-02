@@ -179,3 +179,16 @@ test("AI product tool grants are loaded from the server and unavailable capabili
   assert.match(workspace, /No cached or hardcoded tool list is presented as current/);
   assert.match(workspace, /serverCapabilities\[selected\.id\]/);
 });
+
+
+test("AI product tool grants refresh on demand, on window focus and when the page becomes visible", () => {
+  assert.match(workspace, /const \[capabilitiesRevision, setCapabilitiesRevision\] = useState\(0\)/);
+  assert.match(workspace, /setCapabilitiesRevision\(value => value \+ 1\)/);
+  assert.match(workspace, /Refresh live grants/);
+  assert.match(workspace, /window\.setInterval\(refresh, 30000\)/);
+  assert.match(workspace, /window\.addEventListener\("focus", refresh\)/);
+  assert.match(workspace, /document\.addEventListener\("visibilitychange", refreshWhenVisible\)/);
+  assert.match(workspace, /document\.visibilityState === "visible"/);
+  assert.match(workspace, /setServerCapabilities\(null\)/);
+  assert.match(workspace, /server still rechecks every tool call/);
+});
