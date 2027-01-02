@@ -94,3 +94,11 @@ export function getAgentProductProfile(value: unknown): AgentProductProfile | un
 export function listAgentProductProfiles(): readonly AgentProductProfile[] {
   return AGENT_PRODUCT_PROFILE_IDS.map(id => profiles[id]);
 }
+
+/** Safe, read-only product metadata for the authenticated ULMS AI workspace. */
+export function listAgentProductCapabilities(): Array<{ id: AgentProductProfileId; title: string; allowedToolIds: string[] }> {
+  return AGENT_PRODUCT_PROFILE_IDS.map(id => {
+    const profile = profiles[id];
+    return { id: profile.id, title: profile.title, allowedToolIds: [...profile.allowedToolIds] };
+  });
+}
