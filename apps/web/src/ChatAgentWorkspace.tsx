@@ -238,7 +238,7 @@ export default function ChatAgentWorkspace({ request, stream, product }: { reque
         setRuntimeStatusError("");
       }).catch(reason => {
         if (current && requestId === latestRequest) {
-          // A failed refresh must not leave an older healthy status looking current.
+          // Do not present an old successful poll as the current runtime state. A failed refresh must not leave an older healthy status looking current.
           setRuntimeStatus(null);
           setRuntimeStatusError(reason instanceof Error ? reason.message : "Unable to load agent provider status.");
         }
