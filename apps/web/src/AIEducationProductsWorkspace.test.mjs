@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const workspace = await readFile(new URL("./AIEducationProductsWorkspace.tsx", import.meta.url), "utf8");
 
 const expectedProducts = [
-  ["lecturer", "Autonomous ULMS Lecturer"],
+  ["lecturer", "ULMS AI Lecturer"],
   ["curriculum", "AI Curriculum & Discovery"],
   ["assessment", "AI Exams & Assessment"],
   ["admissions", "AI Admissions"],
