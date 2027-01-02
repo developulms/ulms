@@ -38,6 +38,7 @@ function fixture({ permissions = ["academic.course.read"], membership = true, ro
         queries.push({ collection: "tenant_resource_registry", filter, options });
         return { sort() { return this; }, limit() { return this; }, async toArray() {
           if (filter.resourceType === "course_offering") return [{ tenantId: filter.tenantId, resourceId: "offering-1" }];
+          if (filter.resourceType === "academic_program") return [{ tenantId: filter.tenantId, resourceId: "program-1", displayName: "Bachelor of Computing", status: "active", updatedAt: new Date("2026-12-20T12:00:00.000Z") }];
           return [{ tenantId: filter.tenantId, resourceType: "enrollment", resourceId: "enrollment-1", displayName: "CS101-T1",
             parentResourceType: "course_offering", parentResourceId: "offering-1", status: "active",
             createdAt: new Date("2026-12-01T00:00:00.000Z"), updatedAt: new Date("2026-12-02T00:00:00.000Z"), createdBy: "staff-secret" }];
@@ -293,6 +294,27 @@ test("worker tool executor exposes tenant-scoped course offerings only with curr
 });
 
 
+test("worker tool executor discovers only active academic programmes within the current tenant", async () => {
+  const f = fixture({ permissions: ["academic.resource.read"] });
+  assert.ok(f.executor.definitions().some(item => item.function.name === "academic.programmes.list"));
+  const result = await f.executor.execute("academic.programmes.list", { limit: 25 }, "tenant-a", "user-a");
+  assert.deepEqual(result.items[0], {
+    id: "program-1", name: "Bachelor of Computing", status: "active",
+    updatedAt: "2026-12-20T12:00:00.000Z"
+  });
+  const query = f.queries.find(item => item.collection === "tenant_resource_registry" && item.filter.resourceType === "academic_program");
+  assert.deepEqual(query.filter, { tenantId: "tenant-a", resourceType: "academic_program", status: "active" });
+  assert.equal(query.options.maxTimeMS, 5000);
+  assert.equal("tenantId" in result.items[0], false);
+  assert.deepEqual(f.audits.slice(-2).map(item => item[3]), ["started", "succeeded"]);
+  const denied = fixture();
+  await assert.rejects(denied.executor.execute("academic.programmes.list", {}, "tenant-a", "user-a"), /lacks a required permission/);
+  assert.equal(denied.queries.some(item => item.collection === "tenant_resource_registry" && item.filter.resourceType === "academic_program"), false);
+  await assert.rejects(f.executor.execute("academic.programmes.list", { tenantId: "tenant-b" }, "tenant-a", "user-a"), /unsupported/);
+  await assert.rejects(f.executor.execute("academic.programmes.list", { limit: 101 }, "tenant-a", "user-a"), /between 1 and 100/);
+});
+
+
 test("worker tool executor exposes tenant-scoped organization hierarchy reads only with current permission", async () => {
   const f = fixture({ permissions: ["academic.course.read", "academic.organization.read"] });
   assert.ok(f.executor.definitions().some(item => item.function.name === "academic.organizations.list"));
@@ -491,6 +513,7 @@ test("worker advertises the complete allowlisted read-only tool surface with str
     "academic.curricula.list",
     "academic.course-offerings.list",
     "academic.organizations.list",
+    "academic.programmes.list",
     "academic.gradebook.assessments.list",
     "admissions.intakes.list",
     "academic.enrollments.mine.list",

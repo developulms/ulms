@@ -32,14 +32,14 @@ const products: Product[] = [
   {
     id: "lecturer", name: "Autonomous ULMS Lecturer", category: "Teaching & learning",
     summary: "Plan teaching, explain concepts and prepare course-aligned learning experiences.",
-    toolIds: ["academic.courses.list","academic.calendars.list","academic.curricula.list","academic.course-offerings.list","academic.organizations.list","academic.gradebook.assessments.list","learning.assignments.list","learning.submissions.list"],
+    toolIds: ["academic.courses.list","academic.calendars.list","academic.curricula.list","academic.course-offerings.list","academic.organizations.list","academic.programmes.list","academic.gradebook.assessments.list","learning.assignments.list","learning.submissions.list"],
     outcomes: ["Lesson and lecture plans", "Learning objectives and activities", "Accessible explanations and study guides"],
     prompt: "Act as the Autonomous ULMS Lecturer. First use the available authenticated, tenant-scoped read-only ULMS tools to discover relevant courses, curricula, offerings, calendars and teaching context. Then ask only for missing course level, topic, learning outcomes, duration, learner context and institutional constraints. Produce a structured lesson plan, teaching sequence, formative checks, accessible learning resources and differentiation suggestions. Cite retrieved institutional records, distinguish them from user-provided evidence and general suggestions, and state clearly when a relevant tool or record is unavailable. Do not invent institutional policy or claim to publish content."
   },
   {
     id: "curriculum", name: "AI Curriculum & Discovery", category: "Academic design",
     summary: "Explore programmes, map curriculum outcomes and inspect prerequisite relationships.",
-    toolIds: ["academic.courses.list","academic.calendars.list","academic.curricula.list","academic.course-offerings.list","academic.organizations.list"],
+    toolIds: ["academic.courses.list","academic.calendars.list","academic.curricula.list","academic.course-offerings.list","academic.organizations.list","academic.programmes.list"],
     outcomes: ["Outcome-to-course mapping", "Curriculum gap analysis", "Prerequisite and progression explanations"],
     prompt: "Act as ULMS AI Curriculum & Discovery. First use the available authenticated, tenant-scoped read-only ULMS tools to retrieve programme curricula, course catalogue, academic organization and offering context. Ask for the programme or award level and intended outcomes only when they are not available in those records. Produce a traceable outcome-to-course map, identify gaps and duplication, and explain prerequisite dependencies. Cite retrieved records, distinguish them from user-provided evidence and flag missing sources. Leave approval and curriculum publication to authorized academic reviewers."
   },
@@ -53,14 +53,14 @@ const products: Product[] = [
   {
     id: "admissions", name: "AI Admissions", category: "Admissions",
     summary: "Organize applicant information and support consistent, explainable review.",
-    toolIds: ["academic.courses.list","academic.calendars.list","academic.curricula.list","academic.course-offerings.list","academic.organizations.list","admissions.intakes.list"],
+    toolIds: ["academic.courses.list","academic.calendars.list","academic.curricula.list","academic.course-offerings.list","academic.organizations.list","academic.programmes.list","admissions.intakes.list"],
     outcomes: ["Application completeness checks", "Evidence summaries", "Human-review checklists"],
     prompt: "Act as ULMS AI Admissions support. First use the available authenticated, tenant-scoped read-only ULMS tools to retrieve published admissions intake windows and programme context. Ask for applicant-specific documents and any criteria not present in the official records; do not assume access to private application files unless an authorized tool actually returns them. Produce a criterion-by-criterion evidence checklist, identify missing documents and explain uncertainty. Cite verified institutional records and clearly label applicant-supplied evidence. Do not infer protected characteristics, make an admission decision, rank applicants automatically or treat unsupported claims as verified."
   },
   {
     id: "matching", name: "AI Programme Matching", category: "Student pathways",
     summary: "Compare learner interests and preparation with programme requirements.",
-    toolIds: ["academic.courses.list","academic.calendars.list","academic.curricula.list","academic.course-offerings.list","academic.organizations.list","academic.enrollments.mine.list","learning.assignments.mine.list"],
+    toolIds: ["academic.courses.list","academic.calendars.list","academic.curricula.list","academic.course-offerings.list","academic.organizations.list","academic.programmes.list","academic.enrollments.mine.list","learning.assignments.mine.list"],
     outcomes: ["Explainable programme comparisons", "Prerequisite gap summaries", "Pathway and preparation suggestions"],
     prompt: "Act as ULMS AI Programme Matching. First use the available authenticated, tenant-scoped read-only ULMS tools to retrieve published programme curricula, course offerings and the current learner's own enrolment context where authorized. Ask the learner for goals, interests and preferences rather than inferring them. Compare those preferences with verified programme evidence; explain matches, trade-offs, prerequisites and preparation gaps, citing retrieved records and identifying missing data. Do not make admission, scholarship or progression decisions and do not infer sensitive traits."
   },
@@ -74,7 +74,7 @@ const products: Product[] = [
   {
     id: "career", name: "AI Career Intelligence", category: "Employability",
     summary: "Translate skills and study experience into career exploration and development plans.",
-    toolIds: ["academic.courses.list","academic.calendars.list","academic.curricula.list","academic.course-offerings.list","academic.organizations.list","academic.enrollments.mine.list","learning.assignments.mine.list"],
+    toolIds: ["academic.courses.list","academic.calendars.list","academic.curricula.list","academic.course-offerings.list","academic.organizations.list","academic.programmes.list","academic.enrollments.mine.list","learning.assignments.mine.list"],
     outcomes: ["Skills inventories", "Role and competency comparisons", "Actionable development plans"],
     prompt: "Act as ULMS AI Career Intelligence. First use available authenticated, tenant-scoped read-only ULMS tools to retrieve relevant programme, curriculum and the current learner's own enrolment context where authorized. Ask me to choose career interests, goals, skills and constraints; never infer these from protected traits. Map transferable skills, compare role requirements using only available evidence, identify development opportunities and propose a realistic action plan. Clearly label any general labour-market assumptions, state when no verified labour-market connector is available, and do not promise employment outcomes."
   },
@@ -88,14 +88,14 @@ const products: Product[] = [
   {
     id: "research", name: "AI Research Intelligence", category: "Research",
     summary: "Support research framing, literature synthesis and methodological planning.",
-    toolIds: ["academic.courses.list","academic.curricula.list","academic.calendars.list","academic.organizations.list","library.catalog.search"],
+    toolIds: ["academic.courses.list","academic.curricula.list","academic.calendars.list","academic.organizations.list","academic.programmes.list","library.catalog.search"],
     outcomes: ["Research question refinement", "Institutional library catalogue discovery", "Literature synthesis matrices", "Methodology and ethics checklists"],
     prompt: "Act as ULMS AI Research Intelligence. First use available authenticated, tenant-scoped read-only ULMS tools to retrieve relevant academic organization, curriculum, calendar and institutional library catalogue context. Ask for the discipline, research question, source corpus, method, population and ethics requirements that are not available in those records. Use catalogue results only as discovery leads, not proof of external publication or source validity. Distinguish retrieved institutional records, user-supplied sources and hypotheses; identify conflicting evidence and limitations, and produce a reproducible synthesis or methodology checklist. Never invent papers, DOIs, results or ethics approvals."
   },
   {
     id: "institutional", name: "AI Institutional Intelligence", category: "Institutional planning",
     summary: "Interpret approved institutional evidence and support planning and quality review.",
-    toolIds: ["academic.courses.list","academic.calendars.list","academic.curricula.list","academic.course-offerings.list","academic.organizations.list","admissions.intakes.list"],
+    toolIds: ["academic.courses.list","academic.calendars.list","academic.curricula.list","academic.course-offerings.list","academic.organizations.list","academic.programmes.list","admissions.intakes.list"],
     outcomes: ["Evidence-based performance summaries", "Trend and risk interpretation", "Planning and quality-review briefs"],
     prompt: "Act as ULMS AI Institutional Intelligence. First use the available authenticated, tenant-scoped read-only ULMS tools to retrieve relevant academic structures, curricula, calendars, offerings and published admissions intake records within the caller's permissions. Ask for reporting period, metric definitions, intended audience and approved data scope when they are not present in source records. Produce a traceable analysis that cites retrieved evidence and separates facts, assumptions, limitations and hypotheses. Do not fabricate metrics, expose personal records, infer causation from correlation or make binding institutional decisions."
   }
@@ -106,6 +106,7 @@ const TOOL_LABELS: Readonly<Record<string, string>> = {
   "academic.curricula.list": "Versioned programme curricula",
   "academic.course-offerings.list": "Course offerings and term assignments",
   "academic.organizations.list": "Campus, faculty, school and department structure",
+  "academic.programmes.list": "Active academic programme catalogue",
   "academic.gradebook.assessments.list": "Assessment definitions and publication status",
   "admissions.intakes.list": "Published admissions intake windows and criteria",
   "academic.enrollments.mine.list": "The authenticated learner's own enrolments",

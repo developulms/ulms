@@ -58,7 +58,7 @@ function fixture() {
       dueAt: new Date("2026-12-20T12:00:00.000Z"), createdAt: new Date("2026-11-01T00:00:00.000Z"),
       updatedAt: new Date("2026-12-01T00:00:00.000Z"), createdBy: "staff-secret", scoreWriteGuardRevision: 4 }] };
   } };
-  const enrollments = { async listMyEnrollments() {
+  const enrollments = { async list(input) { calls.push({ programmeRegistryInput: input }); return { items: [{ resourceId: "program-1", displayName: "Bachelor of Computing", status: "active", updatedAt: new Date("2026-12-20T12:00:00.000Z") }] }; }, async listMyEnrollments() {
     calls.push({ selfEnrollments: true });
     return { limit: 100, items: [{ resourceId: "enrollment-1", displayName: "CS101-T1", parentResourceType: "course_offering", parentResourceId: "offering-1", status: "active", createdAt: "2026-12-01T00:00:00.000Z", updatedAt: "2026-12-02T00:00:00.000Z", createdBy: "staff-secret" }] };
   } };
@@ -110,7 +110,7 @@ function fixture() {
 test("agent tool registry exposes explicitly registered read-only academic tools", () => {
   const f = fixture();
   const tools = f.service.listTools();
-  assert.equal(tools.length, 13);
+  assert.equal(tools.length, 14);
   assert.equal(tools[0].id, "academic.courses.list");
   assert.equal(tools[0].sideEffect, false);
   assert.equal(tools[0].inputSchema.additionalProperties, false);
@@ -132,6 +132,21 @@ test("agent tool registry exposes draft assignment creation only as an independe
     /must be requested, independently approved and executed through the approval workflow/
   );
   assert.equal(f.events.length, 0);
+});
+
+test("academic programme discovery reads only active tenant programme registrations", async () => {
+  const f = fixture();
+  const definition = f.service.listTools().find(candidate => candidate.id === "academic.programmes.list");
+  assert.ok(definition);
+  assert.equal(definition.sideEffect, false);
+  assert.equal(definition.requiresApproval, false);
+  const result = await f.tenantContext.run({ tenantId: "tenant-a", subjectId: "staff-a" }, () => f.service.execute("academic.programmes.list", { limit: 20 }));
+  assert.deepEqual(f.calls[0], { programmeRegistryInput: { resourceType: "academic_program", status: "active", limit: 20 } });
+  assert.deepEqual(result.items[0], { id: "program-1", name: "Bachelor of Computing", status: "active", updatedAt: "2026-12-20T12:00:00.000Z" });
+  assert.equal(f.events[0].payload.toolId, "academic.programmes.list");
+  assert.equal(f.events[0].payload.tenantId, "tenant-a");
+  await assert.rejects(f.service.execute("academic.programmes.list", { tenantId: "tenant-b" }), /unsupported/);
+  await assert.rejects(f.service.execute("academic.programmes.list", { limit: 101 }), /between 1 and 100/);
 });
 
 test("academic course tool validates input and delegates to the domain authorization boundary", async () => {

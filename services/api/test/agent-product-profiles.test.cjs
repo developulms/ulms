@@ -21,7 +21,7 @@ const EXPECTED = {
 };
 
 const READ_ONLY_TOOL_IDS = new Set([
-  "academic.courses.list", "academic.calendars.list", "academic.curricula.list",
+  "academic.courses.list", "academic.calendars.list", "academic.curricula.list", "academic.programmes.list",
   "academic.course-offerings.list", "academic.organizations.list",
   "academic.gradebook.assessments.list", "admissions.intakes.list",
   "academic.enrollments.mine.list", "learning.assignments.list",

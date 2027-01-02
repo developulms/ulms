@@ -17,6 +17,7 @@ const CALENDAR_TOOL_ID = "academic.calendars.list";
 const CURRICULUM_TOOL_ID = "academic.curricula.list";
 const OFFERING_TOOL_ID = "academic.course-offerings.list";
 const ORGANIZATION_TOOL_ID = "academic.organizations.list";
+const PROGRAMMES_TOOL_ID = "academic.programmes.list";
 const ASSESSMENT_TOOL_ID = "academic.gradebook.assessments.list";
 const ADMISSIONS_INTAKE_TOOL_ID = "admissions.intakes.list";
 const MY_ENROLLMENTS_TOOL_ID = "academic.enrollments.mine.list";
@@ -129,6 +130,16 @@ export class AgentToolRegistryService {
           status: { type: "string", enum: ["active", "archived"], default: "active" },
           limit: { type: "integer", minimum: 1, maximum: 100, default: 100 }
         }
+      }
+    }, {
+      id: PROGRAMMES_TOOL_ID,
+      title: "List academic programmes",
+      description: "Read active academic programme registrations in the authenticated institution. Requires academic.resource.read.",
+      sideEffect: false,
+      requiresApproval: false,
+      inputSchema: {
+        type: "object", additionalProperties: false,
+        properties: { limit: { type: "integer", minimum: 1, maximum: 100, default: 50 } }
       }
     }, {
       id: ASSESSMENT_TOOL_ID,
@@ -467,6 +478,23 @@ export class AgentToolRegistryService {
         ancestorIds: item.ancestorIds, depth: item.depth, status: item.status,
         updatedAt: item.updatedAt.toISOString()
       })), limit };
+    }
+    if (toolId === PROGRAMMES_TOOL_ID) {
+      const input = inputRecord(rawInput);
+      if (Object.keys(input).some(key => key !== "limit")) throw new BadRequestException("The academic programmes tool received unsupported input properties.");
+      const limit = input.limit === undefined ? 50 : input.limit;
+      if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 100) throw new BadRequestException("The academic programme result limit must be between 1 and 100.");
+      const context = this.tenantContext.require();
+      const result = await this.enrollments.list({ resourceType: "academic_program", status: "active", limit });
+      const items = result.items.map(item => ({ id: item.resourceId, name: item.displayName, status: item.status, updatedAt: item.updatedAt.toISOString() }));
+      await this.mongo.withTransaction(async session => {
+        await this.outbox.append({
+          eventType: "agent.tool.executed", schemaVersion: 1, aggregateType: "agent_tool",
+          aggregateId: PROGRAMMES_TOOL_ID,
+          payload: { toolId: PROGRAMMES_TOOL_ID, tenantId: context.tenantId, actorSubjectId: context.subjectId, resultCount: items.length, sideEffect: false }
+        }, session);
+      });
+      return { toolId: PROGRAMMES_TOOL_ID, items, limit };
     }
     if (toolId === CURRICULUM_TOOL_ID) {
       const input = inputRecord(rawInput);

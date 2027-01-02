@@ -131,7 +131,7 @@ test("frontend AI product IDs remain in parity with the server-enforced product 
 test("each AI product displays the exact server-authorized read-only tool allowlist", async () => {
   const backend = await readFile(new URL("../../../services/api/src/agent/agent-product-profiles.ts", import.meta.url), "utf8");
   const shared = {
-    academicRead: ["academic.courses.list", "academic.calendars.list", "academic.curricula.list", "academic.course-offerings.list", "academic.organizations.list"],
+    academicRead: ["academic.courses.list", "academic.calendars.list", "academic.curricula.list", "academic.course-offerings.list", "academic.organizations.list", "academic.programmes.list"],
     learnerRead: ["academic.enrollments.mine.list", "learning.assignments.mine.list"],
     teachingRead: ["academic.gradebook.assessments.list", "learning.assignments.list", "learning.submissions.list"],
     admissionsRead: ["admissions.intakes.list"],
@@ -146,7 +146,7 @@ test("each AI product displays the exact server-authorized read-only tool allowl
     essay: ["academic.courses.list", "academic.curricula.list", "learning.assignments.mine.list", "library.catalog.search"],
     career: [...shared.academicRead, ...shared.learnerRead],
     support: ["academic.courses.list", "academic.calendars.list", ...shared.learnerRead],
-    research: ["academic.courses.list", "academic.curricula.list", "academic.calendars.list", "academic.organizations.list", "library.catalog.search"],
+    research: ["academic.courses.list", "academic.curricula.list", "academic.calendars.list", "academic.organizations.list", "academic.programmes.list", "library.catalog.search"],
     institutional: [...shared.academicRead, ...shared.admissionsRead]
   };
   const frontendBlocks = workspace.split(/\n  \{\n    id: "/).slice(1);
