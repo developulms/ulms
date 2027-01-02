@@ -82,6 +82,11 @@ test("AI product discovery filters names, categories, summaries and outcomes wit
 
 test("AI product discovery reports live provider configuration without claiming runtime or production readiness", () => {
   assert.match(workspace, /request<unknown>\("\/agent\/status"\)/);
+  assert.match(workspace, /let latestRequest = 0/);
+  assert.ok(workspace.includes("const requestId = ++latestRequest;"));
+  assert.match(workspace, /requestId !== latestRequest/);
+  assert.match(workspace, /requestId === latestRequest/);
+  assert.match(workspace, /setProviderStatusLoading\(false\)/);
   assert.match(workspace, /isProviderStatus\(result\)/);
   assert.match(workspace, /configurationState: "configured" \| "unconfigured" \| "invalid"/);
   assert.match(workspace, /providerStatus\?\.configurationState === "invalid"/);
