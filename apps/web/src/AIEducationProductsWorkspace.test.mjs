@@ -149,22 +149,23 @@ test("each AI product displays the exact server-authorized read-only tool allowl
     research: ["academic.courses.list", "academic.curricula.list", "academic.calendars.list", "academic.organizations.list", "library.catalog.search"],
     institutional: [...shared.academicRead, ...shared.admissionsRead]
   };
-  const frontendBlocks = workspace.split(/\\n  \\{\\n    id: "/).slice(1);
+  const frontendBlocks = workspace.split(/\n  \{\n    id: "/).slice(1);
   assert.equal(frontendBlocks.length, 10);
   for (const block of frontendBlocks) {
     const id = block.match(/^([^"]+)/)?.[1];
     assert.ok(id && expected[id], "unknown frontend AI product");
-    const match = block.match(/toolIds: \\[([^\\]]*)\\]/);
+    const match = block.match(/toolIds: \[([^\]]*)\]/);
     assert.ok(match, "missing visible tool scope for " + id);
-    assert.deepEqual(JSON.parse("[" + match[1] + "]"), expected[id], "frontend tool scope mismatch for " + id);
-    const profile = backend.match(new RegExp(id + ": \\{\\s*id: \"" + id + "\"[\\s\\S]*?allowedToolIds: \\[([^\\]]*)\\]"));
+    const frontendIds = JSON.parse("[" + match[1] + "]");
+    assert.deepEqual(frontendIds, expected[id], "frontend tool scope mismatch for " + id);
+    const profile = backend.match(new RegExp(id + ': \\{\\s*id: "' + id + '"[\\s\\S]*?allowedToolIds: \\[([^\\]]*)\\]'));
     assert.ok(profile, "missing server tool profile for " + id);
     const serverIds = profile[1].split(",").map(value => value.trim()).filter(Boolean).flatMap(value => {
-      const key = value.replace(/^\\.\\.\\./, "");
+      const key = value.replace(/^\.\.\./, "");
       if (shared[key]) return shared[key];
       return [JSON.parse(value)];
     });
-    assert.deepEqual(JSON.parse("[" + match[1] + "]"), serverIds, "frontend/server allowlist drift for " + id);
+    assert.deepEqual(frontendIds, serverIds, "frontend/server allowlist drift for " + id);
   }
   assert.match(workspace, /These are the exact read-only tools authorized for this product by the server/);
   assert.match(workspace, /Tools not listed here are not available to this product/);
