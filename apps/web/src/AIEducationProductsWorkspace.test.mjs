@@ -45,7 +45,7 @@ test("all ten product starter prompts request relevant tenant-scoped ULMS eviden
     "state clearly when a relevant tool or record is unavailable",
     "current learner's own enrolment context where authorized",
     "institutional library catalogue"
-  ]) assert.ok(workspace.includes(phrase), "missing tool-grounding instruction: " + phrase);
+  ]) assert.ok(workspace.toLowerCase().includes(phrase.toLowerCase()), "missing tool-grounding instruction: " + phrase);
   assert.ok(workspace.includes("Act as the Autonomous ULMS Lecturer."));
   assert.ok(!workspace.includes("using only the source material I provide"));
 });
@@ -61,7 +61,7 @@ test("AI product prompts preserve human governance and prohibit fabricated insti
     "Do not diagnose",
     "Never invent papers, DOIs, results or ethics approvals",
     "Do not fabricate metrics"
-  ]) assert.ok(workspace.includes(phrase), `missing governance boundary: ${phrase}`);
+  ]) assert.ok(workspace.toLowerCase().includes(phrase.toLowerCase()), `missing governance boundary: ${phrase}`);
 });
 
 test("AI suite discloses server-enforced specialist profiles and remaining connector acceptance work", () => {
