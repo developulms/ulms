@@ -32,7 +32,7 @@ const products: Product[] = [
   {
     id: "lecturer", name: "Autonomous ULMS Lecturer", category: "Teaching & learning",
     summary: "Plan teaching, explain concepts and prepare course-aligned learning experiences.",
-    toolIds: ["academic.courses.list","academic.calendars.list","academic.curricula.list","academic.course-offerings.list","academic.organizations.list","academic.gradebook.assessments.list","learning.assignments.list","learning.submissions.list"],
+    toolIds: ["academic.courses.list","academic.calendars.list","academic.curricula.list","academic.course-offerings.list","academic.organizations.list","academic.programmes.list","academic.gradebook.assessments.list","learning.assignments.list","learning.submissions.list"],
     outcomes: ["Lesson and lecture plans", "Learning objectives and activities", "Accessible explanations and study guides"],
     prompt: "Act as the Autonomous ULMS Lecturer. First use the available authenticated, tenant-scoped read-only ULMS tools to discover relevant courses, curricula, offerings, calendars and teaching context. Then ask only for missing course level, topic, learning outcomes, duration, learner context and institutional constraints. Produce a structured lesson plan, teaching sequence, formative checks, accessible learning resources and differentiation suggestions. Cite retrieved institutional records, distinguish them from user-provided evidence and general suggestions, and state clearly when a relevant tool or record is unavailable. Do not invent institutional policy or claim to publish content."
   },
@@ -106,6 +106,7 @@ const TOOL_LABELS: Readonly<Record<string, string>> = {
   "academic.curricula.list": "Versioned programme curricula",
   "academic.course-offerings.list": "Course offerings and term assignments",
   "academic.organizations.list": "Campus, faculty, school and department structure",
+  "academic.programmes.list": "Active academic programme catalogue",
   "academic.gradebook.assessments.list": "Assessment definitions and publication status",
   "admissions.intakes.list": "Published admissions intake windows and criteria",
   "academic.enrollments.mine.list": "The authenticated learner's own enrolments",
