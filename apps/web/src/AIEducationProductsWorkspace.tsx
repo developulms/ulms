@@ -5,7 +5,7 @@ import "./AIEducationProductsWorkspace.css";
 type Request = <T>(path: string, init?: RequestInit) => Promise<T>;
 type AgentProductId = "lecturer" | "curriculum" | "assessment" | "admissions" | "matching" | "essay" | "career" | "support" | "research" | "institutional";
 type Stream = (path: string, signal: AbortSignal, onEvent: (id: string, data: unknown) => void) => Promise<void>;
-type ProviderStatus = { configured: boolean; circuit: { state: "closed" | "open" | "half-open"; consecutiveFailures: number; retryAfterMs: number } };
+type ProviderStatus = { configured: boolean; configurationState: "configured" | "unconfigured" | "invalid"; circuit: { state: "closed" | "open" | "half-open"; consecutiveFailures: number; retryAfterMs: number } };
 function isProviderStatus(value: unknown): value is ProviderStatus {
   if (!value || typeof value !== "object") return false;
   const item = value as Record<string, unknown>;
@@ -13,6 +13,8 @@ function isProviderStatus(value: unknown): value is ProviderStatus {
   if (!circuit || typeof circuit !== "object") return false;
   const state = circuit as Record<string, unknown>;
   return typeof item.configured === "boolean" &&
+    ["configured", "unconfigured", "invalid"].includes(String(item.configurationState)) &&
+    (item.configurationState === "configured" ? item.configured === true : item.configured === false) &&
     ["closed", "open", "half-open"].includes(String(state.state)) &&
     Number.isSafeInteger(state.consecutiveFailures) && Number(state.consecutiveFailures) >= 0 &&
     Number.isSafeInteger(state.retryAfterMs) && Number(state.retryAfterMs) >= 0;
@@ -102,7 +104,11 @@ export default function AIEducationProductsWorkspace({ request, stream }: { requ
       setProviderStatus(result);
       setProviderStatusError("");
     }).catch(reason => {
-      if (current) setProviderStatusError(reason instanceof Error ? reason.message : "AI provider status is unavailable.");
+      if (current) {
+        // Never keep a previous successful poll visible as the current provider state.
+        setProviderStatus(null);
+        setProviderStatusError(reason instanceof Error ? reason.message : "AI provider status is unavailable.");
+      }
     }).finally(() => { if (current) setProviderStatusLoading(false); });
     refresh();
     const timer = window.setInterval(refresh, 15000);
@@ -132,7 +138,8 @@ export default function AIEducationProductsWorkspace({ request, stream }: { requ
         <strong>AI provider configuration</strong>
         {providerStatusLoading ? <span>Checking server configuration…</span>
           : providerStatusError ? <span className="ai-provider-status-unknown">Status unavailable: {providerStatusError}</span>
-          : providerStatus?.configured ? <span className="ai-provider-status-configured">Configured · provider circuit {providerStatus.circuit.state}{providerStatus.circuit.consecutiveFailures > 0 ? ` · ${providerStatus.circuit.consecutiveFailures} consecutive failure${providerStatus.circuit.consecutiveFailures === 1 ? "" : "s"}` : ""}{providerStatus.circuit.retryAfterMs > 0 ? ` · retry in ${Math.ceil(providerStatus.circuit.retryAfterMs / 1000)}s` : providerStatus.circuit.state === "half-open" ? " · recovery probe available" : ""}</span>
+          : providerStatus?.configurationState === "invalid" ? <span className="ai-provider-status-unknown">Invalid configuration · check MAC or server runtime configuration</span>
+          : providerStatus?.configurationState === "configured" ? <span className="ai-provider-status-configured">Configured · provider circuit {providerStatus.circuit.state}{providerStatus.circuit.consecutiveFailures > 0 ? ` · ${providerStatus.circuit.consecutiveFailures} consecutive failure${providerStatus.circuit.consecutiveFailures === 1 ? "" : "s"}` : ""}{providerStatus.circuit.retryAfterMs > 0 ? ` · retry in ${Math.ceil(providerStatus.circuit.retryAfterMs / 1000)}s` : providerStatus.circuit.state === "half-open" ? " · recovery probe available" : ""}</span>
           : <span className="ai-provider-status-unconfigured">Not configured · AI execution is unavailable</span>}
         <small>This reports server-side provider configuration only; it does not verify provider reachability, worker health, product connectors or production readiness.</small>
       </div>
